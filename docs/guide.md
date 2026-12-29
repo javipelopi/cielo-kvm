@@ -8,13 +8,16 @@ Use the globe beside Help on the connection screen, or open **Settings → Inter
 
 The UI language leaves your remote keyboard layout, shortcuts, device names and profiles unchanged. Match the virtual keyboard to the input layout of the remote machine.
 
+<p>
+  <img src="android.png" alt="Android connection screen with the language globe beside Help" width="300">
+  <img src="languages.png" alt="Interface language picker with automatic selection and four languages" width="300">
+</p>
+
 ## Install the client
 
 On Android 9 or later, install the APK from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest). Version 0.6.0 uses the same package ID and signing certificate as 0.4.0 and 0.5.0. Install over the existing app to retain local profiles. Cielo 0.3.1 has a different package ID and can remain installed alongside Cielo KVM. When switching from 0.3.1, enter the address again and verify the certificate fingerprint.
 
 On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad hoc signed packages because Apple has not notarized them. Windows may warn that the publisher is unknown.
-
-<img src="android.png" alt="Android connection screen showing automatic detection, target system, network and saved connections" width="320">
 
 ## Connect for the first time
 
@@ -88,8 +91,13 @@ Choose the target OS first. Open the pencil at the end of the bar or select **Se
 - Drag a handle or use the up and down arrows. The order saves automatically for each target system on this client.
 - Select **×** to hide a shortcut. Add it back from the list below. Restoring the default bar keeps your custom shortcuts available.
 - Choose **Create shortcut**, give it a name, select modifiers and a main key, then check the preview and save. Cielo supports up to 40 custom shortcuts per target system.
-- To use a physical keyboard, activate the key capture button and press the combination. Escape cancels capture. The remote device receives no keystrokes during capture. Choose keys manually if the local system intercepts the combination.
+- To use a physical keyboard, select **Record keys** and press the combination. Escape cancels capture. The remote device receives no keystrokes during capture. Choose keys manually if the local system intercepts the combination.
 - Select the pencil beside a custom shortcut to rename it, change its keys or delete it. Editing preserves its position, including when hidden. Deletion requires confirmation.
+
+<p>
+  <img src="shortcuts.png" alt="Shortcut editor with drag handles and up and down controls" width="300">
+  <img src="shortcut-editor.png" alt="Creating a New window shortcut with Command and N" width="300">
+</p>
 
 ## Capture video and run shortcuts
 
