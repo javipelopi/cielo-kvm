@@ -1,0 +1,27 @@
+#screen.hideLocalCursor { cursor: none; }
+#jiggleStatus { color: var(--mint); width: 32px; height: 32px; background: #163430; }
+#jiggleStatus svg { width: 17px; }
+.tuningDays {
+  display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; margin: 8px 0 18px;
+}
+.tuningDays button {
+  min-width: 0; min-height: 40px; padding: 4px 0; font-size: 12px; border-radius: 10px;
+  color: var(--muted); background: var(--soft);
+}
+.tuningDays button[aria-pressed=true] { background: var(--mint); color: #102e31; }
+.tuningTimes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.tuningTimes input { min-width: 0; }
+.tuningSlider {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px;
+  margin-top: 16px; margin-bottom: 10px;
+}
+.tuningSlider output { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mint); }
+.tuningSlider input { grid-column: 1 / -1; height: 32px; width: 100%; margin: 0; accent-color: var(--mint); }
+#contents .tuningMeter {
+  color: var(--mint); font-size: 13px; font-variant-numeric: tabular-nums;
+  background: #122a2c; border-radius: 12px; padding: 12px;
+}
+#localRotation { margin: 6px 0 20px; }
+@media (max-width: 365px) {
+  .tuningDays {grid-template-columns:repeat(4,minmax(0,1fr));}
+}

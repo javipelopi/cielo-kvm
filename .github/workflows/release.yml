@@ -12,6 +12,12 @@ on:
       - '.github/workflows/release.yml'
       - 'tools/sign-android.sh'
       - 'tools/verify-release.sh'
+      - 'tools/play-bundle.sh'
+      - 'build.sh'
+      - 'app/**'
+      - 'mac/**'
+      - 'tests/**'
+      - 'release/version.txt'
       - 'release/android/signer.sha256'
   push:
     branches: [main]
@@ -51,6 +57,8 @@ jobs:
           bash tools/android-sdk.sh "$ANDROID_HOME"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           CIELO_UNSIGNED=1 ./build.sh
+      - name: Build and validate the HTTPS-only Play bundle
+        run: bash tools/play-bundle.sh
       - name: Identify the unsigned APK
         id: digest
         env:
@@ -82,11 +90,22 @@ jobs:
         run: |
           python -m pip install aiohttp playwright
           export CHROME_BIN="$(command -v google-chrome)"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            (cd mac && npm ci --ignore-scripts --no-audit --no-fund && npm test)
+          fi
           node --test tests/*.test.cjs
-          for suite in control_surface link_test providers library ui extra_ui video_tools rotation jet_media; do
+          for suite in control_surface android_sessions link_test providers library ui extra_ui video_tools rotation jet_media journey tuning_ui; do
             python "tests/$suite.py"
           done
           SIGNALING_ONLY=1 python tests/media.py
+      - name: Keep Play bundle for the upload-key step in Play Console setup
+        if: github.ref == 'refs/heads/main' && inputs.check_signing != true
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v6
+        with:
+          name: play-unsigned
+          path: build/Cielo-KVM-*-Play-unsigned.aab
+          retention-days: 14
+          if-no-files-found: error
   sign-android:
     needs: android
     if: github.ref == 'refs/heads/main'
@@ -204,7 +223,11 @@ jobs:
           done
           for file in "${files[@]}"; do test -s "$file"; done
           sha256sum "${files[@]}" > SHA256SUMS.txt
+          channel=(--latest)
+          if [[ -f ../release/prerelease.txt ]] && [[ "$(cat ../release/prerelease.txt)" == "$version" ]]; then
+            channel=(--prerelease --latest=false)
+          fi
           gh release create "v$version" "${files[@]}" SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title "Cielo KVM $version" --latest \
+            --target "$GITHUB_SHA" --title "Cielo KVM $version" "${channel[@]}" \
             --notes-file "../release/notes.md"
           gh release view "v$version" --json url,assets,tagName,isDraft

@@ -145,11 +145,14 @@ function ask(title, text, ok = tr("Continuar"), code = "") {
 $("help").onclick = () => {
   const general = auto() && !verified;
   sheet(general ? tr("Conectar al KVM") : tr("Conectar a {0}", family()));
+  if (!verified && !busy) row("arrow",tr("Configurar paso a paso"),"",Journey.setup);
+  row("shield",tr("Privacidad y datos"),"",Journey.privacy);
   heading(tr("1 · Red local o Tailscale"));
   p(tr("Usa la dirección del KVM en tu red. Desde fuera, conecta Tailscale en este dispositivo y usa la IP 100.x o el nombre MagicDNS del KVM. Si usas una ruta de subred, comprueba que también llegue el vídeo WebRTC."));
   heading(tr("2 · Prepara el KVM"));
   if (general) p(tr("Selecciona un equipo en Mis KVM o escribe su dirección. Cielo identifica el modelo antes de pedir la contraseña."));
-  if (general || jet()) p(tr("Completa la configuración inicial en la consola local de JetKVM. Si tu firmware solo sirve HTTP, escribe http:// delante de su dirección. Evita redes públicas."));
+  if (deviceFeatures().httpsOnly) p(tr("Esta versión requiere HTTPS."));
+  else if (general || jet()) p(tr("Completa la configuración inicial en la consola local de JetKVM. Si tu firmware solo sirve HTTP, escribe http:// delante de su dirección. Evita redes públicas."));
   if (general || !jet()) p(tr("En Comet Pro con firmware 1.10.0 o posterior, selecciona WebRTC (FEC) en Session → Video → Transfer. Cielo utiliza ese modo para vídeo y reuniones."));
   heading(tr("3 · Acceso local"));
   p(tr("Si usas HTTPS, verifica la huella del certificado la primera vez. Mis KVM guarda tus direcciones y perfiles. Para editar el nombre o borrar el acceso, toca ••• junto al equipo.") + (canUnlock() ? tr(" En Comet y JetKVM con HTTPS puedes guardar la contraseña con biometría.") : tr(" Las contraseñas no se guardan.")));
@@ -280,14 +283,15 @@ function sync() {
     h: r.height,
     width: innerWidth,
     height: innerHeight,
-    vw: demo ? Math.round(r.width) : v.videoWidth,
-    vh: demo ? Math.round(r.height) : v.videoHeight,
+    vw: demo ? Math.round(r.width) : CieloTuning.turned() ? v.videoHeight : v.videoWidth,
+    vh: demo ? Math.round(r.height) : CieloTuning.turned() ? v.videoWidth : v.videoHeight,
     pad: opts.pad,
-    reverse: opts.reverse,
+    hideCursor: CieloTuning.hideCursor,
     longPen: samsung && !opts.noPenHold,
   });
 }
 new ResizeObserver(() => {
+  if (online) CieloTuning.orient();
   paint();
   fitPreview();
 }).observe($("screen"));
@@ -317,6 +321,7 @@ window.detachDisplay = function() {
   const state = (demo ? 2 : 1) | (full ? 4 : 0) | (want.speaker && !demo ? 8 : 0)
     | (want.camera || want.mic ? 16 : 0);
   ++epoch;
+  CieloTuning.stop();
   keys?.releaseAll();
   hid?.stop();
   if (call !== hid) call?.stop();
@@ -562,6 +567,7 @@ $("language").onclick = languagePicker;
 translateMarkup();
 setupConnection();
 changeNet(net);
+Journey.init();
 function shortcuts() {
   $("quick").replaceChildren(
     ...favorites.map((i) => {
@@ -668,8 +674,7 @@ function physical(e, down) {
     return;
   e.preventDefault();
   if (e.repeat) return;
-  const code = targetOS === "mac" && opts.ctrl ? e.code.replace(/^Control/, "Meta") : e.code;
-  keys.physical(code, down);
+  CieloTuning.physical(CieloTuning.modKey(e.code, targetOS === "mac" && opts.ctrl),down);
 }
 addEventListener("keydown", (e) => physical(e, true), true);
 addEventListener("keyup", (e) => physical(e, false), true);
@@ -696,7 +701,7 @@ function practiceLabels() {
   $("testHint").textContent = spen() ? tr("Prueba el ratón, el S Pen o el teclado") : tr("Prueba el ratón, el trackpad o el teclado");
 }
 function testHID() {
-  const pressed = new Set();
+  const pressed = new Set(), heldButtons = new Set();
   practiceLabels();
   const label = (text) => {
     $("lastKey").textContent = text;
@@ -704,9 +709,11 @@ function testHID() {
   };
   return {
     status: () => "ready",
-    stop() {},
+    stop() {}, flush() {}, idle: () => !heldButtons.size && !pressed.size,
     releaseAll() {
+      heldButtons.clear();
       pressed.clear();
+      this.onReset?.();
     },
     key(code, down) {
       if (down) {
@@ -725,11 +732,14 @@ function testHID() {
       return true;
     },
     move(x, y) {
+      this.onActivity?.("absolute",x,y);
       $("cursor").style.left = (x + 32768) / 655.35 + "%";
       $("cursor").style.top = (y + 32768) / 655.35 + "%";
     },
     button(b, d) {
+      if (d) heldButtons.add(b); else heldButtons.delete(b);
       if (d) label({ left: tr("Clic izquierdo"), right: tr("Clic derecho"), middle: tr("Clic central") }[b]);
+      if (d) Practice.hit(b);
       $("cursor").style.background = d ? "#5887ff" : "var(--mint)";
     },
     wheel(x, y) {
@@ -762,7 +772,7 @@ function appEvent(type, ...args) {
       toast(tr("Cámara y micro apagados al salir."));
     }
   } else if (type === "input" && online && hid && !activeView && ["move", "button", "wheel"].includes(a))
-    a === "move" ? movePointer(b, c) : hid[a](b, c);
+    CieloTuning.input(a,b,c);
   else if (type === "zoom")
     $("plane").style.transform = "translate(" + b + "px," + c + "px) scale(" + a + ")";
   else if (type === "progress" && $("transfer"))
@@ -859,7 +869,7 @@ function renderTools() {
     ["speaker", tr("Audio"), () => toggleMedia("speaker")],
     ["mic", tr("Micro"), () => toggleMedia("mic")],
     ["camera", tr("Cámara"), () => toggleMedia("camera")],
-    ["usb", "USB", jet() ? jetStorage : drive],
+    ["usb", "USB", demo ? Practice.disk : jet() ? jetStorage : drive],
     ["extra", tr("Más"), toolbox],
     ["sliders", tr("Ajustes"), settings],
   ];
@@ -926,7 +936,7 @@ function startConference() {
 function applyMedia() {
   renderTools();
   if (demo) return testMedia();
-  return call.configure({ ...want }).catch((e) => toast(tr("No se pudo iniciar el canal multimedia.")));
+  return call.configure({ ...want, fec:CieloTuning.fec }).catch((e) => toast(tr("No se pudo iniciar el canal multimedia.")));
 }
 async function enableDevice(k) {
   if (otg[k] !== false) return true;
@@ -964,6 +974,7 @@ function start(test, listen = false) {
   epoch++;
   online = true;
   demo = test;
+  Practice.reset(test);
   actual = { video: demo };
   want = { camera: false, mic: false, speaker: listen,
     facing: opts.facing || "user", device: opts.device || "", quality: opts.quality || "auto" };
@@ -984,6 +995,9 @@ function start(test, listen = false) {
   call = null;
   hid = test ? testHID() : jet() ? (call = makeJetSession(epoch)) : startHID(true);
   keys = new Keys(hid);
+  CieloTuning.start();
+  const sessionKeys = keys;
+  hid.onReset = () => { sessionKeys.reset(); if (keys===sessionKeys) CieloTuning.reset(); };
   keys.onChange = drawKeys;
   shortcuts();
   keyboard(false);
@@ -1021,6 +1035,7 @@ async function exit() {
     return;
   stopExtras();
   epoch++;
+  CieloTuning.stop();
   keys?.releaseAll();
   senseCamera(false);
   hid?.stop();
@@ -1029,6 +1044,7 @@ async function exit() {
   hid = keys = call = null;
   online = false;
   demo = false;
+  Practice.reset(false);
   focusMode(false);
   post("disconnect");
   closeTrack();
@@ -1041,7 +1057,7 @@ async function exit() {
 $("exit").onclick = exit;
 
 function activeLens() {
-  return demo ? testStreams.camera?.getVideoTracks()[0] : call?.peers.video?.track;
+  return demo ? testStreams.camera?.getVideoTracks()[0] : call?.peers?.video?.track;
 }
 function fitPreview() {
   const v = $("self");
@@ -1203,15 +1219,8 @@ async function reportCamera() {
 }
 setInterval(reportCamera, 1500);
 
-function settings() {
-  sheet(tr("Ajustes"), "settings");
-  row("fit", tr("Reajustar pantalla"), samsung ? tr("Reajustar al pasar de DeX al móvil o al monitor") : tr("Volver a encajar el vídeo en la ventana"), () => {
-    dismiss();
-    post("refreshDisplay");
-  }).id = "refreshDisplay";
-  if (!demo) row("mouse",tr("Alinear el ratón"),tr("Corregir desfase de posición y escala"),pointerPanel).id="alignPointer";
-  row("extra", tr("Herramientas de {0}", family()), tr("Vídeo, encendido, texto y consola"), toolbox);
-  const item = !demo && matchingItem(profiles[profileKey()]?.host);
+function forgetPasswordRow() {
+  const item = online && !demo && profiles[profileKey()]?.host && matchingItem(profiles[profileKey()].host);
   if (item?.unlock && !desktopClient) row("lock",tr("Borrar contraseña guardada"),tr("Conservar este KVM en la lista"),async ()=>{
     const id=epoch;
     if (!await ask(tr("Borrar contraseña"),tr("Se pedirá de nuevo al conectar. Se conservan el equipo y sus perfiles."),tr("Borrar")) || id!==epoch) return;
@@ -1220,6 +1229,19 @@ function settings() {
     saveItem(item.host,provider,currentUser,item.name,false);
     toast(tr("Contraseña eliminada."));
   });
+}
+
+function settings() {
+  sheet(tr("Ajustes"), "settings");
+  Journey.sessionRows();
+  row("fit", tr("Reajustar pantalla"), samsung ? tr("Reajustar al pasar de DeX al móvil o al monitor") : tr("Volver a encajar el vídeo en la ventana"), () => {
+    dismiss();
+    post("refreshDisplay");
+  }).id = "refreshDisplay";
+  if (!demo) row("mouse",tr("Alinear el ratón"),tr("Corregir desfase de posición y escala"),pointerPanel).id="alignPointer";
+  row("extra", tr("Herramientas de {0}", family()), tr("Vídeo, encendido, texto y consola"), toolbox);
+  forgetPasswordRow();
+  CieloTuning.entry();
   row("globe", tr("Idioma de la interfaz"), CieloI18n.names[CieloI18n.language], languagePicker).id = "languageSettings";
   heading(tr("Equipo que controlas"));
   const picker = el("div", null, "switch os targets");
@@ -1235,8 +1257,7 @@ function settings() {
     opts.pad ? tr("Desliza para mover. Toca para hacer clic.") : tr("El cursor va al punto que tocas."),
     () => toggle("pad"),
   );
-  row("sliders", tr("Invertir la rueda"), tr("Solo para el ratón físico"), () => toggle("reverse"), opts.reverse);
-  if (targetOS === "mac") row("keyboard", tr("Usar Ctrl como ⌘"), tr("En el teclado físico"), () => toggle("ctrl"), opts.ctrl);
+
 
   if (jet()) {
     if (!demo) row("activity", tr("Diagnóstico"), tr("Vídeo, WebRTC y USB"), jetDiagnostics);

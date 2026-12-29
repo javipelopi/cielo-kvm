@@ -10,10 +10,10 @@ Extract the entire ZIP archive. On Windows and Linux, keep the executable in the
 
 | Platform | Release archive | Open |
 | --- | --- | --- |
-| Mac with Apple silicon | `Cielo-KVM-0.7.0-macOS-arm64.zip` | `Cielo KVM.app` |
-| Intel Mac | `Cielo-KVM-0.7.0-macOS-x64.zip` | `Cielo KVM.app` |
-| Windows x64 | `Cielo-KVM-0.7.0-Windows-x64.zip` | `Cielo KVM.exe` |
-| Linux x64 | `Cielo-KVM-0.7.0-Linux-x64.zip` | `cielo-kvm` |
+| Mac with Apple silicon | `Cielo-KVM-0.8.0-macOS-arm64.zip` | `Cielo KVM.app` |
+| Intel Mac | `Cielo-KVM-0.8.0-macOS-x64.zip` | `Cielo KVM.app` |
+| Windows x64 | `Cielo-KVM-0.8.0-Windows-x64.zip` | `Cielo KVM.exe` |
+| Linux x64 | `Cielo-KVM-0.8.0-Linux-x64.zip` | `cielo-kvm` |
 
 The Mac builds have ad hoc signatures and lack Apple notarization. The Windows build carries no project signing certificate. If your system blocks the app, you can [run it from source](#development-and-testing) in a development environment. Linux requires Electron’s desktop libraries and support for its process sandbox.
 
@@ -25,6 +25,14 @@ The Mac builds have ad hoc signatures and lack Apple notarization. The Windows b
 4. If your JetKVM lacks HTTPS, use a trusted network, enter the full address beginning with `http://`, and confirm the warning. HTTP sends your password, session cookie, and commands without transport encryption. A host with a saved HTTPS fingerprint requires HTTPS.
 5. Confirm the model and address, enter the local password if required, then choose **Sign in**. You can change the remote OS and keyboard later by selecting the session title.
 6. If your KVM supports them, enable the camera and microphone from the session toolbar. Minimizing the window stops capture. On macOS, review access under **System Settings → Privacy & Security → Camera** and **Microphone**.
+
+## Open another KVM
+
+Choose **Window → New session** or open the sessions menu on the connection screen. During a session, the same action is available in Settings. Connect to another KVM in the new window. Each window has its own live connection, video, keyboard and pointer state, file transfers and optional agent access. The title shows the host. Arrange the windows side by side or on separate monitors. Closing one leaves the others connected.
+
+The saved KVM list, preferences and trusted fingerprints share the local desktop profile. A window releases held keys and buttons when it loses focus. Minimizing the window also stops its camera, microphone and temporary MCP access. Switching focus alone leaves your call running.
+
+For an optional local AI client, see [agent access and the MCP tools](../docs/agents.md). Access starts off and requires an active HTTPS session. You can authorize viewing for 15 minutes and approve individual input requests.
 
 ## Use the remote desktop
 
@@ -84,7 +92,8 @@ The script writes archives to `mac/dist/`. Each contains the desktop client, sha
 
 ## Architecture
 
-- `main.cjs` serves local assets from the internal `cielo.invalid` origin, validates messages from the main window, and manages native dialogs.
+- `main.cjs` serves local assets from the internal `cielo.invalid` origin, routes messages by the sending window and main frame, and manages native dialogs.
+- `agents.cjs` runs an optional per-window MCP endpoint on loopback. `agents.js` captures only the incoming video and maps approved tools to physical input.
 - `preload.cjs` exposes a small set of operations through an isolated context.
 - `desktop.js` maps mouse and trackpad events to HID coordinates. Shared code handles keyboard input and shortcuts.
 - `net.cjs` restricts HTTP and WebSocket connections to private IPv4 addresses, the Tailscale address range, and IPv6 unique local addresses. It keeps the selected IP address for the session and checks the server certificate fingerprint before sending credentials over HTTPS. Session cookies stay in memory. The local profile stores fingerprints and preferences.

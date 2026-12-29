@@ -20,7 +20,7 @@ NAME = "Cielo KVM"
 BUNDLE = "dev.cielo.kvm.next"
 VERSION = json.loads((HERE / "package.json").read_text())["version"]
 ASSETS = PROJECT / "app" / "src" / "main" / "assets"
-DESKTOP_FILES = ("package.json", "main.cjs", "preload.cjs", "net.cjs", "desktop.js", "desktop.css", "icon.png")
+DESKTOP_FILES = ("package.json", "main.cjs", "agents.cjs", "agents.js", "agent-labels.js", "preload.cjs", "net.cjs", "desktop.js", "desktop.css", "icon.png")
 ASSET_TYPES = {".html", ".css", ".js", ".svg", ".png", ".woff2"}
 # macOS controls the language of its own permission prompts. Localize them
 # before signing, with English fallback for other system languages.

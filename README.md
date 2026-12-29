@@ -2,13 +2,24 @@
 
 Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
 
-**[Download 0.7.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.7.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+**[Try the 0.8.0 beta](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.0) · [Download 0.7.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.7.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
 The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
 
 ![Cielo KVM desktop connection screen with an address field, optional connection settings and a remote computer picker](docs/desktop.png)
 
-**Android 0.7.0 installs separately from earlier versions.** The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
+**Android 0.8.0 updates 0.7.0 in place.** Both install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
+
+## Try the 0.8.0 beta
+
+Open **Settings → New session** to keep several computers connected. Each window keeps its own video, input and connection. Use [Android tasks, DeX and home screen shortcuts](docs/android-sessions.md) or open [desktop windows](mac/README.md) side by side.
+
+- **Set up step by step** walks you through LAN or Tailscale, the KVM address and the target keyboard. **Try the controls** includes an offline pointer challenge and simulated virtual media, video and power controls.
+- **Controls and bandwidth** includes [scheduled mouse movement, scrolling, orientation and live video statistics](docs/controls.md).
+- **Troubleshoot** helps diagnose connection failures. Review the technical report locally before saving. **Privacy and data** lets you [transfer your settings](docs/guide.md#transfer-settings) without exporting passwords.
+- **Agents and API** offers [temporary local MCP access](docs/agents.md) on desktop. Access starts off. You approve every requested click or shortcut.
+
+[Privacy policy](docs/privacy.md) · [Google Play test preparation](docs/play.md) · [Hardware checks](docs/hardware-testing.md)
 
 ## Quick start
 

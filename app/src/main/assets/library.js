@@ -93,6 +93,7 @@ async function removeItem(item) {
     for (const type of ["gl","jet"]) localStorage.removeItem("edid."+type+"."+addressKey(item.host));
     const prefix = "pointer."+item.provider+"."+addressKey(item.host)+"@";
     Object.keys(localStorage).filter(key=>key.startsWith(prefix)).forEach(key=>localStorage.removeItem(key));
+    localStorage.removeItem(CieloTuning.storageKey(item));
     pointerCache=null;
     changeNet(net);
     showLibrary();
@@ -117,6 +118,7 @@ function editItem(item) {
     showLibrary();
   },"primary"));
   row("monitor",tr("Abrir en el formulario"),tr("Editar la dirección o escribir otra clave"),()=>chooseItem(item,false));
+  if (!desktopClient) androidShortcutRow(item);
   row("lock",tr("Olvidar equipo"),tr("Borrar acceso y datos de conexión"),()=>removeItem(item)).id="forget";
 }
 function showLibrary() {

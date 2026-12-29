@@ -23,3 +23,11 @@ Include the exact KVM model and firmware, Cielo version or commit, client OS, ta
 GitHub issues are public. Leave out addresses, hostnames, identifiers, passwords, certificates, tokens, logs and screen contents. No one needs access to your KVM, account or Tailscale network to review your report.
 
 If you can repeat a test on a future build, mention that in your report. If you maintain a hardware lab, a comparison across firmware versions is particularly useful. Other models remain outside the current test scope.
+
+## Beta checks for 0.8.0
+
+- Open two different KVMs. Type a harmless character in an empty editor on each. Switch focus while holding a modifier, then move between the phone and DeX. Check the target address, fit and all four corners in each window. Close one window and check that the other still works.
+- Check a pinned Android shortcut with biometrics. Cancel a prompt, remove the saved device and try the old shortcut. It must never silently connect to a different host.
+- Change networks with an active call. Verify the microphone and camera remain off after a full rebuild. Check a failed connection and review the diagnostic report before sharing it.
+- Inspect the bitrate meter. Compare Comet settings or JetKVM quality presets using a moving image. Check pointer alignment with picture rotation. Try a short mouse timetable while focused, then switch windows and confirm movement stops.
+- In a disposable desktop test session, start MCP in view-only mode. Check the returned image and refuse a proposed action in control mode. Minimize the window and verify access ends. Keep all tokens private.

@@ -28,6 +28,7 @@ function pointerView(bounds, dimensions) {
     ResizeObserver: observer, MutationObserver: observer,
     document: {getElementById: id => nodes[id] || elem}, addEventListener() {},
     CieloNative: {onEvent() {}}, CieloPlatform: "darwin",
+    CieloTuning: {turned: () => false, button: b => b},
     online: true, activeView: "", demo: false, actual: {video: true}, hid: {status: () => "ready"},
     receive: (...args) => events.push(args),
   };
@@ -77,15 +78,16 @@ function saveFixture(t) {
   const picker = {path: "", confirm: false, dialogs: 0};
   const session = {verified: true, token: "", closed: false};
   const sender = {
-    mainFrame: {}, getURL: () => "https://cielo.invalid/index.html",
+    mainFrame: {}, isDestroyed: () => false, getURL: () => "https://cielo.invalid/index.html",
     send: (_channel, _op, _id, data, error) => { reply = {data, error}; },
   };
   const electron = {
     app: {commandLine: {appendSwitch() {}}, setName() {}, setAppUserModelId() {}, whenReady: () => new Promise(() => {})},
     ipcMain: {on: (name, fn) => { if (name === "app:request") callback = fn; }},
     dialog: {
+      async showOpenDialog() { return {canceled:!picker.path,filePaths:[picker.path]}; },
       async showSaveDialog(_window, {defaultPath}) {
-        assert.match(defaultPath, /^Cielo-\d{4}-\d{2}-\d{2}T[\d-]+\.(png|webm|bin)$/);
+        assert.match(defaultPath, /^Cielo-\d{4}-\d{2}-\d{2}T[\d-]+\.(png|webm|bin|json)$/);
         picker.dialogs++;
         return {canceled: !picker.path, filePath: picker.path};
       },
@@ -100,7 +102,7 @@ function saveFixture(t) {
     activeSession: session, windowStub: {isDestroyed: () => false, webContents: sender},
   });
   vm.runInContext(fs.readFileSync(file, "utf8"), context);
-  vm.runInContext("link = activeSession; win = windowStub; installBridge();", context);
+  vm.runInContext("sessions.set(windowStub.webContents,createSession(windowStub,activeSession)); installBridge();", context);
   async function save(type, data, extra = {}) {
     reply = null;
     await callback({sender, senderFrame: sender.mainFrame},
@@ -155,4 +157,19 @@ test("Exportar comprueba formato, extensión, tamaño y el límite del resto del
   picker.path = path.join(dir, "foto.exe");
   assert.match((await save("png", png)).error, /extensión/);
   assert.equal(fs.existsSync(picker.path), false);
+});
+
+test("The settings picker accepts bounded UTF-8 JSON on the launch screen", async t => {
+  const {dir, picker, session, save} = saveFixture(t);
+  session.token = null;
+  const text = JSON.stringify({label:"München",settings:"x".repeat(140000)});
+  picker.path = path.join(dir,"settings.json");
+  assert.equal((await save(null,null,{op:"saveJSON",text})).data.ok,true);
+  assert.equal((await save(null,null,{op:"loadJSON"})).data.text,text);
+  assert.ok((await save(null,null,{op:"saveJSON",text:"bad"})).error);
+  assert.ok((await save(null,null,{op:"saveJSON",text:JSON.stringify("x".repeat(262144))})).error);
+  fs.writeFileSync(picker.path," ".repeat(262145));
+  assert.ok((await save(null,null,{op:"loadJSON"})).error);
+  picker.path = "";
+  assert.equal((await save(null,null,{op:"loadJSON"})).data.cancelled,true);
 });

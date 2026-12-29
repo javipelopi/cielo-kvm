@@ -9,6 +9,8 @@
     />
     <title>Cielo KVM</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="journey.css" />
+    <link rel="stylesheet" href="tuning.css" />
   </head>
   <body>
     <main id="home">
@@ -20,6 +22,7 @@
             <circle cx="37" cy="10" r="3.7" fill="#bcfff0" /></svg
           ><span>Cielo <small>KVM</small></span>
         </div>
+        <button class="round" id="hub" data-i="sliders" aria-label="Sesiones y privacidad" aria-haspopup="dialog"></button>
         <button class="round" id="language" data-i="globe" aria-label="Idioma" aria-haspopup="dialog"></button>
         <button class="round" id="help" data-i="help" aria-label="Guía de conexión"></button>
       </header>
@@ -108,8 +111,10 @@
               <span data-translate>Equipo remoto</span><b id="selectedTarget"></b><i data-i="chevron"></i>
             </button>
             <div id="connectMsg" role="status" hidden></div>
+            <button hidden type="button" id="troubleshoot" class="plain" data-translate>Resolver el problema</button>
             <button id="join" class="primary"><span data-translate>Conectar</span><i data-i="arrow"></i></button>
           </form>
+          <button class="plain" id="firstRun" data-translate>Configurar paso a paso</button>
           <button class="ghost" id="practice"><i data-i="pointer"></i><span data-translate>Probar los controles</span></button>
         </section>
       </div>
@@ -186,6 +191,9 @@
     <script src="messages-tools.js"></script>
     <script src="messages-devices.js"></script>
     <script src="messages-connect.js"></script>
+    <script src="messages-journey.js"></script>
+    <script src="messages-launch.js"></script>
+    <script src="messages-tuning.js"></script>
     <script src="icons.js"></script>
     <script src="hid.js"></script>
     <script src="keys.js"></script>
@@ -200,6 +208,11 @@
     <script src="remote.js"></script>
     <script src="shortcut-bar.js"></script>
     <script src="connection.js"></script>
+    <script src="backup.js"></script>
+    <script src="journey.js"></script>
+    <script src="practice.js"></script>
+    <script src="tuning.js"></script>
     <script src="app.js"></script>
+    <script src="launch.js"></script>
   </body>
 </html>

@@ -20,7 +20,7 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-public final class MainActivity extends Activity implements ControlSurface.Sink {
+public class MainActivity extends Activity implements ControlSurface.Sink {
     static final String ORIGIN = "https://cielo.invalid";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView web;
@@ -31,6 +31,8 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
     private int displayId, densityDpi;
     private boolean foreground, manualFit, moving;
     private volatile boolean visible;
+    private boolean httpsOnly, pinSupported, permissionReady;
+    private volatile String shortcutTarget, displayState;
     private PasswordVault passwords;
     private final Runnable recheck = this::checkDisplay;
     private String uiLanguage;
@@ -63,13 +65,14 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                 || densityDpi != getResources().getConfiguration().densityDpi;
         if (!changed && !manualFit) return;
         // Wait for the last resize, any system picker, and outstanding confirmations.
-        if (capture != null || fileLink != null || webPicker != null || passwords.busy()) {
+        if (capture != null || fileLink != null || webPicker != null || jsonPicker != null
+                || passwords.busy()) {
             scheduleDisplayCheck();
             return;
         }
         moving = true;
         final int expected = page;
-        web.evaluateJavascript("window.detachDisplay ? window.detachDisplay() : -1", result -> {
+        web.evaluateJavascript("window.detachAndroidDisplay ? window.detachAndroidDisplay() : -1", result -> {
             if (destroyed || rendererLost || expected != page) return;
             moving = false;
             int state = -1;
@@ -96,12 +99,21 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
         super.onResume();
         visible = true;
         foreground = true;
+        grantCaptureWhenFocused();
         scheduleDisplayCheck();
     }
 
     @Override protected void onPause() {
         foreground = false;
+        if (capture == null) suspendInput();
         super.onPause();
+    }
+
+    private void suspendInput() {
+        if (!active || destroyed || rendererLost) return;
+        surface.releaseAll();
+        trackOrientation(false);
+        web.evaluateJavascript("window.suspendAndroidInput && window.suspendAndroidInput()", null);
     }
 
     private ControlSurface surface;
@@ -113,6 +125,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
     private int fileRequest;
     private String filename, exportData;
     private Link fileLink;
+    private JsonPicker jsonPicker;
     private OrientationEventListener sensor;
     private int physical = -1, lastDisplay = -1;
 
@@ -154,6 +167,16 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
     public void onCreate(Bundle b) {
         super.onCreate(b);
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+        // Each task has its own WebView and Link. Avoid exposing addresses in Recents.
+        setTaskDescription(new android.app.ActivityManager.TaskDescription("Cielo KVM · " + getTaskId()));
+        if (b == null) shortcutTarget = SessionActivity.target(this);
+        pinSupported = SessionActivity.pinSupported(this);
+        try {
+            httpsOnly = !android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted()
+                    || Arrays.asList(getAssets().list("")).contains("PLAY_DISTRIBUTION");
+        } catch (IOException e) {
+            httpsOnly = true;
+        }
         prefs = getSharedPreferences("devices", MODE_PRIVATE);
         passwords = new PasswordVault(prefs, new AndroidBiometrics(this, () -> visible, this::uiResources));
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -236,7 +259,8 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                     @Override
                     public void onPageFinished(WebView v, String url) {
                         if (v != web || destroyed || rendererLost || generation != page) return;
-                        if (resume > 0 && active) emit("resumeDisplay", resume);
+                        web.evaluateJavascript("window.restoreAndroidDisplay && window.restoreAndroidDisplay("
+                                + (active ? resume : 0) + ")", null);
                         emit("refit");
                         scheduleDisplayCheck();
                     }
@@ -286,7 +310,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                         // EDID files on both models and JetKVM disk images. Android
                         // grants access only to the document selected in the system UI.
                         if (generation != page || view != web || !active || current == null
-                                || !current.isAuthenticated() || webPicker != null || fileLink != null
+                                || !current.isAuthenticated() || webPicker != null || fileLink != null || jsonPicker != null
                                 || params.getMode() != FileChooserParams.MODE_OPEN
                                 || !(ORIGIN + "/index.html").equals(view.getUrl())) return false;
                         webPicker = result;
@@ -305,7 +329,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                     public void onPermissionRequest(PermissionRequest r) {
                         if (generation != page || capture != null
                                 || !ORIGIN.equals(r.getOrigin().toString().replaceAll("/$", ""))
-                                || !active) {
+                                || !active || !foreground || !hasWindowFocus()) {
                             r.deny();
                             return;
                         }
@@ -326,6 +350,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                         if (need.isEmpty()) r.grant(r.getResources());
                         else {
                             capture = r;
+                            permissionReady = false;
                             requestPermissions(need.toArray(new String[0]), 4);
                         }
                     }
@@ -361,6 +386,9 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
     }
 
     private void deactivate() {
+        if (capture != null) capture.deny();
+        capture = null;
+        displayState = null;
         trackOrientation(false);
         active = false;
         surface.releaseAll();
@@ -409,20 +437,21 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
         surface.setVideoSize(a.optInt("vw", 16), a.optInt("vh", 9));
         surface.setTrackpad(a.optBoolean("pad"));
         surface.setNaturalScroll(a.optBoolean("reverse"));
+        surface.setShowCursor(!a.optBoolean("hideCursor", true));
         surface.setLongPen(a.optBoolean("longPen", true));
         surface.setVisibility(View.VISIBLE);
     }
 
     public void move(int x, int y) {
-        emit("input", "move", x, y);
+        if (foreground && hasWindowFocus()) emit("input", "move", x, y);
     }
 
     public void button(String b, boolean down) {
-        emit("input", "button", b, down);
+        if (!down || (foreground && hasWindowFocus())) emit("input", "button", b, down);
     }
 
     public void wheel(int x, int y) {
-        emit("input", "wheel", x, y);
+        if (foreground && hasWindowFocus()) emit("input", "wheel", x, y);
     }
 
     public void transform(float z, float x, float y) {
@@ -435,13 +464,33 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
 
         @JavascriptInterface public String deviceFeatures() {
             try {
-                return new JSONObject(features.json()).put("biometric", passwords.available()).toString();
+                return new JSONObject(features.json()).put("biometric", passwords.available())
+                        .put("httpsOnly", httpsOnly).put("pinShortcut", pinSupported)
+                        .put("multiSession", true).toString();
             } catch (JSONException e) {
                 return features.json();
             }
         }
 
         @JavascriptInterface public int firstId() { return generation * 1000000; }
+
+        @JavascriptInterface public String takeShortcut() {
+            if (generation != page) return null;
+            String item = shortcutTarget;
+            shortcutTarget = null;
+            return item;
+        }
+
+        @JavascriptInterface public void keepDisplay(String value) {
+            if (generation == page && value != null && value.length() <= 2048) displayState = value;
+        }
+
+        @JavascriptInterface public String takeDisplay() {
+            if (generation != page) return null;
+            String value = displayState;
+            displayState = null;
+            return value;
+        }
 
         @JavascriptInterface public void setLanguage(String language) {
             if (!Arrays.asList("en", "es", "de", "fr").contains(language)) return;
@@ -495,6 +544,28 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
 
     private void handle(int id, String op, JSONObject a) {
         switch (op) {
+            case "newSession":
+                try {
+                    if (!foreground || !hasWindowFocus()) throw new IllegalStateException();
+                    suspendInput();
+                    startActivity(SessionActivity.document(this));
+                    reply(id, true);
+                } catch (RuntimeException e) {
+                    error(id, "No se pudo abrir otra ventana.");
+                }
+                return;
+            case "pinShortcut":
+                try {
+                    if (!SessionActivity.pin(this, a)) throw new IllegalStateException();
+                    reply(id, true);
+                } catch (Exception e) {
+                    error(id, "No se pudo solicitar el acceso directo.");
+                }
+                return;
+            case "loadJSON":
+            case "saveJSON":
+                pickJson(id, op.equals("saveJSON"), a);
+                return;
             case "cameraSensor":
                 trackOrientation(a.optBoolean("value"));
                 return;
@@ -541,7 +612,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
             case "export":
             case "upload":
             case "download":
-                if (!active || webPicker != null || fileLink != null || link == null
+                if (!active || webPicker != null || fileLink != null || jsonPicker != null || link == null
                         || !link.isAuthenticated() || (link.isJet() && !op.equals("export"))) {
                     error(id, "No hay una sesión disponible.");
                     return;
@@ -594,18 +665,21 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                         }
                         if (op.equals("forget")) {
                             passwords.forget(Link.parseAddress(a.getString("host"), a.optString("provider", "gl")));
+                            SessionActivity.forget(this, a.getString("host"));
                             reply(id, true);
                             return;
                         }
                         if (op.equals("probe")) {
                             if (link != null) link.close();
+                            link = null;
                             link =
                                     new Link(
                                             a.getString("host"),
                                             prefs,
                                             this::emit,
                                             a.optString("pin", ""),
-                                            a.optString("provider", "gl"));
+                                            a.optString("provider", "gl"),
+                                            httpsOnly);
                             reply(id, link.probe(Boolean.TRUE.equals(a.opt("allowHttp"))));
                             return;
                         }
@@ -628,22 +702,107 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                 });
     }
 
+    // SAF grants apply only to the document chosen here. Backups and reports
+    // work from the connection screen and never pass through a KVM Link.
+    private static final class JsonPicker {
+        final int id;
+        final byte[] bytes;
+
+        JsonPicker(int id, byte[] bytes) {
+            this.id = id;
+            this.bytes = bytes;
+        }
+    }
+
+    private void pickJson(int id, boolean save, JSONObject request) {
+        if (!foreground || !hasWindowFocus() || jsonPicker != null || webPicker != null || fileLink != null) {
+            error(id, "El selector de archivos no está disponible.");
+            return;
+        }
+        try {
+            Intent picker = new Intent(save ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE);
+            if (save) {
+                String kind = request.optBoolean("report") ? "diagnostics" : "settings";
+                picker.setType("application/json").putExtra(Intent.EXTRA_TITLE,
+                        "Cielo-" + kind + "-" + System.currentTimeMillis() + ".json");
+            } else {
+                picker.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,
+                        new String[]{"application/json", "text/plain", "application/octet-stream"});
+            }
+            jsonPicker = new JsonPicker(id, save ? PortableJson.encode(request.optString("text", "")) : null);
+            startActivityForResult(picker, 7);
+        } catch (IOException invalid) {
+            error(id, "Formato o tamaño de archivo no válido.");
+        } catch (RuntimeException unavailable) {
+            jsonPicker = null;
+            error(id, "No se encuentra el selector de archivos.");
+        }
+    }
+
+    private void finishJson(int result, Uri uri) {
+        final JsonPicker picker = jsonPicker;
+        if (picker == null) return;
+        if (result != RESULT_OK || uri == null || !"content".equals(uri.getScheme())) {
+            jsonPicker = null;
+            error(picker.id, "Selección cancelada.");
+            return;
+        }
+        worker.execute(() -> {
+            try {
+                JSONObject response = new JSONObject();
+                if (picker.bytes == null) {
+                    try (InputStream input = getContentResolver().openInputStream(uri)) {
+                        response.put("text", PortableJson.read(input));
+                    }
+                } else {
+                    try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new IOException();
+                        out.write(picker.bytes);
+                    }
+                    response.put("ok", true);
+                }
+                reply(picker.id, response);
+            } catch (Exception e) {
+                error(picker.id, "No se pudo leer o guardar el archivo JSON. El límite es 256 KiB.");
+            } finally {
+                runOnUiThread(() -> jsonPicker = null);
+            }
+        });
+    }
+
+    private void grantCaptureWhenFocused() {
+        if (capture == null || !permissionReady || !foreground || !hasWindowFocus()) return;
+        PermissionRequest request = capture;
+        capture = null;
+        permissionReady = false;
+        if (visible && active && !destroyed && !rendererLost) request.grant(request.getResources());
+        else request.deny();
+    }
+
     @Override
     public void onRequestPermissionsResult(int r, String[] names, int[] grants) {
         super.onRequestPermissionsResult(r, names, grants);
         if (r == 4 && capture != null) {
-            PermissionRequest p = capture;
-            capture = null;
-            boolean ok = grants.length > 0 && active;
+            boolean ok = grants.length > 0 && active && visible;
             for (int g : grants) if (g != PackageManager.PERMISSION_GRANTED) ok = false;
-            if (ok) p.grant(p.getResources());
-            else p.deny();
+            if (ok) {
+                permissionReady = true;
+                grantCaptureWhenFocused();
+            } else {
+                capture.deny();
+                capture = null;
+            }
         }
     }
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == 7) {
+            finishJson(result, data == null ? null : data.getData());
+            return;
+        }
         if (request == 6) {
             ValueCallback<Uri[]> callback = webPicker;
             boolean valid = active && link != null && link == webPickerLink && !rendererLost;
@@ -697,6 +856,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (!foreground || !hasWindowFocus()) return super.dispatchKeyEvent(event);
         if (active && surface.getVisibility() == View.VISIBLE
                 && (event.getKeyCode() == KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY
                         || event.getKeyCode() == KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY)
@@ -725,19 +885,22 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
     @Override
     public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) scheduleDisplayCheck();
-        if (!focused && active) emit("release");
+        if (focused) {
+            scheduleDisplayCheck();
+            grantCaptureWhenFocused();
+        } else if (active) {
+            if (capture == null) suspendInput();
+            else emit("release"); // The Android permission dialog owns focus.
+        }
     }
 
     @Override
     protected void onStop() {
         visible = false;
         passwords.cancel();
-        if (active) {
-            surface.releaseAll();
-            emit("background");
-        }
-        trackOrientation(false);
+        if (capture != null) capture.deny();
+        capture = null;
+        suspendInput();
         super.onStop();
     }
 
@@ -746,6 +909,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
         visible = false;
         passwords.cancel();
         destroyed = true;
+        jsonPicker = null;
         if (webPicker != null && !rendererLost) webPicker.onReceiveValue(null);
         webPicker = null;
         webPickerLink = null;

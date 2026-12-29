@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("CieloNative", {
   firstId: () => 0,
   setLanguage: value => ipcRenderer.send("app:language", value),
   post: data => ipcRenderer.send("app:request", data),
+  agentReply: (ticket, answer) => ipcRenderer.send("app:agentReply", ticket, answer),
   socket: (id, route) => ipcRenderer.send("app:socket", id, route),
   drop: id => ipcRenderer.send("app:drop", id),
   send: (id, value, binary) => ipcRenderer.send("app:send", id, value, binary),
