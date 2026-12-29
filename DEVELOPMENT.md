@@ -1,4 +1,4 @@
-# Developing and testing Cielo KVM 0.6.0
+# Developing and testing Cielo KVM 0.7.0
 
 For connection instructions, see the [user guide](docs/guide.md). The [compatibility guide](docs/compatibility.md) lists the features available on each KVM and client platform.
 
@@ -101,7 +101,9 @@ Never publish a private key, a keystore or its passwords. Forks must use their o
 
 ## Validation status
 
-Version 0.6.0 built successfully. APK signature and alignment checks passed. The Node.js tests, local server tests, simulated Android input events and Chromium UI tests passed on Linux. The UI tests cover six window sizes, density and orientation changes, zoom reset, USB controls, isolation between KVM providers and capture shutdown. The desktop client launched in Electron on Linux. Desktop validation also covered the package structure. Biometric authentication used a simulated sensor.
+Version 0.7.0 uses Android application ID `dev.cielo.kvm.client`, version code 9 and a new signing certificate. The previous signing identity was unavailable. Releases 0.4.0–0.6.0 keep their own data under `dev.cielo.kvm.next`. For updates to 0.7.0, preserve the new identity and verify the certificate fingerprint pinned in `tools/verify-release.sh`.
+
+The Node.js, local server, simulated Android input and Chromium UI checks passed on Linux. The UI tests cover saved-device selection, password retries, six window sizes, density and orientation changes, zoom reset, USB controls, isolation between KVM providers and capture shutdown. Biometric authentication used a simulated sensor.
 
 The build environment had only a loopback interface, so the GLKVM media test ran in signaling-only mode. Hardware validation remains open for end-to-end calls through a physical KVM, Samsung DeX, S Pen behavior under One UI, a live Tailscale connection and launching the client on physical Android, macOS and Windows devices.
 

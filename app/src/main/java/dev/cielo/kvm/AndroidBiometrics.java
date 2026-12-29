@@ -9,7 +9,7 @@ import android.os.CancellationSignal;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 
-import dev.cielo.kvm.next.R;
+import dev.cielo.kvm.client.R;
 
 import java.security.KeyStore;
 import java.util.concurrent.CompletableFuture;

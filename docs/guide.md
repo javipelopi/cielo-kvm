@@ -1,6 +1,4 @@
-# Cielo KVM user guide
-
-This guide describes the development version. [Open the guide for release 0.6.0](https://github.com/javipelopi/cielo-kvm/blob/v0.6.0/docs/guide.md).
+# Cielo KVM 0.7.0 user guide
 
 Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
 
@@ -17,7 +15,14 @@ The UI language leaves your remote keyboard layout, shortcuts, device names and 
 
 ## Install the client
 
-On Android 9 or later, install the APK from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest). Version 0.6.0 uses the same package ID and signing certificate as 0.4.0 and 0.5.0. Install over the existing app to retain local profiles. Cielo 0.3.1 has a different package ID and can remain installed alongside Cielo KVM. When switching from 0.3.1, enter the address again and verify the certificate fingerprint.
+On Android 9 or later, install `Cielo-KVM-0.7.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.7.0).
+
+**Moving from an earlier Android version**
+
+1. Keep your previous app installed for now. Note the KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
+2. Install 0.7.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
+4. After verifying the new app, you may uninstall the old one. Check the version in Android's app info first. Uninstalling removes that installation's local data.
 
 On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad hoc signed packages because Apple has not notarized them. Windows may warn that the publisher is unknown.
 

@@ -1,5 +1,13 @@
 # Cielo KVM changes
 
+## 0.7.0 · 2026-12-29
+
+- Add Quick connect for recent KVMs. Preserve draft addresses and the target system across manual model and network changes. Suggest the Tailscale group for recognized addresses.
+- Separate device verification from password entry. Handle failed logins and canceled biometric prompts on the verified device. Protect named connections from accidental replacement.
+- Bring the remote OS and keyboard layout together in one picker. Show the selected OS in the session header and let the Windows keyboard open the same picker as other systems.
+- Add a real-device testing guide, update screenshots and expand multilingual connection tests.
+- Move Android to `dev.cielo.kvm.client` with a new signing certificate. Keep the Cielo KVM launcher name. This is a separate installation with its own profiles and credentials.
+
 ## 0.6.0 · 2026-12-29
 
 - Add English, Spanish, German and French across Android and desktop. Detect regional language preferences and save manual overrides. Switch during a session without reloading the video or changing the target keyboard layout.

@@ -12,7 +12,7 @@ import android.view.*;
 import android.webkit.*;
 import android.widget.FrameLayout;
 
-import dev.cielo.kvm.next.R;
+import dev.cielo.kvm.client.R;
 
 import org.json.*;
 

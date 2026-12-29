@@ -2,13 +2,13 @@
 
 Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
 
-**[Download 0.6.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.6.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+**[Download 0.7.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.7.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
 The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
 
 ![Cielo KVM desktop connection screen with an address field, optional connection settings and a remote computer picker](docs/desktop.png)
 
-The connection screens below show the development version. See the [0.6.0 guide](https://github.com/javipelopi/cielo-kvm/blob/v0.6.0/docs/guide.md) for the published app.
+**Android 0.7.0 installs separately from earlier versions.** The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
 
 ## Quick start
 
