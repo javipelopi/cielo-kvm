@@ -133,6 +133,8 @@ async function frame(access) {
 app.once("browser-window-created", (_event,a) => {
   a.webContents.once("did-finish-load",async () => {
     try {
+      // Keep both test windows visible on a hosted Mac's small display.
+      if (process.platform === "darwin") a.setBounds({x:0,y:40,width:690,height:505});
       await connect(a,"alpha.invalid","#00f");
       await grant(a,true,false);
       verifyConsent(a,"alpha.invalid");
@@ -143,6 +145,7 @@ app.once("browser-window-created", (_event,a) => {
       const opened = once(app,"browser-window-created");
       await run(a,'request("newSession")');
       const [,b] = await opened;
+      if (process.platform === "darwin") b.setBounds({x:225,y:110,width:690,height:505});
       await connect(b,"beta.invalid","#f00");
       const view = await grant(b,false,true);
       verifyConsent(b,"beta.invalid");

@@ -170,7 +170,7 @@ jobs:
           fi
   agent-permissions:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
@@ -179,6 +179,9 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # setup-node@v6
         with:
           node-version: '24'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # setup-python@v6
+        with:
+          python-version: '3.12'
       - name: Exercise consent, isolation and revocation in two Electron windows
         run: |
           (cd mac && npm ci --ignore-scripts --no-audit --no-fund)

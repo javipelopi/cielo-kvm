@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Use the same SHA-256 checked runtime as the Linux release archive.
+# Use the same SHA-256 checked Electron runtime as the matching desktop package.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
@@ -7,23 +7,16 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p .cache
 python3 - "$tmp" <<'PY'
 from pathlib import Path
-import subprocess, sys
+import platform, subprocess, sys
 from package import fetch
-archive = fetch("Linux-x64", Path(".cache"))
-subprocess.run(["unzip", "-q", archive, "-d", sys.argv[1]], check=True)
+target = {("Darwin","arm64"):"macOS-arm64", ("Darwin","x86_64"):"macOS-x64",
+          ("Linux","x86_64"):"Linux-x64"}[(platform.system(),platform.machine())]
+archive = fetch(target, Path(".cache"))
+unpack = ["ditto","-x","-k"] if sys.platform=="darwin" else ["unzip","-q"]
+subprocess.run([*unpack,str(archive),sys.argv[1]], check=True)
 PY
-# Some Ubuntu runners restrict unprivileged user namespaces. Use the
-# preinstalled Chrome helper there. Leave AppArmor and Electron's sandbox on.
-# https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md
-if [[ ${GITHUB_ACTIONS:-} == true ]]; then
-    # Packaged Electron resolves the helper beside its executable, even
-    # when CHROME_DEVEL_SANDBOX is set. Only use a system-installed helper.
-    for helper in /opt/google/chrome/chrome-sandbox /usr/lib/chromium/chrome-sandbox; do
-        if [[ -u "$helper" && -x "$helper" && $(stat -Lc %u "$helper") == 0 ]]; then
-            ln -sf "$helper" "$tmp/chrome-sandbox"
-            echo "Using the runner's installed Chrome sandbox."
-            break
-        fi
-    done
+if [[ "$(uname -s)" == Darwin ]]; then
+    "$tmp/Electron.app/Contents/MacOS/Electron" tests/permissions.cjs
+else
+    "$tmp/electron" --ozone-platform=headless --disable-gpu tests/permissions.cjs
 fi
-"$tmp/electron" --ozone-platform=headless --disable-gpu tests/permissions.cjs
