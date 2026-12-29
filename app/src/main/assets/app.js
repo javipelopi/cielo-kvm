@@ -580,6 +580,7 @@ function shortcuts() {
   );
   $("quick").lastElementChild.setAttribute("aria-label", tr("Editar atajos"));
   $("quick").lastElementChild.title = tr("Editar atajos");
+  TestAssistant.resumeChip();
 }
 $("quickLaunch").onclick = () => {
   sheet(tr("Atajos de {0}", osName()));
@@ -1044,6 +1045,7 @@ async function exit() {
   hid = keys = call = null;
   online = false;
   demo = false;
+  TestAssistant.stop();
   Practice.reset(false);
   focusMode(false);
   post("disconnect");

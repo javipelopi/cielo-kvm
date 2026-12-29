@@ -1,0 +1,42 @@
+.taHeader {
+  background:linear-gradient(115deg,#133338,#162537 80%);
+  border:1px solid #70dfcb38;
+  border-radius:18px;
+  padding:15px;
+  margin:4px 0 16px;
+}
+.taMeta { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; color:var(--mint); }
+.taMeta span { color:#cadbe9; }
+.taHeader h3 { margin:7px 0 0; font-size:21px; letter-spacing:-.4px; }
+.taMeter { display:flex; gap:4px; margin:13px 0 15px; }
+.taMeter i { flex:1; height:5px; border-radius:6px; background:currentColor; }
+.taMeter .pending { color:#354c60; }
+.taCounts { display:flex; gap:7px; }
+.taCounts > span { display:grid; flex:1; font-size:12px; overflow-wrap:anywhere; }
+.taCounts strong { font-variant-numeric:tabular-nums; font-size:21px; line-height:1.25; }
+.taTag { font-size:12px; }
+.taCounts .pass,.taTag.pass,.taMeter .pass,.taOptions .pass { color:var(--mint); }
+.taCounts .fail,.taTag.fail,.taMeter .fail,.taOptions .fail { color:#ffaba7; }
+.taCounts .skip,.taTag.skip,.taMeter .skip { color:#ccd8ff; }
+.taTag.pending { color:var(--muted); }
+#testList { margin-top:12px; }
+#testList .item { min-height:49px; }
+#testReset { color:#ffaba7; }
+#testNext,#testReview,#testTry,#testSave,#testShare { margin:0 0 10px; font-size:15px; padding:10px; }
+#testReview:disabled { opacity:.52; }
+.taOptions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:15px 0 6px; }
+.taOptions button { padding:10px 3px; min-height:48px; font-size:13px; border:1px solid #ffffff20; border-radius:12px; background:var(--soft); overflow-wrap:anywhere; }
+.taOptions .pass { background:#14433f; border-color:#69d8bf65; }
+.taOptions .fail { background:#45272f; border-color:#ca6d7538; }
+.taOptions .pass svg { width:16px; }
+.taExpect { background:#8adec20d; padding:12px 14px; border-left:3px solid var(--mint); border-radius:3px 12px 12px 3px; margin-bottom:18px; }
+.taExpect b { color:var(--mint); font-size:13px; }
+.taExpect p { margin-bottom:0; color:#e5f1fc; }
+#quick #testResume { background:#17413e; color:var(--mint); border-color:#559b90; }
+.taOpt { display:flex; align-items:center; gap:11px; margin:8px 0 14px; font-size:14px; min-height:38px; }
+#testMetrics { appearance:auto; padding:0; margin:0; height:20px; width:20px; accent-color:var(--mint); }
+#contents #testJSON { line-height:1.45; font-size:12px; max-height:32vh; overflow:auto; user-select:text; margin:0 0 15px; }
+@media (max-width:374px) {
+  .taOptions .pass svg { display:none; }
+  .taOptions button { font-size:12px; }
+}

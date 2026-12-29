@@ -1,0 +1,135 @@
+package dev.cielo.kvm.smoke;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebView;
+
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+/** Test APK only. Exercise the installed app through the real Android WebView and input bridge. */
+public final class Smoke extends Instrumentation {
+    private Activity activity;
+
+    @Override public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        start();
+    }
+
+    private View find(View root, String type) {
+        if (root.getClass().getSimpleName().equals(type)) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = find(group.getChildAt(i), type);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private boolean check(String expression) throws InterruptedException {
+        ArrayBlockingQueue<String> response = new ArrayBlockingQueue<>(1);
+        runOnMainSync(() -> {
+            WebView web = (WebView) find(activity.getWindow().getDecorView(), "WebView");
+            if (web == null) {
+                response.offer("false");
+                return;
+            }
+            web.evaluateJavascript("(() => { try { return !!(" + expression
+                    + "); } catch (error) { return false; } })()", value -> response.offer(String.valueOf(value)));
+        });
+        return "true".equals(response.poll(5, TimeUnit.SECONDS));
+    }
+
+    private void await(String stage, String expression) throws InterruptedException {
+        long deadline = SystemClock.elapsedRealtime() + 30000;
+        do {
+            if (check(expression)) {
+                Bundle progress = new Bundle();
+                progress.putString("passed", stage);
+                sendStatus(1, progress);
+                return;
+            }
+            Thread.sleep(200);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        throw new AssertionError("Timed out at " + stage);
+    }
+
+    private void click(String id) throws InterruptedException {
+        if (!check("($('" + id + "').click(), true)")) throw new AssertionError("Cannot click " + id);
+    }
+
+    private void exerciseKey() throws InterruptedException {
+        // Wait for the native input surface. A visible WebView alone does not prove
+        // that the JS-to-Android layout message arrived after entering practice.
+        long deadline = SystemClock.elapsedRealtime() + 15000;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            boolean[] dispatched = {false};
+            runOnMainSync(() -> {
+                View surface = find(activity.getWindow().getDecorView(), "ControlSurface");
+                if (!activity.hasWindowFocus() || surface == null || !surface.isShown()
+                        || surface.getWidth() <= 1 || surface.getHeight() <= 1) return;
+                long now = SystemClock.uptimeMillis();
+                for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+                    activity.dispatchKeyEvent(new KeyEvent(now, now, action, KeyEvent.KEYCODE_A, 0,
+                            0, 1, 30, 0, InputDevice.SOURCE_KEYBOARD));
+                }
+                dispatched[0] = true;
+            });
+            if (dispatched[0]) {
+                await("physical key reaches practice", "$('lastKey').textContent === 'A'");
+                return;
+            }
+            Thread.sleep(200);
+        }
+        throw new AssertionError("Native control surface did not become usable");
+    }
+
+    private void assistant() throws InterruptedException {
+        await("testing assistant entry", "$('testAssistant')?.offsetWidth > 0");
+        click("testAssistant");
+        await("testing assistant checklist", "activeView === 'testAssistant' && $('testList')?.childElementCount > 0"
+                + " && !!$('testReview')");
+        click("close");
+        await("assistant dismissed", "$('shade').hidden");
+    }
+
+    @Override public void onStart() {
+        Bundle result = new Bundle();
+        try {
+            Intent launch = new Intent(Intent.ACTION_MAIN)
+                    .setClassName("dev.cielo.kvm.client", "dev.cielo.kvm.MainActivity")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity = startActivitySync(launch);
+            await("home and native features", "document.readyState === 'complete' && $('hub').offsetWidth > 0"
+                    + " && $('practice').offsetWidth > 0 && deviceFeatures().multiSession");
+            click("hub");
+            assistant();
+            click("practice");
+            await("offline practice", "online && demo && $('pad').offsetHeight > 0");
+            exerciseKey();
+            runOnMainSync(() -> activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+            await("landscape session", "innerWidth > innerHeight && online && demo && $('screen').offsetHeight > 0");
+            runOnMainSync(() -> activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+            await("portrait session", "innerHeight > innerWidth && online && demo && $('screen').offsetHeight > 0");
+            click("t-sliders");
+            assistant();
+            click("exit");
+            await("disconnected", "!online && !demo && $('home').offsetWidth > 0 && $('session').hidden");
+            result.putString("cielo", "PASS");
+            finish(Activity.RESULT_OK, result);
+        } catch (Throwable error) {
+            result.putString("failure", error.toString());
+            finish(Activity.RESULT_CANCELED, result);
+        }
+    }
+}

@@ -1,18 +1,20 @@
-**Cielo KVM 0.8.0 beta** lets you keep more than one Comet Pro or JetKVM open. Start in **Settings → New session**. On Android, use Recents, split screen or Samsung DeX. On desktop, arrange the windows side by side.
+**Cielo KVM 0.8.1 beta** adds an in-app testing assistant for Comet Pro and JetKVM. Install the Android APK over 0.7.0 or 0.8.0. Earlier installations use a separate identity. See the [installation guide](https://github.com/javipelopi/cielo-kvm/blob/v0.8.1/docs/guide.md#install-the-client).
 
-## What to try
+## Try one check
 
-- Choose **Set up step by step** on first launch or **Try the controls** to practice offline. Mount a simulated ISO, change the video rate, test power controls or hit four pointer targets.
-- Open **Settings → Controls and bandwidth**. Schedule idle mouse movement by weekday and time, adjust scrolling and keyboard behavior, rotate the picture or view live video traffic. Comet offers bitrate, FPS and FEC controls. JetKVM offers quality levels.
-- Open **Privacy and data** to move device preferences, custom shortcuts, sequences and pointer profiles between installations. The JSON file contains private addresses. Passwords, certificate trust and active permissions stay out.
-- Use **Troubleshoot** for connection checks and a technical report you can preview before saving. Cielo tries to recover stuck sessions without submitting passwords again. After a full reconnect, turn the camera and microphone back on manually.
-- On Android, open the menu beside a saved KVM to add a home screen shortcut.
-- On desktop, use **More → Agents and API** for optional [local MCP access](https://github.com/javipelopi/cielo-kvm/blob/v0.8.0/docs/agents.md). It requires HTTPS, lasts up to 15 minutes and asks you to approve each click or shortcut. An external AI client can send remote images to its provider.
+1. Open the sliders on the connection screen for offline practice, or open **Settings → Testing assistant** during a live session.
+2. Choose a check, read the expected result and select **Try now**. Use **Record result** in the shortcut bar or open the assistant again from Settings.
+3. Mark a pass, record a failure with a symptom, or skip the check. Progress stays on your device. Each KVM and offline practice have separate results.
+4. Choose **Review report**. Technical diagnostics are optional. Review the exact JSON and save it or use Android’s share menu. No automatic uploads.
 
-## Installation and limits
+The assistant supports English, Spanish, German and French. Client-specific checks include Samsung DeX, S Pen, Android biometrics and desktop MCP permissions.
 
-Install the GitHub APK over 0.7.0. Both use the same package and signing identity. Users of 0.4.0–0.6.0 should follow the [migration guide](https://github.com/javipelopi/cielo-kvm/blob/v0.8.0/docs/guide.md#install-the-client). The macOS packages have ad hoc signatures and no Apple notarization. Windows has no project signing certificate.
+## Other changes
 
-Scheduled movement requires an enabled, visible and focused session. The Play build is separate and has not been submitted to Google Play. This beta needs hardware testing, especially simultaneous video sessions, Samsung DeX transitions and live calls. Keep a second access path available.
+- Stop automatic recovery from reclaiming a JetKVM session after another viewer takes over.
+- Show feedback when a scheduled movement runs in offline practice.
+- Test Android 14 and Android 16 in emulators, compare 48 screenshots, exercise four simultaneous simulated sessions, monitor retained memory and verify MCP permissions in two Electron windows.
 
-[Controls guide](https://github.com/javipelopi/cielo-kvm/blob/v0.8.0/docs/controls.md) · [Privacy policy](https://github.com/javipelopi/cielo-kvm/blob/v0.8.0/docs/privacy.md) · [Help test the beta](https://github.com/javipelopi/cielo-kvm/blob/v0.8.0/docs/hardware-testing.md)
+Physical video calls, Samsung display handoffs, USB and real network changes still need hardware feedback. The macOS builds use ad hoc signatures without notarization. Windows has no project distribution signature. Google Play submission remains separate.
+
+[Testing guide](https://github.com/javipelopi/cielo-kvm/blob/v0.8.1/docs/hardware-testing.md) · [Privacy policy](https://github.com/javipelopi/cielo-kvm/blob/v0.8.1/docs/privacy.md) · [Report a hardware result](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml)

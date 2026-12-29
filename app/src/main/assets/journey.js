@@ -1,5 +1,6 @@
 "use strict";
 const Journey = (() => {
+  const version = "0.8.1";
   let failure="", downSince=0, sessionEpoch=-1, lastAttempt=0, attempts=0, networkTimer;
   const canOpen = () => desktopClient || deviceFeatures().multiSession === true;
   const enabled = () => online && !demo;
@@ -29,6 +30,7 @@ const Journey = (() => {
   }
   function sessionRows() {
     sessions();
+    TestAssistant.entry();
     row("shield",tr("Privacidad y datos"),tr("Cámara, micrófono y preferencias"),privacy).id="privacy";
     if (demo) row("pointer",tr("Reto del puntero"),tr("Pulsa los cuatro objetivos"),Practice.challenge);
     else row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health).id="health";
@@ -37,6 +39,7 @@ const Journey = (() => {
     if (busy) return;
     sheet(tr("Sesiones y privacidad"),"hub");
     sessions();
+    TestAssistant.entry();
     if (!verified) row("arrow",tr("Configurar paso a paso"),"LAN · Tailscale",setup).id="guided";
     row("shield",tr("Privacidad y datos"),tr("Cámara, micrófono y preferencias"),privacy).id="privacy";
     row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health).id="health";
@@ -160,7 +163,7 @@ const Journey = (() => {
   async function report() {
     const id=epoch;
     const data={
-      schema:"cielo-diagnostics-v1",version:"0.8.0",client:desktopClient?"desktop":"android",
+      schema:"cielo-diagnostics-v1",version,client:desktopClient?"desktop":"android",
       network:net==="tail"?"tailscale":"lan",model:!online&&!verified&&auto()?"auto":jet()?"jet":"gl",
       state:reason(),target:Object.hasOwn(titles,targetOS)?targetOS:"other",
       controls:enabled()&&hid?.status()==="ready",video:enabled()&&!!actual.video,
@@ -207,7 +210,7 @@ const Journey = (() => {
     }).id="report";
   }
   function reconnect(force=false) {
-    if (!enabled() || document.hidden || (!force && (ready() || activeView || navigator.onLine===false))) return;
+    if (!enabled() || document.hidden || (!force && (ready() || hid?.status()==="closed" || activeView || navigator.onLine===false))) return;
     if (busy || usbBusy || changingEDID || writingText || modalAction) {
       if (force) toast(tr("Espera a que termine la transferencia."));
       return;
@@ -224,7 +227,7 @@ const Journey = (() => {
   function watch() {
     if (!enabled()) return;
     if (sessionEpoch!==epoch) { sessionEpoch=epoch; lastAttempt=attempts=downSince=0; }
-    if (ready()) { downSince=0; return; }
+    if (ready() || hid?.status()==="closed") { downSince=0; return; }
     if (!downSince) downSince=Date.now();
     // Let the adapters try first. Recreate stuck WebRTC and HID channels at most twice.
     if (attempts<2 && Date.now()-downSince>24000 && Date.now()-lastAttempt>30000) reconnect();
@@ -251,5 +254,5 @@ const Journey = (() => {
     document.addEventListener("visibilitychange",resumed);
     setInterval(watch,1800);
   }
-  return {init,setup,privacy,failed,sessionRows,toolRows,report,health};
+  return {version,init,setup,privacy,failed,sessionRows,toolRows,report,health};
 })();

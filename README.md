@@ -2,15 +2,17 @@
 
 Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
 
-**[Try the 0.8.0 beta](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.0) · [Download 0.7.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.7.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+**[Try the 0.8.1 beta](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.1) · [Download 0.7.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.7.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
 The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
 
 ![Cielo KVM desktop connection screen with an address field, optional connection settings and a remote computer picker](docs/desktop.png)
 
-**Android 0.8.0 updates 0.7.0 in place.** Both install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
+**Android 0.8.1 updates 0.7.0 and 0.8.0 in place.** These versions install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
 
-## Try the 0.8.0 beta
+## Try the 0.8.1 beta
+
+**Help test Cielo in a few minutes.** Open the sliders on the home screen and choose **Testing assistant** for offline practice. Once connected, use **Settings → Testing assistant** to check the actual KVM. You can test just one feature, review the results and save a report without device addresses. [How to test and share results](docs/hardware-testing.md#use-the-testing-assistant)
 
 Open **Settings → New session** to keep several computers connected. Each window keeps its own video, input and connection. Use [Android tasks, DeX and home screen shortcuts](docs/android-sessions.md) or open [desktop windows](mac/README.md) side by side.
 

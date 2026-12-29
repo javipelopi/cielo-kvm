@@ -232,3 +232,22 @@ test("Only the current remote frame is shared and the renderer rejects stale or 
   assert.equal(badge.element.hidden,true);
   assert.deepEqual(sent,["agentStop"]);
 });
+
+test("The default grant expires after exactly 15 minutes and revokes its listener once", async t => {
+  // Advance only the grant's timers. Restore the real clock before socket checks.
+  const now=Date.now();
+  t.mock.timers.enable({apis:["setTimeout","Date"],now});
+  let stopped=0;
+  const grant=await openAgent({invoke:async()=>fakeImage,stop:()=>stopped++});
+  t.after(grant.close);
+  const ttl=15*60*1000;
+  assert.equal(grant.expires,now+ttl);
+  t.mock.timers.tick(ttl-1);
+  assert.equal(stopped,0);
+  t.mock.timers.tick(1);
+  t.mock.timers.reset();
+  assert.equal(stopped,1);
+  await assert.rejects(rpc(grant,"tools/call",view));
+  grant.close();
+  assert.equal(stopped,1);
+});
