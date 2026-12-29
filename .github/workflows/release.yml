@@ -5,7 +5,14 @@ on:
       check_signing:
         description: Test the Android signing secrets without publishing a release
         type: boolean
-        default: false
+        default: true
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'tools/sign-android.sh'
+      - 'tools/verify-release.sh'
+      - 'release/android/signer.sha256'
   push:
     branches: [main]
     paths: ['release/version.txt']
@@ -18,11 +25,12 @@ concurrency:
 
 jobs:
   android:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     outputs:
       apk_sha256: ${{ steps.digest.outputs.sha256 }}
+      use_archive: ${{ steps.digest.outputs.use_archive }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
         with:
@@ -45,8 +53,25 @@ jobs:
           CIELO_UNSIGNED=1 ./build.sh
       - name: Identify the unsigned APK
         id: digest
-        run: echo "sha256=$(sha256sum build/Cielo-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        env:
+          CHECK_SIGNING: ${{ inputs.check_signing }}
+        run: |
+          version="$(cat release/version.txt)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "sha256=$(sha256sum build/Cielo-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [[ "$CHECK_SIGNING" != true && -d "release/android/$version" ]]; then
+            echo 'use_archive=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the public signature on reproducible pull request builds
+        if: github.event_name == 'pull_request' && steps.digest.outputs.use_archive == 'true'
+        run: |
+          if sha256sum --check --status "release/android/$(cat release/version.txt)/unsigned.sha256"; then
+            bash tools/verify-release.sh
+          else
+            echo '::notice::This development build differs from the archived APK. No release will be created.'
+          fi
       - name: Keep the unsigned build for offline signing and reproducibility checks
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v6
         with:
           name: unsigned-android
@@ -84,13 +109,22 @@ jobs:
         with:
           name: unsigned-android
           path: build
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # setup-python@v6
+        if: needs.android.outputs.use_archive == 'true'
+        with:
+          python-version: '3.12'
+      - name: Restore and verify an archived release using its public signature
+        if: needs.android.outputs.use_archive == 'true'
+        run: bash tools/verify-release.sh
       - name: Sign the tested APK
+        if: needs.android.outputs.use_archive != 'true'
         env:
           EXPECTED_APK_SHA256: ${{ needs.android.outputs.apk_sha256 }}
           CIELO_ANDROID_KEYSTORE_B64: ${{ secrets.CIELO_ANDROID_KEYSTORE_B64 }}
           CIELO_ANDROID_STORE_PASSWORD: ${{ secrets.CIELO_ANDROID_STORE_PASSWORD }}
         run: bash tools/sign-android.sh
       - name: Verify the signature, package, version and alignment
+        if: needs.android.outputs.use_archive != 'true'
         run: bash tools/verify-release.sh --signed
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v6
         if: inputs.check_signing != true
