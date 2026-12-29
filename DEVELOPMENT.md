@@ -70,38 +70,43 @@ If no network interface is suitable for ICE, replace the final command with `SIG
 
 ## Publish a release with GitHub Actions
 
-The workflow in `.github/workflows/release.yml` runs when a push to `main` changes `release/version.txt`. You can also select **Run workflow** in GitHub Actions and choose `main`. Update the Android manifest, desktop client version and `release/notes.md` alongside the release number.
+The workflow in `.github/workflows/release.yml` runs when a push to `main` changes `release/version.txt`. Update the Android manifest (including the numeric version code), both desktop version files, changelog and `release/notes.md` alongside the release number. A normal release does not require a locally signed APK or a new signing block. To run manually, select **Run workflow** on `main`. Leave `check_signing` off only if you intend to publish a new version.
 
 The test and build jobs have read-only repository access. Only the publishing job receives write access, and it runs after verification succeeds. It creates the version tag at the tested commit and publishes all five packages together with their SHA-256 digests in `SHA256SUMS.txt`.
 
 - The Android job builds from source on Ubuntu with JDK 21, Android SDK Platform 36 revision 2 and Build Tools 36.0.0. On Linux, `bash tools/android-sdk.sh "$ANDROID_HOME"` downloads these tools into an empty directory specified by an absolute path and checks their SHA-256 digests.
 - Two Ubuntu runners package the desktop clients. One builds Windows x64 and Linux x64. The other builds macOS arm64 and x64, applies ad hoc signatures with `rcodesign`, and verifies the architectures and signatures. The ZIP archives retain the Electron licenses.
 
-### Sign Android releases without a private key on the runner
+### Automatic Android signing
 
-The APK produced by Actions must match the build approved by the signer byte for byte. Each `release/android/<version>` directory contains only the public APK signing block, its offset and two checksum files. The signer uses `apksigcopier` 1.1.1 to extract the signature metadata from a locally signed reference APK. The private key stays outside GitHub.
+The Android build job compiles the unsigned APK and runs the tests. Its SHA-256 digest identifies the artifact for this run. A fresh Ubuntu job named `sign-android` downloads that same artifact, verifies its digest, package and version, and checks the signing certificate before using the key. Only its signing step receives the two environment secrets. The temporary keystore is removed on exit. A separate step verifies the APK signature, signer fingerprint, ZIP alignment, package ID and version before uploading the signed APK. A failed check blocks publication. No signing key is generated in CI.
 
-To prepare a release on Linux, use the same signing key and tool versions as the reference build. Install `apksigcopier` 1.1.1 for the extraction step, then run the following commands before pushing the release commit.
+Use the GitHub Actions environment **android-release**. In **Settings → Environments**, restrict deployments to the selected **branch** `main`. Use no tag patterns. Restrict who can change workflows and push to `main`. Any workflow allowed to use this environment could access the signing secrets. Review changes to release scripts, workflows and the pinned signer carefully.
+
+| Environment secret | Value |
+| --- | --- |
+| `CIELO_ANDROID_KEYSTORE_B64` | Single-line Base64 of the encrypted PKCS#12 file containing the `cielo` alias |
+| `CIELO_ANDROID_STORE_PASSWORD` | Password for the store and signing key |
+
+The repository tracks the public SHA-256 certificate fingerprint in `release/android/signer.sha256`. Keep the encrypted keystore backed up independently and the password in a separate password manager. GitHub does not provide a way to download secret values. Never paste signing material into an issue, a commit, a log or a workflow input.
+
+For initial provisioning or recovery, use the original 0.7.0 keystore and an authenticated GitHub CLI on a trusted machine. Verify the repository and environment restrictions first. Set `CIELO_KEYSTORE` to the local path. These commands replace the corresponding secret if it exists.
 
 ```bash
-version="$(cat release/version.txt)"
-metadata="release/android/$version"
-mkdir -p "$metadata"
-CIELO_UNSIGNED=1 ./build.sh
-./build.sh
-apksigcopier extract build/Cielo.apk "$metadata"
-sha256sum build/Cielo-unsigned.apk > "$metadata/unsigned.sha256"
-sha256sum build/Cielo.apk | sed "s|build/Cielo.apk|build/Cielo-KVM-$version-Android.apk|" > "$metadata/signed.sha256"
-bash tools/verify-release.sh
+repo=javipelopi/cielo-kvm
+base64 < "$CIELO_KEYSTORE" | tr -d '\n' | gh secret set CIELO_ANDROID_KEYSTORE_B64 --repo "$repo" --env android-release
+gh secret set CIELO_ANDROID_STORE_PASSWORD --repo "$repo" --env android-release
 ```
 
-The runner checks the unsigned APK digest before applying the signature. It then runs `apksigner` and `zipalign`, checks the expected public certificate fingerprint, package name and version, and verifies the signed APK digest. Any change to the APK blocks publication. Actions retains the unsigned build for three days so you can compare differences.
+Enter the password at the CLI prompt. To test both secrets without creating a tag or publishing a release, select **Run workflow** on `main` and enable **Test the Android signing secrets without publishing a release**. The check runs the Android build, tests and signature verification. It skips desktop packaging, signed APK upload and publication.
 
-Never publish a private key, a keystore or its passwords. Forks must use their own signing identity and update the expected certificate fingerprint in `tools/verify-release.sh`.
+### Archived signature verification
+
+For 0.7.0, the public files under `release/android/0.7.0` also let you reproduce the published APK without the private key. On a clean Linux build of the same source, run `CIELO_UNSIGNED=1 ./build.sh` and `bash tools/verify-release.sh`. The verifier checks the archived unsigned and signed hashes. The automatic signing job also checks those hashes when archived metadata exists. For earlier signing identities, use the corresponding release tag and verifier.
 
 ## Validation status
 
-Version 0.7.0 uses Android application ID `dev.cielo.kvm.client`, version code 9 and a new signing certificate. The previous signing identity was unavailable. Releases 0.4.0–0.6.0 keep their own data under `dev.cielo.kvm.next`. For updates to 0.7.0, preserve the new identity and verify the certificate fingerprint pinned in `tools/verify-release.sh`.
+Version 0.7.0 uses Android application ID `dev.cielo.kvm.client`, version code 9 and a new signing certificate. The previous signing identity was unavailable. Releases 0.4.0–0.6.0 keep their own data under `dev.cielo.kvm.next`. For updates to 0.7.0, preserve the new identity and verify the certificate fingerprint pinned in `release/android/signer.sha256`.
 
 The Node.js, local server, simulated Android input and Chromium UI checks passed on Linux. The UI tests cover saved-device selection, password retries, six window sizes, density and orientation changes, zoom reset, USB controls, isolation between KVM providers and capture shutdown. Biometric authentication used a simulated sensor.
 
