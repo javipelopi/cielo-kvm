@@ -2,6 +2,7 @@
 Use throwaway HTTP and self-signed HTTPS servers bound only to this machine.
 """
 import asyncio
+import json as jsonlib
 from hashlib import sha256
 from os import getenv, pathsep
 from pathlib import Path
@@ -44,6 +45,116 @@ gl_tools = {
     'POST /api/hid/print?limit=4096&slow=true&keymap=es-ES': 'print',
 }
 gl_seen = []
+remote_seen = []
+edid_seen = []
+saved_edid = '00ffffffffffff00' + '00' * 118 + '0006'
+
+async def remote_stream(r):
+    name = r.query['image']
+    remote_seen.append(name)
+    assert r.method == 'POST' and not state['mounted'] and not state['disc']
+    assert dict(r.query) == {
+        'image':name, 'remove_incomplete':'1',
+        'url':'https://images.invalid/disk.img?a=1&b=two%20words',
+    }
+    def progress(written, size=100, filename=name):
+        return jsonlib.dumps({'ok':True, 'result':{'image':{
+            'name':filename, 'size':size, 'written':written}}})
+    if name == 'text.img':
+        return web.Response(text=progress(100))
+    lines = {
+        'my + image.img': [progress(0), progress(42), progress(100)],
+        'short.img': [progress(1)],
+        'error.img': [progress(100), '{"ok":false,"result":{"error":"failed"}}'],
+        'swap.img': [progress(0), progress(10,10)],
+        'empty.img': [],
+        'name.img': [progress(100, filename='other.img')],
+        'space.img': [progress(4000,4000)],
+        'oversize.img': [progress(101)],
+        'rollback.img': [progress(20), progress(10), progress(100)],
+        'invalid.img': [progress(0,0)],
+        'malformed.img': ['{}'],
+    }[name]
+    response = web.StreamResponse(headers={'Content-Type':'application/x-ndjson; charset=utf-8'})
+    await response.prepare(r)
+    data = '\r\n'.join(lines).encode()
+    for offset in range(0, len(data), 13):
+        await response.write(data[offset:offset+13])
+    await response.write_eof()
+    return response
+auto_seen = {}
+
+async def serve_auto(r):
+    host = r.host.split('.')[0]
+    auto_seen.setdefault(host, []).append(r.path)
+    assert not r.query and 'Authorization' not in r.headers
+    if r.path in ['/device/status', '/api/auth/check']:
+        assert r.method == 'GET' and 'Cookie' not in r.headers and not await r.read()
+    if r.path == '/device/status':
+        if host in ['autojet', 'autoplain', 'autosetup']:
+            return web.json_response({'isSetup': host != 'autosetup', 'sku': 'jetkvm'})
+        if host == 'autosku':
+            return web.json_response({'isSetup': True, 'sku': 'JetKVM_V1-b', 'extra': 1})
+        if host == 'autogl401':
+            raise web.HTTPNotFound()
+        if host == 'autogl403':
+            raise web.HTTPUnauthorized()
+        if host == 'autogl200':
+            return web.Response(text='{', content_type='application/json')
+        if host == 'autowrong':
+            return web.json_response({'sku': 'jetkvmish', 'isSetup': True})
+        if host == 'autotype':
+            return web.json_response({'sku': 'jetkvm', 'isSetup': 'true'})
+        if host in ['automissing', 'autoplainbad']:
+            return web.json_response({'isSetup': True})
+        if host == 'autotrailing':
+            return web.Response(text='{"sku":"jetkvm","isSetup":true} invalid', content_type='application/json')
+        return web.Response(text='<html>Login</html>', content_type='text/html')
+    if r.path == '/api/auth/check':
+        assert r.secure
+        if host == 'autogl401':
+            return web.json_response({'ok':False, 'result':{'error':'UnauthorizedError'}},status=401)
+        if host == 'autogl403':
+            return web.json_response({'ok':False, 'result':{'error':'ForbiddenError','error_msg':'Denied'}},status=403)
+        if host in ['autogl200', 'autoglhtml']:
+            return web.json_response({'ok':True, 'result':{}})
+        if host == 'autoxtra':
+            return web.json_response({'ok':True, 'result':{'data':1}})
+        if host == 'autoerror':
+            return web.json_response({'ok':False, 'result':{'error':'UnauthorizedError'}},status=403)
+        if host == 'autobadgl':
+            return web.Response(text='{"ok":true,"result":{}}',content_type='text/html')
+        if host == 'autogeneric':
+            return web.json_response({'ok': True})
+        raise web.HTTPUnauthorized()
+    if host == 'autojet' and r.path == '/device':
+        assert r.method == 'GET' and 'Cookie' not in r.headers
+        return web.json_response({'authMode':'noPassword'})
+    if host == 'autogl401' and r.path == '/api/auth/login':
+        assert r.method == 'POST' and (await r.post())['passwd'] == 'test'
+        return web.json_response({'ok':True, 'result':{'token':'abc'}})
+    if host == 'autogl401' and r.path == '/api/auth/logout':
+        assert r.method == 'POST' and r.cookies.get('auth_token') == 'abc'
+        return web.json_response({'ok':True, 'result':{}})
+    raise AssertionError(f'Unexpected call for {host}: {r.path}')
+
+def check_auto():
+    jet = ['/device/status']
+    gl = jet + ['/api/auth/check']
+    expected = {
+        'autojet': jet * 2 + ['/device'] + jet,
+        'autosku': jet * 2,
+        'autosetup': jet,
+        'autoplain': jet,
+        'autoplainbad': jet,
+        'autogl401': gl * 2 + ['/api/auth/login', '/api/auth/logout'],
+    }
+    for host in ['autogl200', 'autogl403', 'autoglhtml']:
+        expected[host] = gl * 2
+    for host in ['autogeneric', 'autowrong', 'autotype', 'autoxtra', 'automissing',
+                 'autoerror', 'autobadgl', 'autotrailing']:
+        expected[host] = gl
+    assert auto_seen == expected, auto_seen
 
 async def serve_jet(r):
     host = r.host.split('.')[0]
@@ -103,6 +214,8 @@ async def serve_jet(r):
     raise web.HTTPNotFound()
 
 async def serve(r):
+    if r.host.startswith('auto'):
+        return await serve_auto(r)
     if not r.host.startswith('test.invalid:'):
         return await serve_jet(r)
     p = r.path
@@ -149,10 +262,35 @@ async def serve(r):
                     await s.send_str(msg.data)
                 await s.send_bytes(bytes([255]))
             return s
-        if p == '/api/msd':
+        if p == '/api/upgrade/get_edid':
+            assert r.method == 'GET'
+            result = {'edid':saved_edid}
+        elif p == '/api/upgrade/edid_list':
+            assert r.method == 'GET'
+            if not state.get('list'):
+                state['list'] = True
+                return web.json_response([{'name':'demo', 'edid':saved_edid}])
+            return web.json_response({'ok':True, 'result':[]})
+        elif p == '/api/upgrade/edid':
+            assert r.method == 'POST' and r.content_type == 'application/json'
+            body = await r.json()
+            assert list(body) == ['edid']
+            edid_seen.append(body['edid'])
+            result = {'success':True}
+        elif p == '/api/system/reinit_udc':
+            assert r.method == 'POST' and not state['disc'] and not state['mounted']
+            state['resets'] = state.get('resets',0) + 1
+        elif p == '/api/msd/write_remote':
+            return await remote_stream(r)
+        elif p == '/api/msd/remove':
+            assert r.method == 'POST' and r.query['image'] == 'old.raw' and not state['disc']
+            state['removed'] = True
+        elif p == '/api/msd':
             result = {'online':True, 'busy':False, 'drive':{'connected':state['disc']},
                       'drive_partition':{'connected':state['mounted']},
-                      'storage':{'images':{'safe file.iso':{'size':2000}}}}
+                      'storage':{'parts':{'':{'free':3000}}, 'images':{
+                          'safe file.iso':{'size':2000},'old.raw':{},'disk.img':{},
+                          'partial.raw':{'complete':False}}}}
         elif p == '/api/msd/partition_connect':
             assert r.method=='POST' and not state['mounted']
             state['mounted']=True
@@ -161,7 +299,8 @@ async def serve(r):
             assert r.method=='GET' and state['mounted']
             state['mounted']=False
         elif p == '/api/msd/set_params':
-            assert r.method=='POST' and r.query['image']=='safe file.iso' and r.query['rw']=='0' and r.query['cdrom']=='1'
+            assert r.method=='POST' and r.query['rw']=='0' and not state['disc']
+            assert (r.query['image'],r.query['cdrom']) in [('disk.img','0'),('safe file.iso','1')]
             state['selected']=True
         elif p == '/api/msd/set_connected':
             assert r.method=='POST' and state['selected']
@@ -169,7 +308,8 @@ async def serve(r):
         elif p == '/api/streamer/set_params':
             assert r.method=='POST' and r.query['gl_webrtc']=='false'
         elif p == '/api/system/otg_functions':
-            assert r.method=='POST' and r.query['enable_mic']=='true' and not state['mounted']
+            assert r.method=='POST' and not state['disc'] and not state['mounted']
+            assert dict(r.query) in [{'enable_mic':'true'},{'start_flash':'false'}]
         else: raise web.HTTPNotFound()
     return web.json_response({'ok':True,'result':result})
 
@@ -201,11 +341,16 @@ async def test(folder):
         subprocess.run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-cp',cp,
                         '-d',folder,root/'app/src/main/java/dev/cielo/kvm/Link.java',
                         root/'app/src/main/java/dev/cielo/kvm/GlTools.java',
+                        root/'app/src/main/java/dev/cielo/kvm/PasswordVault.java',
                         root/'tests/LinkTest.java'],check=True)
         proc=await asyncio.create_subprocess_exec('java','-cp',cp,'dev.cielo.kvm.LinkTest',str(port),pin,str(plain_port))
         status=await proc.wait()
         if status: raise RuntimeError('LinkTest failed')
-        assert state['logout']==2
+        assert state['logout']==3 and state['resets']==1 and state['removed']
+        assert edid_seen == [saved_edid, saved_edid[:-4] + '010502' + '00'*126 + 'fe']
+        assert remote_seen == ['my + image.img'] + [tag+'.img' for tag in (
+            'short','error','swap','empty','name','space','oversize','rollback','text','invalid','malformed')]
+        check_auto()
         assert sorted(gl_seen) == sorted(gl_tools)
         assert jet_state == {'logins': ['jet'] * 4 + ['legacy', 'plain'],
                              'logouts': ['jet', 'legacy', 'plain'],

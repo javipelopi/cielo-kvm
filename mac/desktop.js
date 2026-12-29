@@ -49,24 +49,24 @@
       receive(type, ...args);
     }
   });
-  // The plane's rectangle includes the local zoom transform. Remove any
-  // letterboxing before converting to GLKVM's signed absolute coordinates.
+  // Mouse events and the rendered video's rectangle use CSS pixels, including
+  // local zoom and pan. Preserve the limiting dimension exactly. Recomputing
+  // both axes with a scale factor can put the first column outside the image.
   function move(e) {
     if (!ready() || ignore(e)) return false;
-    const box = plane.getBoundingClientRect();
+    const box = (demo ? plane : video).getBoundingClientRect();
     let w = box.width, h = box.height;
     if (!demo) {
       if (!video.videoWidth || !video.videoHeight) return false;
-      const fit = Math.min(w/video.videoWidth, h/video.videoHeight);
-      w = fit * video.videoWidth;
-      h = fit * video.videoHeight;
+      if (w * video.videoHeight > h * video.videoWidth) w = h * video.videoWidth / video.videoHeight;
+      else h = w * video.videoHeight / video.videoWidth;
     }
     if (!w || !h) return false;
-    const x = (e.clientX - box.left - (box.width-w)/2) / w;
-    const y = (e.clientY - box.top - (box.height-h)/2) / h;
-    if (!held && (x < 0 || y < 0 || x > 1 || y > 1)) return false;
+    const x = e.clientX - box.left - (box.width-w)/2;
+    const y = e.clientY - box.top - (box.height-h)/2;
+    if (!held && (x < -.5 || y < -.5 || x > w+.5 || y > h+.5)) return false;
     const hidCoord = p => Math.round(Math.max(0, Math.min(1, p)) * 65535) - 32768;
-    receive("input", "move", hidCoord(x), hidCoord(y));
+    receive("input", "move", hidCoord(x / w), hidCoord(y / h));
     return true;
   }
   area.addEventListener("contextmenu", e => e.preventDefault());

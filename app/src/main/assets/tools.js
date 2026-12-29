@@ -36,12 +36,12 @@ function exclusive(title, device, hint) {
 }
 function compatibility() {
   sheet("Compatibilidad", "compat");
-  p("Elige el KVM que recibe el HDMI y el USB. El perfil de destino cambia las teclas y los atajos que envías.");
-  note("GLKVM y JetKVM", "Vídeo directo, ratón, escritura, atajos, imágenes USB y Wake-on-LAN. Audio, micrófono y cámara dependen del firmware y de los dispositivos USB disponibles. ATX necesita el accesorio correspondiente.");
+  p("Auto reconoce el KVM en la dirección indicada. Si no se identifica, selecciona el modelo manualmente. El perfil de destino cambia las teclas y los atajos que envías.");
+  note("GLKVM y JetKVM", "Vídeo directo, ratón, escritura, atajos, imágenes USB locales o por URL, EDID personalizado y Wake-on-LAN. Audio, micrófono y cámara dependen del firmware y de los dispositivos USB disponibles. ATX necesita el accesorio correspondiente.");
   exclusive("Comet Pro", "gl", "La integración usa WebRTC (FEC) y la API local de Comet. Otras variantes pueden ofrecer un conjunto distinto de funciones.");
   p("Disco virtual para intercambiar archivos, imágenes ISO, reconocimiento de texto, privacidad HDMI y pulsador Fingerbot en modelos compatibles.");
   exclusive("JetKVM", "jet", "Cielo se ha diseñado para el JetKVM original con el software 0.5.12. JetKVM Mini tiene un firmware distinto.");
-  p("Imágenes de disco y CD, extensión de alimentación DC, ajustes de pantalla del KVM y perfiles EDID. Los controles multimedia aparecen cuando el dispositivo anuncia los canales correspondientes.");
+  p("Imágenes de disco y CD, extensión de alimentación DC, ajustes de pantalla del KVM y montaje directo por URL. Los controles multimedia aparecen cuando el dispositivo anuncia los canales correspondientes.");
   heading("Configuración avanzada");
   p("Más → Consola local abre la interfaz del fabricante en el navegador. Allí puedes gestionar red, firmware, seguridad, terminal y otros ajustes disponibles en tu equipo.");
   row("monitor", "Controlar un Android", "Salida HDMI y datos USB", androidHelp);
@@ -58,13 +58,13 @@ function toolbox() {
   row("clipboard", "Escribir texto", "Envía el texto al campo que tenga el foco", textPanel).id = "textTool";
   row("keyboard", "Teclas y atajos", osName() + " · F1–F12, navegación y combinaciones propias", extendedKeys);
   row("mouse", "Ratón relativo", "Panel para BIOS y equipos sin puntero absoluto", openTrack);
-  row("monitor", "Vídeo y pantalla", jet() ? "Calidad, orientación y EDID" : "Calidad, frecuencia y privacidad", videoPanel).id = "videoTool";
+  row("monitor", "Vídeo y pantalla", jet() ? "Calidad, orientación y EDID" : "Calidad, EDID y privacidad", videoPanel).id = "videoTool";
   row("power", "Encendido", "Wake-on-LAN y accesorios detectados", powerPanel).id = "powerTool";
   row("usb", "USB virtual", jet() ? "Montar una imagen de disco o CD" : "Compartir archivos o montar una ISO", jet() ? jetStorage : drive);
-  if (jet()) {
-    exclusive("Periféricos", "jet", "Ajusta qué dispositivos USB presenta JetKVM al equipo conectado. Los cambios pueden desconectar el teclado y el ratón unos segundos.");
-    row("settings", "Configuración USB", "Cámara, micrófono y almacenamiento", jetDevices);
-  } else {
+  row("settings", "Configuración USB", "Cámara, micrófono y almacenamiento", jet() ? jetDevices : glDevices);
+  row("monitor", "Captura y grabación", "Imagen o vídeo de la pantalla remota", capturePanel);
+  row("keyboard", "Secuencias de teclas", "Crear y ejecutar una secuencia de atajos", macroPanel);
+  if (!jet()) {
     exclusive("Comet", "gl", "El OCR se ejecuta en el KVM si hay un motor de reconocimiento disponible. El reinicio de controles afecta a todos los usuarios.");
     row("eye", "Leer texto de la pantalla", "OCR de una captura remota", ocrPanel);
     row("reload", "Reiniciar teclado y ratón", "Libera entradas bloqueadas", () =>
@@ -310,6 +310,7 @@ async function jetDevices() {
       if (await changeJetUSB(key,!devices[key])) jetDevices();
     },devices[key]);
   }
+  jetRestartRow();
   row("external", "Otros periféricos", "Teclado, ratón y consola serie", localConsole);
 }
 async function jetDiagnostics() {
@@ -388,7 +389,7 @@ async function videoPanel() {
   const visible = currentPanel();
   p("Los cambios se aplican en el KVM y pueden interrumpir otras sesiones.");
   const res = await Promise.all(jet() ?
-    ["getStreamQualityFactor","getDisplayRotation","getBacklightSettings","getEDIDPresets","getEDID","getSupportedVideoCodecs","getVideoCodecPreference"].map(k=>optional(rpc(k))) :
+    ["getStreamQualityFactor","getDisplayRotation","getBacklightSettings","getHostDisplayIdleMode","getVideoSleepMode","getSupportedVideoCodecs","getVideoCodecPreference"].map(k=>optional(rpc(k))) :
     [optional(gl("stream")),optional(gl("params"))]);
   if (!visible()) return;
   if (!jet()) {
@@ -408,7 +409,7 @@ async function videoPanel() {
     }
     row("reload","Reiniciar transmisión","Reinicia el vídeo en el Comet",()=>confirmed("Reiniciar vídeo","Se interrumpirán los flujos del Comet.",()=>gl("resetVideo")));
   } else {
-    const [quality,display,light,presets,edid,codecs,codec] = res;
+    const [quality,display,light,idle,sleepMode,codecs,codec] = res;
     if (Number.isFinite(quality)) {
       const factor = choices([["Alta",1],["Media",0.5],["Baja",0.1]],quality,"Calidad de imagen");
       section.append(btn("Aplicar calidad",()=>confirmed("Calidad de vídeo",factor.selectedOptions[0].text,()=>rpc("setStreamQualityFactor",{factor:+factor.value})), "secondary"));
@@ -423,12 +424,9 @@ async function videoPanel() {
       const level = choices([["Brillo bajo",10],["Brillo medio",35],["Brillo alto",64],["Pantalla apagada",0]],light.max_brightness,"Brillo");
       section.append(btn("Cambiar brillo",()=>confirmed("Pantalla del JetKVM",level.selectedOptions[0].text,()=>rpc("setBacklightSettings",{params:{...light,max_brightness:+level.value}})), "secondary"));
     }
-    if (Array.isArray(presets) && presets.length) {
-      exclusive("Identificación HDMI","jet","Un perfil EDID indica al equipo qué resoluciones admite el monitor virtual. Cielo solo ofrece perfiles del dispositivo.");
-      for (const item of presets) if (item && typeof item.edid === "string" && /^[a-fA-F0-9]{256,2048}$/.test(item.edid))
-        row("monitor", item.name || "EDID", "", () => confirmed("Cambiar EDID","Se renegociará HDMI y puede que cambie la resolución o pierdas la imagen.",()=>rpc("setEDID",{edid:item.edid})), item.edid === edid);
-    }
+    jetDisplayOptions(idle,sleepMode);
   }
+  row("monitor","EDID del monitor","Importar, editar o restaurar un perfil HDMI",edidPanel).id = "edidTool";
   row("external", "Más ajustes de vídeo", "Abrir la consola local", localConsole);
 }
 
@@ -498,12 +496,15 @@ async function jetStorage() {
     }
   };
   section.append(picker, btn("Subir imagen",() => {picker.value="";picker.click();}, "secondary","upload"));
+  row("download", "Imagen desde URL", "Descargar o montar desde la red", remoteMedia);
+  jetDownloadStatus();
   if (list?.files?.length) heading("Imágenes disponibles");
   for (const item of list?.files || []) {
     const {filename, size: bytes} = item;
     if (typeof filename !== "string" || !filename) continue;
     if (filename.endsWith(".incomplete")) {
-      note(filename.slice(0, -11), "Subida parcial · " + size(bytes) + ". Selecciona el mismo archivo para reanudar.");
+      note(filename.slice(0, -11), "Archivo parcial · " + size(bytes) + ". Si es una subida, selecciona el mismo archivo para reanudar.");
+      jetDeleteAction(item);
       continue;
     }
     row("usb", filename, size(bytes), () => {
@@ -517,6 +518,7 @@ async function jetStorage() {
           },"Montar")) await jetStorage();
         });
       }
+      jetDeleteAction(item);
     });
   }
   if (!list?.files) p("No se ha podido consultar la lista de imágenes.");

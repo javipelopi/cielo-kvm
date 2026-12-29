@@ -8,13 +8,15 @@
 (function (host) {
   "use strict";
 
-  // Only expose the device operations used by a local console. In particular
-  // there is no terminal, arbitrary URL mount, cloud login or SSH integration.
+  // Only expose the device operations used by a local console. Image URLs
+  // are validated before reaching either the UI or the data channel.
   const methods = new Set([
     "getDeviceID", "getDeviceCapabilities", "getLocalVersion", "getNetworkState", "getNetworkSettings",
     "getSupportedVideoCodecs", "getVideoCodecPreference", "setVideoCodecPreference",
     "getEDIDPresets", "getCameraState", "getMicrophoneState", "getAudioConfig", "setAudioConfig",
     "getVideoState", "getStreamQualityFactor", "setStreamQualityFactor", "getEDID", "setEDID",
+    "getHostDisplayIdleMode", "setHostDisplayIdleMode", "getVideoLogStatus",
+    "getVideoSleepMode", "setVideoSleepMode",
     "getDisplayRotation", "setDisplayRotation", "getBacklightSettings", "setBacklightSettings",
     "getUSBState", "getUsbConfig", "getUsbDevices", "setUsbDeviceState", "setUsbDevices", "checkUsbDevices",
     "getUsbEmulationState", "setUsbEmulationState", "getMassStorageMode", "setMassStorageMode",
@@ -24,6 +26,7 @@
     "getWakeOnLanDevices", "sendWOLMagicPacket", "wakeHost",
     "getVirtualMediaState", "getStorageSpace", "listStorageFiles", "startStorageFileUpload",
     "mountWithStorage", "unmountImage", "deleteStorageFile",
+    "startStorageDownload", "getStorageDownloadState", "cancelStorageDownload", "mountWithHTTP",
   ]);
 
   // USB HID Keyboard/Keypad usage page 0x07, indexed by KeyboardEvent.code.
@@ -92,6 +95,37 @@
   }
 
   class JetSession {
+    // Shared by the URL editor and RPC validation. Keep query strings (some
+    // image servers need them), but never copy them into the file name.
+    static imageUrl(value) {
+      const raw = typeof value === "string" ? value.trim() : "";
+      const authority = /^https?:\/\/([^/?#]+)/i.exec(raw)?.[1];
+      let parsed;
+      try { parsed = new URL(raw); } catch (_) { /* Handled below. */ }
+      if (!parsed?.hostname || !authority || /[@%]/.test(authority) || parsed.username || parsed.password ||
+          /[#\\\s\x00-\x1f\x7f]/.test(raw) || /%(?:0[\da-f]|1[\da-f]|7f)/i.test(raw) ||
+          raw.length > 4096 || parsed.href.length > 4096 || parsed.port === "0")
+        throw Error("Usa una URL HTTP o HTTPS sin credenciales, espacios ni fragmentos.");
+      const host = parsed.hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+      const ipv4 = /^\d+\.\d+\.\d+\.\d+$/.test(host);
+      const [first, second] = host.split(".").map(Number);
+      if (!host || /(^|\.)localhost$/i.test(host) ||
+          (ipv4 && (!first || first === 127 || first >= 224 || (first === 169 && second === 254))) ||
+          (host.includes(":") && !/^(?:f[cd][\da-f]{2}|[23][\da-f]{3}):/i.test(host)))
+        throw Error("Indica un servidor de archivos accesible desde el KVM.");
+      return parsed;
+    }
+
+    static imageName(value, jet = true) {
+      const name = typeof value === "string" ? value.trim() : "";
+      if (!name || name.startsWith(".") || name === "lost+found" || /[/\\\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(name) ||
+          new TextEncoder().encode(name).length > (jet ? 244 : 255))
+        throw Error("Elige un nombre de archivo sencillo, sin rutas.");
+      if (jet && (!validName(name) || !/\.(iso|img)$/i.test(name)))
+        throw Error("JetKVM necesita un nombre de imagen terminado en .iso o .img.");
+      return name;
+    }
+
     constructor({ video, audio, preview, onState, onEvent, onError }) {
       this.video = video;
       this.audio = audio;
@@ -562,8 +596,20 @@
         if (!methods.has(method)) throw Error("Operación no disponible en Cielo.");
         if (this.state !== "ready") throw Error("JetKVM no está conectado.");
         if (method === "getUSBState" && this.link.usbState) return resolve(this.link.usbState);
-        if (["deleteStorageFile", "mountWithStorage", "startStorageFileUpload"].includes(method) &&
+        if (["mountWithStorage", "startStorageFileUpload"].includes(method) &&
             !validName(params.filename)) throw Error("Nombre de archivo no válido.");
+        if (method === "deleteStorageFile" &&
+            !(typeof params.filename === "string" && validName(params.filename.replace(/\.incomplete$/, ""))))
+          throw Error("Nombre de archivo no válido.");
+        if ((method === "mountWithHTTP" || method === "startStorageDownload") &&
+            params.insecure !== undefined && params.insecure !== false)
+          throw Error("No se puede omitir la verificación TLS.");
+        if (method === "mountWithHTTP") {
+          if (!["CDROM", "Disk"].includes(params.mode)) throw Error("Modo USB no disponible.");
+          params = { url: JetSession.imageUrl(params.url).href, mode: params.mode };
+        }
+        if (method === "startStorageDownload")
+          params = { url: JetSession.imageUrl(params.url).href, filename: JetSession.imageName(params.filename) };
         const id = ++this.serial;
         const data = JSON.stringify({ jsonrpc: "2.0", id, method, params });
         const timer = setTimeout(() => {

@@ -20,12 +20,14 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
     static final String ORIGIN = "https://cielo.invalid";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView web;
-    private ValueCallback<Uri[]> jetPicker;
-    private Link jetPickerLink;
+    private ValueCallback<Uri[]> webPicker;
+    private Link webPickerLink;
     private FrameLayout root;
     private volatile int page;
     private int displayId, densityDpi;
     private boolean foreground, manualFit, moving;
+    private volatile boolean visible;
+    private PasswordVault passwords;
     private final Runnable recheck = this::checkDisplay;
 
     private int currentDisplay() {
@@ -47,7 +49,10 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                 || densityDpi != getResources().getConfiguration().densityDpi;
         if (!changed && !manualFit) return;
         // Wait for the last resize, any system picker, and outstanding confirmations.
-        if (capture != null || fileLink != null || jetPicker != null) { scheduleDisplayCheck(); return; }
+        if (capture != null || fileLink != null || webPicker != null || passwords.busy()) {
+            scheduleDisplayCheck();
+            return;
+        }
         moving = true;
         final int expected = page;
         web.evaluateJavascript("window.detachDisplay ? window.detachDisplay() : -1", result -> {
@@ -75,6 +80,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
 
     @Override protected void onResume() {
         super.onResume();
+        visible = true;
         foreground = true;
         scheduleDisplayCheck();
     }
@@ -91,7 +97,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
     private float scale = 1;
     private PermissionRequest capture;
     private int fileRequest;
-    private String filename;
+    private String filename, exportData;
     private Link fileLink;
     private OrientationEventListener sensor;
     private int physical = -1, lastDisplay = -1;
@@ -135,6 +141,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
         super.onCreate(b);
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         prefs = getSharedPreferences("devices", MODE_PRIVATE);
+        passwords = new PasswordVault(prefs, new AndroidBiometrics(this, () -> visible));
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         root = new FrameLayout(this);
         root.setBackgroundColor(0xff080d17);
@@ -264,18 +271,20 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                     public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> result,
                             FileChooserParams params) {
                         Link current = link;
+                        // EDID files on both models and JetKVM disk images. Android
+                        // grants access only to the document selected in the system UI.
                         if (generation != page || view != web || !active || current == null
-                                || !current.isJet() || jetPicker != null || fileLink != null
+                                || !current.isAuthenticated() || webPicker != null || fileLink != null
                                 || params.getMode() != FileChooserParams.MODE_OPEN
                                 || !(ORIGIN + "/index.html").equals(view.getUrl())) return false;
-                        jetPicker = result;
-                        jetPickerLink = current;
+                        webPicker = result;
+                        webPickerLink = current;
                         try {
                             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 6);
                         } catch (ActivityNotFoundException e) {
-                            jetPicker = null;
-                            jetPickerLink = null;
+                            webPicker = null;
+                            webPickerLink = null;
                             result.onReceiveValue(null);
                         }
                         return true;
@@ -412,7 +421,13 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
         private final int generation = page;
         private final ControlSurface.DeviceFeatures features = surface.features;
 
-        @JavascriptInterface public String deviceFeatures() { return features.json(); }
+        @JavascriptInterface public String deviceFeatures() {
+            try {
+                return new JSONObject(features.json()).put("biometric", passwords.available()).toString();
+            } catch (JSONException e) {
+                return features.json();
+            }
+        }
 
         @JavascriptInterface public int firstId() { return generation * 1000000; }
 
@@ -504,13 +519,30 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                     error(id, "No se encuentra un navegador.");
                 }
                 return;
+            case "export":
             case "upload":
             case "download":
-                if (fileLink != null || link == null || link.isJet()) {
+                if (!active || webPicker != null || fileLink != null || link == null
+                        || !link.isAuthenticated() || (link.isJet() && !op.equals("export"))) {
                     error(id, "No hay una sesión disponible.");
                     return;
                 }
                 filename = op.equals("upload") ? null : a.optString("name");
+                String mime = filename == null ? "*/*" : "application/octet-stream";
+                exportData = null;
+                if (op.equals("export")) {
+                    String type = a.optString("type"), encoded = a.optString("data");
+                    if (!Arrays.asList("png", "webm", "bin").contains(type)
+                            || encoded.isEmpty() || encoded.length() > 16 * 1024 * 1024
+                            || (type.equals("bin") && encoded.length() > 344)) {
+                        error(id, "Formato o tamaño de archivo no válido.");
+                        return;
+                    }
+                    if (type.equals("png")) mime = "image/png";
+                    if (type.equals("webm")) mime = "video/webm";
+                    filename = "Cielo-" + System.currentTimeMillis() + "." + type;
+                    exportData = encoded;
+                }
                 fileRequest = id;
                 fileLink = link;
                 Intent intent =
@@ -519,16 +551,19 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                                                 ? Intent.ACTION_OPEN_DOCUMENT
                                                 : Intent.ACTION_CREATE_DOCUMENT)
                                 .addCategory(Intent.CATEGORY_OPENABLE)
-                                .setType(filename == null ? "*/*" : "application/octet-stream");
+                                .setType(mime);
                 if (filename != null) intent.putExtra(Intent.EXTRA_TITLE, filename);
                 try {
                     startActivityForResult(intent, 3);
                 } catch (Exception e) {
                     fileLink = null;
+                    exportData = null;
                     error(id, "No se encuentra el selector de archivos.");
                 }
                 return;
         }
+        if (op.equals("disconnect") || op.equals("probe") || op.equals("forget"))
+            passwords.cancel();
         worker.execute(
                 () -> {
                     try {
@@ -539,9 +574,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                             return;
                         }
                         if (op.equals("forget")) {
-                            Link l = new Link(a.getString("host"), prefs, this::emit, "", a.optString("provider", "gl"));
-                            prefs.edit().remove(l.pinKey()).apply();
-                            l.close();
+                            passwords.forget(Link.parseAddress(a.getString("host"), a.optString("provider", "gl")));
                             reply(id, true);
                             return;
                         }
@@ -554,14 +587,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                                             this::emit,
                                             a.optString("pin", ""),
                                             a.optString("provider", "gl"));
-                            if (link.origin().startsWith("http://") &&
-                                    (!link.isJet() || !a.optBoolean("allowHttp", false))) {
-                                link.close();
-                                link = null;
-                                error(id, "El acceso HTTP requiere confirmación.");
-                                return;
-                            }
-                            reply(id, link.probe());
+                            reply(id, link.probe(Boolean.TRUE.equals(a.opt("allowHttp"))));
                             return;
                         }
                         if (link == null) {
@@ -569,12 +595,11 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                             return;
                         }
                         if (op.equals("login") || op.equals("complete")) {
-                            reply(
-                                    id,
-                                    link.login(
-                                            a.optString("user", "admin"),
-                                            a.optString("pass"),
-                                            op.equals("complete")));
+                            reply(id, passwords.login(link, a, op.equals("complete")));
+                            return;
+                        }
+                        if (op.equals("credential")) {
+                            reply(id, passwords.credential(link, a));
                             return;
                         }
                         reply(id, op.equals("gl") ? GlTools.command(link, a) : link.command(op, a));
@@ -601,10 +626,10 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == 6) {
-            ValueCallback<Uri[]> callback = jetPicker;
-            boolean valid = active && link != null && link == jetPickerLink && !rendererLost;
-            jetPicker = null;
-            jetPickerLink = null;
+            ValueCallback<Uri[]> callback = webPicker;
+            boolean valid = active && link != null && link == webPickerLink && !rendererLost;
+            webPicker = null;
+            webPickerLink = null;
             Uri choice = data != null ? data.getData() : null;
             if (callback != null) callback.onReceiveValue(
                     valid && result == RESULT_OK && choice != null && "content".equals(choice.getScheme())
@@ -615,7 +640,8 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
         final Link l = fileLink;
         fileLink = null;
         final int id = fileRequest;
-        final String name = filename;
+        final String name = filename, encoded = exportData;
+        exportData = null;
         final Uri uri = data == null ? null : data.getData();
         if (result != RESULT_OK
                 || uri == null
@@ -628,13 +654,24 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
         worker.execute(
                 () -> {
                     try {
+                        if (encoded != null) {
+                            byte[] bytes = Base64.getDecoder().decode(encoded);
+                            if (name.endsWith(".bin") && bytes.length != 128 && bytes.length != 256)
+                                throw new IOException("EDID");
+                            try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                                if (out == null) throw new IOException();
+                                out.write(bytes);
+                            }
+                            reply(id, new JSONObject().put("ok", true));
+                            return;
+                        }
                         reply(
                                 id,
                                 name == null
                                         ? l.upload(getContentResolver(), uri)
                                         : l.download(getContentResolver(), uri, name));
                     } catch (Exception ex) {
-                        error(id, Link.reason(ex));
+                        error(id, encoded != null ? "No se pudo guardar el archivo. Comprueba el formato y el espacio disponible." : Link.reason(ex));
                     }
                 });
     }
@@ -675,6 +712,8 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
 
     @Override
     protected void onStop() {
+        visible = false;
+        passwords.cancel();
         if (active) {
             surface.releaseAll();
             emit("background");
@@ -685,10 +724,12 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
 
     @Override
     protected void onDestroy() {
+        visible = false;
+        passwords.cancel();
         destroyed = true;
-        if (jetPicker != null && !rendererLost) jetPicker.onReceiveValue(null);
-        jetPicker = null;
-        jetPickerLink = null;
+        if (webPicker != null && !rendererLost) webPicker.onReceiveValue(null);
+        webPicker = null;
+        webPickerLink = null;
         root.removeCallbacks(recheck);
         deactivate();
         if (!rendererLost) {

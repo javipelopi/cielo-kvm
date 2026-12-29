@@ -23,6 +23,10 @@ let windows = false, android = false, targetOS = "mac";
 const appleTarget = () => targetOS === "mac" || targetOS === "ipad";
 const titles = {mac:"Mac",win:"Windows",android:"Android",linux:"Linux",ipad:"iPad",bios:"BIOS"};
 let provider = get("provider", "gl") === "jet" ? "jet" : "gl";
+// "auto" is a connection preference, never an active protocol.
+let mode = get("providerMode", "auto"), pickedOS = false;
+if (!["gl","jet","auto"].includes(mode)) mode = "auto";
+const auto = () => mode === "auto";
 const jet = () => provider === "jet";
 const family = () => jet() ? "JetKVM" : "GLKVM";
 const profileKey = () => jet() ? "jet." + net : net;
@@ -95,6 +99,7 @@ function dismiss() {
   const action = modalAction;
   modalAction = null;
   activeView = "";
+  releaseCalibration();
   $("shade").hidden = true;
   section.replaceChildren();
   sync();
@@ -104,6 +109,7 @@ function sheet(title, view = "dialog") {
   if (modalAction) dismiss();
   ++panelNumber;
   activeView = view;
+  releaseCalibration();
   $("shade").hidden = false;
   q("h2").textContent = title;
   section.replaceChildren();
@@ -135,69 +141,64 @@ function ask(title, text, ok = "Continuar", code = "") {
     );
   });
 }
-function changeNet(n) {
+function changeNet(n, draft = "") {
   net = n;
   save("network", n);
+  const preferred = get("lastProvider." + net, get("provider", "gl")) === "jet" ? "jet" : "gl";
+  provider = auto() ? preferred : mode;
+  if (auto() && !profiles[profileKey()]) {
+    if (profiles[net]) provider = "gl";
+    else if (profiles["jet." + net]) provider = "jet";
+  }
   document.querySelectorAll("[data-net]").forEach((b) => b.classList.toggle("chosen", b.dataset.net === n));
   for (const b of document.querySelectorAll("[data-provider]")) {
-    b.classList.toggle("chosen", b.dataset.provider === provider);
-    b.setAttribute("aria-pressed", String(b.dataset.provider === provider));
+    b.classList.toggle("chosen", b.dataset.provider === mode);
+    b.setAttribute("aria-pressed", String(b.dataset.provider === mode));
   }
-  $("family").textContent = jet() ? "JETKVM   /   LOCAL" : "GLKVM   /   COMET PRO";
-  q('label[for="host"]').textContent = jet() ? "Dirección del JetKVM" : "Dirección del Comet";
-  $("pass").placeholder = jet() ? "Si has configurado una clave local" : "Contraseña del Comet";
-  $("editUser").hidden = jet();
+  $("family").textContent = auto() ? "DETECCIÓN AUTOMÁTICA" : jet() ? "JETKVM   /   LOCAL" : "GLKVM   /   COMET PRO";
+  q('label[for="host"]').textContent = auto() ? "Dirección del KVM" : jet() ? "Dirección del JetKVM" : "Dirección del Comet";
+  $("pass").placeholder = auto() ? "Contraseña local, si la hay" : jet() ? "Si has configurado una clave local" : "Contraseña del Comet";
   const profile = profiles[profileKey()];
+  pickedOS = false;
   selectOS(get("os." + profileKey(), get("os", "mac")), false);
-  $("host").placeholder = n === "lan" ? jet() ? "jetkvm.local o http://192.168.1.21" : "192.168.1.20 o glkvm.local" : "100.x.x.x o nombre MagicDNS";
-  $("host").value = profile?.host || "";
-  updateTransport();
-  $("forget").hidden = !profile;
+  $("host").placeholder = n === "lan" ? auto() ? "IP o nombre local del KVM" : jet() ? "jetkvm.local o http://192.168.1.21" : "192.168.1.20 o glkvm.local" : "100.x.x.x o nombre MagicDNS";
+  $("host").value = draft || profile?.host || "";
   $("pass").value = "";
-  $("connectMsg").hidden = true;
-  currentUser = profile?.user || "admin";
-  $("editUser").textContent = currentUser;
+  $("pass").type = "password";
+  currentUser = matchingItem($("host").value)?.user || "admin";
+  $("editUser").hidden = !auto() && jet();
+  $("editUser").textContent = auto() && currentUser === "admin" ? "Usuario Comet" : currentUser;
+  updateTransport();
 }
-document.querySelectorAll("[data-net]").forEach(
-  (b) =>
-    (b.onclick = () => {
-      if (!busy) changeNet(b.dataset.net);
-    }),
-);
+document.querySelectorAll("[data-net]").forEach((b) => b.onclick = () => {
+  if (!busy && !online && net !== b.dataset.net) changeNet(b.dataset.net);
+});
 function updateTransport() {
-  const http = jet() && /^http:\/\//i.test($("host").value.trim());
-  $("transport").textContent = http ? "HTTP sin cifrar · requiere confirmación" :
-    jet() ? "HTTPS por defecto · usa http:// si es necesario" : "Conexión directa por HTTPS";
+  const host = $("host").value.trim();
+  const http = /^http:\/\//i.test(host);
+  $("transport").textContent = http ? "HTTP sin cifrar · solo JetKVM" :
+    auto() ? "HTTPS · Detección al conectar" : jet() ? "HTTPS por defecto · usa http:// si es necesario" : "Conexión directa por HTTPS";
   $("transport").classList.toggle("warn", http);
+  $("remember").checked = false;
+  updateLibrary();
+  $("connectMsg").hidden = true;
 }
-$("host").oninput = updateTransport;
+$("host").oninput = () => {
+  $("pass").value = "";
+  currentUser = matchingItem($("host").value)?.user || "admin";
+  $("editUser").textContent = auto() && currentUser === "admin" ? "Usuario Comet" : currentUser;
+  updateTransport();
+};
 $("compat").onclick = compatibility;
 document.querySelectorAll("[data-provider]").forEach((b) => b.onclick = () => {
-  if (busy || online || b.dataset.provider === provider) return;
-  provider = b.dataset.provider;
-  save("provider", provider);
-  changeNet(net);
+  if (busy || online || b.dataset.provider === mode) return;
+  const host = $("host").value.trim();
+  const draft = host !== profiles[profileKey()]?.host ? host : "";
+  mode = b.dataset.provider;
+  save("providerMode", mode);
+  changeNet(net, draft);
 });
-$("forget").onclick = async () => {
-  if (
-    busy ||
-    !profiles[profileKey()] ||
-    !(await ask(
-      "Olvidar equipo",
-      "Se borrarán la dirección guardada y su huella TLS. Tendrás que comprobarla la próxima vez.",
-      "Olvidar",
-    ))
-  )
-    return;
-  try {
-    await request("forget", { provider, host: profiles[profileKey()].host });
-    delete profiles[profileKey()];
-    save("profiles", profiles);
-    changeNet(net);
-  } catch (e) {
-    toast(e.message);
-  }
-};
+$("library").onclick = () => { if (!busy && !online) showLibrary(); };
 $("editUser").onclick = () => {
   if (busy) return;
   sheet("Usuario del Comet");
@@ -235,36 +236,49 @@ $("connect").onsubmit = async (e) => {
   if (!host) return;
   busy = true;
   $("connectMsg").hidden = true;
-  for (const t of ["join", "practice", "host", "pass"]) $(t).disabled = true;
+  for (const t of ["join", "practice", "host", "pass","remember","library"]) $(t).disabled = true;
   $("pass").type = "password";
   try {
-    const allowHttp = jet() && /^http:\/\//i.test(host);
+    const allowHttp = (auto() || jet()) && /^http:\/\//i.test(host);
     if (allowHttp && !await ask("JetKVM sin HTTPS",
       "HTTP no cifra ni la contraseña ni los controles. Usa la dirección de Tailscale de tu JetKVM o una red local de confianza. Comprueba la dirección antes de seguir.",
       "Conectar por HTTP", host)) return;
-    status("Verificando " + family() + "…");
-    let check = await request("probe", { host, provider, allowHttp });
+    status(auto() ? "Detectando KVM…" : "Verificando " + family() + "…");
+    const params = { host, provider:mode, allowHttp };
+    let check = await request("probe", params);
+    const detected = auto() ? check.provider : mode;
+    if (!["jet", "gl"].includes(detected) || (allowHttp && detected !== "jet"))
+      throw Error("No se reconoce este KVM. Comprueba la dirección o elige el modelo.");
+    const model = detected === "jet" ? "JetKVM" : "Comet";
     if (check.verify) {
       const yes = await ask(
         "Verificar equipo",
         "Comprueba esta huella SHA-256 con el certificado de " +
           check.host +
           " desde un dispositivo de confianza. Cielo bloqueará cualquier cambio.",
-        "Confiar en " + family(),
+        "Confiar en " + model,
         check.verify.match(/.{1,4}/g).join(" "),
       );
       if (!yes) {
         post("disconnect");
         return;
       }
-      check = await request("probe", { host, provider, allowHttp, pin: check.verify });
+      check = await request("probe", { ...params, pin: check.verify });
+      if (auto() && check.provider !== detected) throw Error("El modelo ha cambiado. Comprueba la dirección y vuelve a conectar.");
     }
     if (!check.ok) throw Error("No se pudo verificar la identidad del equipo.");
-    profiles[profileKey()] = { host, user };
-    save("profiles", profiles);
-    $("forget").hidden = false;
-    status("Iniciando sesión…");
-    let r = await request("login", { user, pass: $("pass").value });
+    status("Conectando a " + model + "…");
+    const account = detected === "gl" ? user : "";
+    const biometric = canUnlock() && !allowHttp;
+    const remember = biometric && $("remember").checked && !!$("pass").value;
+    let unlock = false;
+    if (biometric && !$("pass").value) {
+      unlock = (await request("credential", {action:"status",user:account})).saved === true;
+      if (unlock) status("Confirma tu identidad…");
+    }
+    const login = unlock ? {user:account, usePassword:true} : {user:account,pass:$("pass").value};
+    if (remember) login.savePassword = true;
+    let r = await request("login", login);
     $("pass").value = "";
     const deadline = Date.now() + 90000;
     while (r.pending) {
@@ -274,33 +288,47 @@ $("connect").onsubmit = async (e) => {
       r = await request("complete");
     }
     if (!r.ok) throw Error("Sesión rechazada.");
+    provider = detected;
+    save("provider", provider);
+    save("lastProvider." + net, provider);
+    const key = profileKey();
+    const previous = matchingItem(host);
+    if (!pickedOS && previous) selectOS(previous.os, false);
+    save("os." + key, targetOS);
+    profiles[key] = jet() ? { host } : { host, user };
+    save("profiles", profiles);
+    $("remember").checked = false;
+    saveItem(host,detected,user,undefined,biometric && (unlock || r.saved === true || (!remember && previous?.unlock === true)));
     start(false);
+    if (remember && !r.saved) toast("Sesión iniciada. La contraseña no se ha guardado.");
   } catch (err) {
+    $("pass").value = "";
     $("connectMsg").textContent = err.message;
     $("connectMsg").hidden = false;
     post("disconnect");
   } finally {
     busy = false;
     status("Conectar");
-    for (const t of ["join", "practice", "host", "pass"]) $(t).disabled = false;
+    for (const t of ["join", "practice", "host", "pass","remember","library"]) $(t).disabled = false;
   }
 };
 $("practice").onclick = () => {
   if (!busy) start(true);
 };
 $("help").onclick = () => {
-  sheet("Conectar a " + family());
+  sheet(auto() ? "Conectar al KVM" : "Conectar a " + family());
   heading("1 · Red local o Tailscale");
   p("Usa la dirección del KVM en tu red. Desde fuera, conecta Tailscale en este dispositivo y usa la IP 100.x o el nombre MagicDNS del KVM. Si usas una ruta de subred, comprueba que también llegue el vídeo WebRTC.");
   heading("2 · Prepara el KVM");
-  p(jet() ? "Completa la configuración inicial en la consola local de JetKVM. Si tu firmware solo sirve HTTP, escribe http:// delante de su dirección. Evita redes públicas." :
-    "En Comet Pro con firmware 1.10.0 o posterior, selecciona WebRTC (FEC) en Session → Video → Transfer. Cielo utiliza ese modo para vídeo y reuniones.");
+  if (auto()) p("Escribe la dirección y pulsa Conectar. Cielo identifica el KVM antes de enviar la contraseña. Si no lo reconoce, elige Comet o JetKVM manualmente.");
+  if (auto() || jet()) p("Completa la configuración inicial en la consola local de JetKVM. Si tu firmware solo sirve HTTP, escribe http:// delante de su dirección. Evita redes públicas.");
+  if (auto() || !jet()) p("En Comet Pro con firmware 1.10.0 o posterior, selecciona WebRTC (FEC) en Session → Video → Transfer. Cielo utiliza ese modo para vídeo y reuniones.");
   heading("3 · Acceso local");
-  p("Si usas HTTPS, verifica la huella del certificado la primera vez. Se guardan la dirección y la huella. La contraseña solo se usa para iniciar sesión.");
+  p("Si usas HTTPS, verifica la huella del certificado la primera vez. Mis KVM guarda tus direcciones y perfiles. Para editar el nombre o borrar el acceso, toca ••• junto al equipo." + (canUnlock() ? " En HTTPS puedes marcar Guardar contraseña y confirmar con biometría. La próxima vez deja la clave en blanco." : " Las contraseñas no se guardan."));
   heading("4 · " + osName() + " como destino");
   p(android ? AndroidTarget.help.replace(" o DeX si está disponible"," o modo escritorio si está disponible") : "Conecta la salida HDMI del ordenador a la entrada del KVM y su puerto de control USB a un puerto de datos del ordenador. Selecciona el mismo idioma en ambos teclados.");
-  if (!jet()) {
-    heading("Reuniones");
+  if (auto() || !jet()) {
+    heading("Reuniones con Comet");
     p("En el equipo remoto elige UVC Camera, Comet Microphone y salida de audio HDMI. Activa los canales que necesites desde la barra de Cielo.");
   }
   row("info", "Compatibilidad", "Funciones y accesorios por modelo", compatibility);
@@ -455,7 +483,8 @@ window.visualViewport?.addEventListener("resize", refitDisplay);
 // Only a small set of UI flags crosses a display change. No passwords,
 // tokens, pending key presses or capture permission decisions cross it.
 window.detachDisplay = function() {
-  if (busy || usbBusy || writingText || modalAction) return -1;
+  if (busy || usbBusy || writingText || changingEDID || modalAction) return -1;
+  stopExtras();
   if (!online) return 0;
   const state = (demo ? 2 : 1) | (full ? 4 : 0) | (want.speaker && !demo ? 8 : 0)
     | (want.camera || want.mic ? 16 : 0);
@@ -581,8 +610,11 @@ function selectOS(value, persist) {
   windows = value === "win";
   android = value === "android";
   if (persist) {
-    save("os." + profileKey(), value);
+    pickedOS = true;
+    if (online || !auto() || profiles[profileKey()]?.host === $("host").value.trim())
+      save("os." + profileKey(), value);
     save("os", value);
+    if (online && !demo) saveItem(profiles[profileKey()].host,provider,currentUser);
   }
   actions = [...(extraProfiles[targetOS] || (android ? AndroidTarget.actions : windows ? winActions : macActions)), ...personalActions()];
   favorites = get(shortcutKey(), extraProfiles[targetOS] ? [0,1,2,3,4,5,6] : android ? AndroidTarget.favorites : windows ? [0,1,2,3,15,6,18] : [0,1,2,3,4,6,7])
@@ -819,6 +851,7 @@ function appEvent(type, ...args) {
   } else if (type === "physical") physical({ code: a, preventDefault() {} }, b);
   else if (type === "release") keys?.releaseAll();
   else if (type === "background" && online) {
+    stopExtras();
     keys?.releaseAll();
     if (want.mic || want.camera) {
       want.camera = want.mic = false;
@@ -826,7 +859,7 @@ function appEvent(type, ...args) {
       toast("Cámara y micro apagados al salir.");
     }
   } else if (type === "input" && online && hid && !activeView && ["move", "button", "wheel"].includes(a))
-    hid[a](b, c);
+    a === "move" ? movePointer(b, c) : hid[a](b, c);
   else if (type === "zoom")
     $("plane").style.transform = "translate(" + b + "px," + c + "px) scale(" + a + ")";
   else if (type === "progress" && $("transfer"))
@@ -1070,7 +1103,7 @@ function start(test, listen = false) {
   paint();
 }
 async function exit() {
-  if (usbBusy || writingText) {
+  if (usbBusy || writingText || changingEDID) {
     toast("Espera a que termine la transferencia.");
     return;
   }
@@ -1083,6 +1116,7 @@ async function exit() {
     ))
   )
     return;
+  stopExtras();
   epoch++;
   keys?.releaseAll();
   senseCamera(false);
@@ -1271,7 +1305,17 @@ function settings() {
     dismiss();
     post("refreshDisplay");
   }).id = "refreshDisplay";
+  if (!demo) row("mouse","Alinear el ratón","Corregir desfase de posición y escala",pointerPanel).id="alignPointer";
   row("extra", "Herramientas de " + family(), "Vídeo, encendido, texto y consola", toolbox);
+  const item = !demo && matchingItem(profiles[profileKey()]?.host);
+  if (item?.unlock && !desktopClient) row("lock","Borrar contraseña guardada","Conservar este KVM en la lista",async ()=>{
+    const id=epoch;
+    if (!await ask("Borrar contraseña","Se pedirá de nuevo al conectar. Se conservan el equipo y sus perfiles.","Borrar") || id!==epoch) return;
+    await request("credential",{action:"clear",user:jet() ? "" : currentUser});
+    if (id!==epoch) return;
+    saveItem(item.host,provider,currentUser,item.name,false);
+    toast("Contraseña eliminada.");
+  });
   heading("Equipo que controlas");
   const picker = el("div", null, "switch os targets");
   platformPicker(picker);
@@ -1475,7 +1519,7 @@ async function drive() {
     return;
   }
   if (mounted || iso) {
-    heading(mounted ? "USB conectado al ordenador" : "ISO conectada al ordenador");
+    heading(mounted ? "USB conectado al ordenador" : "Imagen conectada al ordenador");
     p(
       "Expulsa la unidad en el ordenador antes de desconectarla. Las transferencias se reanudan al desmontarla.",
     );
@@ -1502,6 +1546,7 @@ async function drive() {
     if (otg.start_flash !== false)
       section.append(btn("Montar USB en el ordenador", () => changeDrive("mount"), "primary", "usb"));
     section.append(btn("Subir desde el " + localDevice, () => changeDrive("upload"), "secondary", "upload"));
+    row("download", "Imagen desde URL", "Descargar en el Comet", remoteMedia);
     if (files.length) heading("Archivos del Comet");
     for (const [name, file] of files) {
       row(
@@ -1514,6 +1559,14 @@ async function drive() {
         row("usb", "Montar como CD/DVD", "Solo lectura", async () => {
           if (await enableDevice("start_cdrom")) changeDrive("disc", { name });
         });
+      if (/\.(img|raw|iso)$/i.test(name) && file.complete !== false)
+        row("usb", "Montar como disco USB", "Imagen de disco · Solo lectura", async () => {
+          if (await enableDevice("start_cdrom")) changeDrive("disc", { name, disk: true });
+        });
+      row("usb", "Eliminar del Comet", name, async () => {
+        if (await confirmed("Eliminar archivo", "Se borrará " + name + " del almacenamiento del Comet de forma permanente.",
+            () => request("remove", {name}), "Eliminar")) await drive();
+      });
     }
   }
   row("reload", "Actualizar", "", drive);

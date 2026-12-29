@@ -9,12 +9,15 @@ const path = require("node:path");
 const { pipeline } = require("node:stream/promises");
 const { randomUUID } = require("node:crypto");
 const WebSocket = require("ws");
+const {version} = require("./package.json");
 
 const SESSION = "Vuelve a conectar el KVM.";
 const PIN = "La huella del KVM ha cambiado. Comprueba el certificado antes de vincularlo de nuevo.";
 const ADDRESS = "Usa una dirección de la red privada o de Tailscale, sin rutas.";
 const RESPONSE = "Respuesta inesperada del KVM. Comprueba el firmware.";
 const TIMEOUT = "El KVM tarda demasiado en responder.";
+const SETUP = "Completa la configuración inicial de JetKVM en su interfaz web.";
+const UNRECOGNIZED = "No se pudo identificar el KVM. Revisa la dirección o elige el modelo manualmente.";
 class Failure extends Error {
   constructor(text, status) { super(text); this.status = status; }
 }
@@ -72,7 +75,7 @@ class Pins {
   }
   expected(url, {provider, allowHttp, pin}) {
     if (url.protocol === "http:") {
-      ensure(provider === "jet" && allowHttp === true && !pin, "Confirma el uso de HTTP en JetKVM.");
+      ensure(["jet", "auto"].includes(provider) && allowHttp === true && !pin, "Confirma el uso de HTTP en JetKVM.");
       for (const origin of this.values.keys())
         ensure(new URL(origin).hostname !== url.hostname, "Ya hay una huella guardada. Conecta por HTTPS.");
       return "";
@@ -116,6 +119,38 @@ async function decode(res) {
   ensure(data.ok !== false, "El KVM no pudo completar la operación.");
   return data.result ?? data;
 }
+// Detection is deliberately stricter than a manual login. Neither an HTTP
+// challenge by itself nor a generic "ok" or "isSetup" identifies an appliance.
+async function identify(res, jet) {
+  const status = res.statusCode;
+  if (jet ? status !== 200 : ![200, 401, 403].includes(status)) return false;
+  const mime = (res.headers["content-type"] || "").split(";", 1)[0].trim().toLowerCase();
+  if (mime !== "application/json") return false;
+  const chunks = [];
+  let total = 0;
+  for await (const part of res) {
+    total += part.length;
+    if (total > 65536) return false;
+    chunks.push(part);
+  }
+  let data;
+  try { data = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(Buffer.concat(chunks))); }
+  catch { return false; }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+  if (jet) {
+    if (typeof data.isSetup !== "boolean" || typeof data.sku !== "string" ||
+        !/^jetkvm(?:[-_][a-z0-9_-]+)?$/i.test(data.sku)) return false;
+    ensure(data.isSetup, SETUP);
+    return true;
+  }
+  const {ok, result} = data;
+  if (Object.keys(data).length !== 2 || !result || typeof result !== "object" || Array.isArray(result))
+    return false;
+  if (status === 200) return ok === true && Object.keys(result).length === 0;
+  const error = status === 401 ? "UnauthorizedError" : "ForbiddenError";
+  return ok === false && result.error === error &&
+    Object.keys(result).every(k => k === "error" || k === "error_msg" && typeof result[k] === "string");
+}
 function cookie(headers, name, secure = true) {
   const prefix = name + "=";
   return (headers["set-cookie"] || []).find(c => {
@@ -132,13 +167,48 @@ function filename(name) {
   return name;
 }
 
+function validateEdid(value) {
+  const message = "Se necesita un EDID de 128 o 256 bytes en hexadecimal.";
+  ensure(typeof value === "string" && value.length <= 4096, message);
+  const hex = value.replace(/\s/g, "");
+  ensure([256, 512].includes(hex.length) && /^[a-f0-9]+$/i.test(hex), message);
+  const bytes = Buffer.from(hex, "hex");
+  ensure(bytes.subarray(0, 8).toString("hex") === "00ffffffffffff00", "Cabecera EDID no válida.");
+  ensure(bytes[126] === bytes.length / 128 - 1, "El número de extensiones EDID no coincide.");
+  for (let i = 0; i < bytes.length; i += 128) {
+    const sum = bytes.subarray(i, i + 128).reduce((acc, byte) => acc + byte, 0);
+    ensure((sum & 255) === 0, "Suma de comprobación EDID incorrecta en el bloque " + (1 + i / 128) + ".");
+  }
+  return hex;
+}
+
+function imageUrl(raw) {
+  const message = "Usa una URL HTTP o HTTPS válida, sin credenciales ni fragmentos.";
+  ensure(typeof raw === "string" && raw.length <= 4096 &&
+    /^https?:\/\/[^/?#]+/i.test(raw) && !/^https?:\/\/[^/?#]*@/i.test(raw) &&
+    !/[#\\\s\x00-\x1f\x7f]/.test(raw) && !/%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(raw), message);
+  let url;
+  try { url = new URL(raw); } catch { throw new Failure(message); }
+  ensure(!url.username && !url.password && url.port !== "0", message);
+  const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+  ensure(host && !/(^|\.)localhost$/i.test(host), message);
+  if (net.isIPv4(host)) {
+    const [a, b] = host.split(".").map(Number);
+    ensure(a !== 0 && a !== 127 && !(a === 169 && b === 254) && a < 224, message);
+  } else if (net.isIPv6(host)) {
+    ensure(isPrivate(host) || /^[23][0-9a-f]{3}:/i.test(host), message);
+  }
+  return url.href;
+}
+
 class Link {
   constructor(params, pins, emit) {
-    ensure([undefined, "jet", "gl"].includes(params.provider), "Modelo de KVM desconocido.");
+    ensure([undefined, "jet", "gl", "auto"].includes(params.provider), "Modelo de KVM desconocido.");
     this.url = address(params.host);
     this.origin = this.url.origin;
     this.host = this.url.hostname.replace(/^\[|\]$/g, "");
     this.secure = this.url.protocol === "https:";
+    this.auto = params.provider === "auto";
     this.jet = params.provider === "jet";
     this.pins = pins;
     this.expected = pins.expected(this.url, params);
@@ -190,7 +260,7 @@ class Link {
   }
   headers(auth) {
     ensure(!this.closed && (!auth || (this.verified && this.token !== null)), SESSION);
-    const headers = {"User-Agent": "Cielo-KVM/0.4 desktop", "Cache-Control": "no-store"};
+    const headers = {"User-Agent": "Cielo-KVM/" + version + " desktop", "Cache-Control": "no-store"};
     if (auth && this.token) headers.Cookie = (this.jet ? this.jetCookie : "auth_token") + "=" + this.token;
     return headers;
   }
@@ -198,6 +268,8 @@ class Link {
     ensure(probing || this.verified, SESSION);
     const headers = this.headers(auth);
     const post = body !== undefined || !!stream;
+    if (probing) ensure(!post && !auth && (endpoint === "/device/status" ||
+      (this.secure && endpoint === "/api/auth/check")), SESSION);
     if (post) {
       headers.Origin = this.origin;
       headers["Content-Type"] = type || "application/x-www-form-urlencoded";
@@ -210,10 +282,19 @@ class Link {
       this.inflight.add(req);
       req.once("close", () => this.inflight.delete(req));
       req.once("error", reject);
-      req.setTimeout(stream || download ? 90000 : 18000, () => req.destroy(new Failure(TIMEOUT)));
+      const usbChange = ["/api/system/reinit_udc", "/api/system/otg_functions", "/api/upgrade/edid"]
+        .includes(endpoint.split("?", 1)[0]);
+      req.setTimeout(stream || download || usbChange ? 90000 : 18000, () => req.destroy(new Failure(TIMEOUT)));
     });
     if (!stream) req.end(body);
     const [res] = await Promise.all([response, stream && this.writeBody(stream, size, req)]);
+    if (probing && this.auto) {
+      try {
+        const match = await identify(res, endpoint === "/device/status");
+        ensure(!this.closed, SESSION);
+        return {match};
+      } finally { res.destroy(); }
+    }
     if (probing && !this.jet && [401, 403].includes(res.statusCode)) {
       res.destroy();
       return {data: {}};
@@ -227,17 +308,29 @@ class Link {
     } finally { res.destroy(); }
   }
   async probe() {
+    ensure(!this.verified && !this.closed, SESSION);
     this.ip = await this.resolve();
-    const {data} = await this.request(this.jet ? "/device/status" : "/api/auth/check",
-      {probing: true, auth: false});
-    if (this.jet) ensure(data.isSetup === true, "Completa la configuración inicial de JetKVM en su interfaz web.");
+    const anonymous = {probing: true, auth: false};
+    const detected = {};
+    if (this.auto) {
+      this.jet = (await this.request("/device/status", anonymous)).match;
+      if (!this.jet) {
+        ensure(this.secure, "No se reconoce JetKVM. Selecciona JetKVM manualmente o usa HTTPS.");
+        ensure((await this.request("/api/auth/check", anonymous)).match, UNRECOGNIZED);
+      }
+      detected.provider = this.jet ? "jet" : "gl";
+    } else {
+      const {data} = await this.request(this.jet ? "/device/status" : "/api/auth/check", anonymous);
+      if (this.jet) ensure(data.isSetup === true, SETUP);
+    }
+    ensure(!this.closed, SESSION);
     if (this.secure) {
       ensure(this.observed, PIN);
-      if (!this.expected) return {verify: this.observed, host: this.origin};
+      if (!this.expected) return {verify: this.observed, host: this.origin, ...detected};
       this.pins.update(this.origin, this.expected);
     }
     this.verified = true;
-    return {ok: true};
+    return {ok: true, ...detected};
   }
   async login({user, pass, op}) {
     ensure(this.verified && !this.closed, SESSION);
@@ -299,6 +392,25 @@ class Link {
     if (Object.hasOwn(read, action)) return this.api(read[action]);
     const enc = encodeURIComponent;
     switch (action) {
+      case "edid": {
+        const result = await this.api("upgrade/get_edid");
+        ensure(typeof result?.edid === "string");
+        return {edid: result.edid};
+      }
+      case "edidList": {
+        // Unlike other GLKVM endpoints, current firmware returns a raw array.
+        const result = await this.api("upgrade/edid_list");
+        const entries = Array.isArray(result) ? result : result?.entries;
+        ensure(Array.isArray(entries));
+        return {entries};
+      }
+      case "setEdid": {
+        const edid = validateEdid(a.edid);
+        return this.api("upgrade/edid", JSON.stringify({edid}), "application/json");
+      }
+      case "resetUSB":
+        await this.idle();
+        return this.api("system/reinit_udc", "");
       case "ocr": {
         const result = await this.api("streamer/snapshot?ocr=true");
         return typeof result === "string" ? {text: result} : result;
@@ -342,10 +454,19 @@ class Link {
       case "otg": return this.api("system/otg_functions?wait_ready=false");
       case "fec": return this.api("streamer/set_params?gl_webrtc=false", "");
       case "state": return this.api("msd");
+      case "remote": return this.remote(a);
+      case "remove": {
+        const name = filename(a.name);
+        ensure(!name.startsWith(".") && name !== "lost+found", "Nombre de archivo no válido.");
+        const images = (await this.idle()).storage?.images;
+        ensure(images && Object.hasOwn(images, name), "El archivo ya no está en el USB.");
+        return this.api("msd/remove?image=" + encodeURIComponent(name), "");
+      }
       case "enable":
         ensure(["enable_mic", "enable_camera", "start_flash", "start_cdrom"].includes(key), "Función USB no válida.");
+        ensure(a.value === undefined || typeof a.value === "boolean", "Valor USB no válido.");
         await this.idle();
-        return this.api("system/otg_functions?" + key + "=true", "");
+        return this.api("system/otg_functions?" + key + "=" + (a.value ?? true), "");
       case "mount": case "eject": {
         const mount = op === "mount";
         const state = await this.idle(!mount);
@@ -357,9 +478,13 @@ class Link {
       }
       case "disc": {
         const name = filename(a.name);
-        ensure(/\.iso$/i.test(name) && Object.hasOwn((await this.idle()).storage?.images || {}, name),
-          "Selecciona una imagen ISO del almacenamiento del KVM.");
-        await this.api("msd/set_params?image=" + encodeURIComponent(name) + "&cdrom=1&rw=0", "");
+        ensure(a.disk === undefined || typeof a.disk === "boolean", "Modo de disco no válido.");
+        ensure(a.disk ? /\.(?:iso|img|raw)$/i.test(name) : /\.iso$/i.test(name), "Selecciona una imagen de disco compatible.");
+        const images = (await this.idle()).storage?.images || {};
+        ensure(Object.hasOwn(images, name) && images[name]?.complete !== false,
+          "Selecciona una imagen completa del almacenamiento del KVM.");
+        await this.api("msd/set_params?image=" + encodeURIComponent(name) +
+          "&cdrom=" + (a.disk ? 0 : 1) + "&rw=0", "");
         return this.api("msd/set_connected?connected=1", "");
       }
       case "ejectDisc":
@@ -404,12 +529,61 @@ class Link {
       throw err;
     }
   }
-  async upload(file) {
-    const name = filename(path.basename(file));
+  async prepareUpload(name) {
     const {storage} = await this.idle();
     ensure(storage?.images, "El almacenamiento virtual no está disponible.");
     ensure(!Object.keys(storage.images).some(n => n.toLowerCase() === name.toLowerCase()),
       "Ya existe un archivo con ese nombre en el USB.");
+    return storage;
+  }
+  async remote(a) {
+    ensure(!this.jet, "Esta función requiere GLKVM.");
+    ensure(a.insecure === undefined || a.insecure === false, "No se puede omitir la verificación TLS.");
+    const name = filename(a.name);
+    ensure(!name.startsWith(".") && name !== "lost+found", "Nombre de archivo no válido.");
+    const url = imageUrl(a.url);
+    const storage = await this.prepareUpload(name);
+    const free = storage.parts?.[""]?.free ?? Infinity;
+    // The appliance downloads the file itself. Only its progress records
+    // travel over this authenticated connection. Keep certificate checks on.
+    const endpoint = "/api/msd/write_remote?remove_incomplete=1&image=" +
+      encodeURIComponent(name) + "&url=" + encodeURIComponent(url);
+    return this.request(endpoint, {body: "", download: async res => {
+      const mime = (res.headers["content-type"] || "").split(";", 1)[0].trim().toLowerCase();
+      ensure(mime === "application/x-ndjson", "El KVM no confirmó la descarga.");
+      let size, written = 0;
+      const decoder = new TextDecoder("utf-8", {fatal: true});
+      const record = line => {
+        ensure(line.length <= 65536 && line.trim());
+        let msg;
+        try { msg = JSON.parse(line); } catch { throw new Failure(RESPONSE); }
+        ensure(msg?.ok === true, "El KVM no pudo descargar la imagen.");
+        const image = msg.result?.image;
+        ensure(image?.name === name && Number.isSafeInteger(image.size) && image.size > 0 &&
+          (size === undefined || size === image.size) && Number.isSafeInteger(image.written) &&
+          image.written >= written && image.written <= image.size);
+        ensure(image.size <= free, "No hay espacio suficiente en el KVM.");
+        size = image.size;
+        written = image.written;
+        this.emit("progress", written, size);
+      };
+      let pending = "";
+      for await (const part of res) {
+        ensure(!this.closed, SESSION);
+        const lines = (pending + decoder.decode(part, {stream: true})).split("\n");
+        pending = lines.pop();
+        ensure(pending.length <= 65536);
+        for (const line of lines) record(line);
+      }
+      pending += decoder.decode();
+      if (pending) record(pending);
+      ensure(res.complete && !this.closed && size === written, "La descarga quedó incompleta.");
+      return {name, size};
+    }});
+  }
+  async upload(file) {
+    const name = filename(path.basename(file));
+    const storage = await this.prepareUpload(name);
     const stat = await fs.promises.stat(file);
     const size = stat.size;
     ensure(stat.isFile() && Number.isSafeInteger(size), "Selecciona un archivo local.");
@@ -501,4 +675,4 @@ class Link {
     }
   }
 }
-module.exports = {Link, Pins, address, filename, isPrivate, Failure, reason};
+module.exports = {Link, Pins, address, filename, isPrivate, validateEdid, Failure, reason};

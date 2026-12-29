@@ -9,10 +9,13 @@ import android.provider.OpenableColumns;
 import okhttp3.*;
 
 import okio.BufferedSink;
+import okio.BufferedSource;
 import okio.ByteString;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.io.*;
 import java.net.*;
@@ -66,7 +69,8 @@ final class Link {
     private final SharedPreferences prefs;
     private final Events events;
     private final String origin;
-    private final boolean jet;
+    private final boolean automatic;
+    private volatile boolean jet;
     private final boolean cleartext;
     private final OkHttpClient client;
     private final Map<Integer, WebSocket> sockets = new ConcurrentHashMap<>();
@@ -92,18 +96,18 @@ final class Link {
     }
 
     static HttpUrl parseAddress(String raw, String provider) throws IOException {
-        boolean jet = "jet".equals(provider);
-        if (!jet && !"gl".equals(provider)) throw new Failure("Modelo de KVM desconocido.");
+        boolean canUseJet = "jet".equals(provider) || "auto".equals(provider);
+        if (!canUseJet && !"gl".equals(provider)) throw new Failure("Modelo de KVM desconocido.");
         String addr = raw == null ? "" : raw.trim();
         // HTTP must be explicitly requested and confirmed in the host UI.
         // A bare address always means HTTPS, even for JetKVM.
-        boolean http = jet && addr.regionMatches(true, 0, "http://", 0, 7);
+        boolean http = canUseJet && addr.regionMatches(true, 0, "http://", 0, 7);
         if (addr.regionMatches(true, 0, "https://", 0, 8)) addr = addr.substring(8);
         else if (http) addr = addr.substring(7);
         if (addr.endsWith("/")) addr = addr.substring(0, addr.length() - 1);
         if (addr.isEmpty() || addr.length() > 300 || !addr.matches("[a-zA-Z0-9.\\-_:\\[\\]]+"))
-            throw new Failure(jet
-                    ? "Usa el nombre o la IP del JetKVM sin rutas."
+            throw new Failure(canUseJet
+                    ? "Usa el nombre o la IP del KVM sin rutas."
                     : "Usa el nombre o la IP del KVM. Solo se admite HTTPS sin rutas.");
         if (!addr.startsWith("[") && addr.indexOf(':') != addr.lastIndexOf(':'))
             addr = "[" + addr + "]";
@@ -139,6 +143,22 @@ final class Link {
         return jet;
     }
 
+    boolean isAuthenticated() {
+        return !closed && verified && token != null;
+    }
+
+    boolean usedPassword() {
+        String session = token;
+        return isAuthenticated() && session != null && !session.isEmpty();
+    }
+
+    String passwordBinding() throws Failure {
+        if (closed || cleartext || !verified || observed == null || expected.isEmpty()
+                || !observed.equalsIgnoreCase(prefs.getString(pinKey(), "")))
+            throw new Failure("La contraseña guardada requiere una conexión HTTPS verificada.");
+        return origin + "\n" + observed + "\n" + (jet ? "jet" : "gl");
+    }
+
     private void checkCleartext(String host) throws Failure {
         // Pins are per origin, but switching protocols also changes default
         // ports. A previously paired host stays on TLS across those changes.
@@ -161,6 +181,7 @@ final class Link {
         this.prefs = prefs;
         this.events = events;
         HttpUrl endpoint = parseAddress(addr, provider);
+        automatic = "auto".equals(provider);
         jet = "jet".equals(provider);
         cleartext = !endpoint.isHttps();
         String base = endpoint.toString();
@@ -244,15 +265,78 @@ final class Link {
                         .build();
     }
 
-    JSONObject probe() throws Exception {
+    // One user-selected origin, anonymous requests only. Keep these separate
+    // from request(), which is available only after the probe and TLS approval.
+    private Response anonymousStatus(String path) throws Exception {
         if (closed) throw new Failure("Sesión cerrada.");
         Request r = new Request.Builder()
-                .url(origin + (jet ? "/device/status" : "/api/auth/check"))
+                .url(origin + path)
                 .header("Cache-Control", "no-store")
                 .build();
-        try (Response res = client.newCall(r).execute()) {
-            if (!cleartext && (observed == null || res.handshake() == null))
-                throw new CertificateException();
+        Response res = client.newCall(r).execute();
+        if (!cleartext && (observed == null || res.handshake() == null)) {
+            res.close();
+            throw new CertificateException();
+        }
+        return res;
+    }
+
+    private static Object document(Response res, long limit) throws IOException {
+        ResponseBody body = res.body();
+        MediaType type = body == null ? null : body.contentType();
+        if (type == null || !"application".equalsIgnoreCase(type.type())
+                || !"json".equalsIgnoreCase(type.subtype())
+                || body.source().request(limit + 1)) return null;
+        try {
+            JSONTokener input = new JSONTokener(body.string());
+            Object root = input.nextValue();
+            if (input.nextClean() == 0) return root;
+        } catch (JSONException ignored) {
+            // A front end or unrelated device can return a non-JSON page.
+        }
+        return null;
+    }
+
+    private static JSONObject statusBody(Response res) throws IOException {
+        Object status = document(res, 64L * 1024);
+        return status instanceof JSONObject ? (JSONObject) status : null;
+    }
+
+    private static boolean isGlStatus(int code, JSONObject payload) {
+        if (payload == null || payload.length() != 2) return false;
+        JSONObject result = payload.optJSONObject("result");
+        if (result == null) return false;
+        if (code == 200) return Boolean.TRUE.equals(payload.opt("ok")) && result.length() == 0;
+        if (!Boolean.FALSE.equals(payload.opt("ok"))) return false;
+        if (result.has("error_msg") && !(result.opt("error_msg") instanceof String)) return false;
+        if (result.length() != (result.has("error_msg") ? 2 : 1)) return false;
+        Object error = result.opt("error");
+        return (code == 401 && "UnauthorizedError".equals(error))
+                || (code == 403 && "ForbiddenError".equals(error));
+    }
+
+    private boolean detectJet() throws Exception {
+        try (Response status = anonymousStatus("/device/status")) {
+            JSONObject data = status.code() == 200 ? statusBody(status) : null;
+            if (data != null && data.opt("isSetup") instanceof Boolean
+                    && data.opt("sku") instanceof String
+                    && data.getString("sku").matches("(?i)jetkvm(?:[-_][a-z0-9_-]+)?")) {
+                if (!data.getBoolean("isSetup"))
+                    throw new Failure("Completa la configuración inicial en la web de JetKVM.");
+                return true;
+            }
+        }
+        // Cleartext is an explicit opt-in for JetKVM. Never try GL routes over HTTP.
+        if (cleartext)
+            throw new Failure("No se reconoce JetKVM. Selecciona JetKVM manualmente o usa HTTPS.");
+        try (Response status = anonymousStatus("/api/auth/check")) {
+            if (isGlStatus(status.code(), statusBody(status))) return false;
+        }
+        throw new Failure("No se pudo identificar el KVM. Elige GLKVM o JetKVM manualmente.");
+    }
+
+    private void probeSelectedProvider() throws Exception {
+        try (Response res = anonymousStatus(jet ? "/device/status" : "/api/auth/check")) {
             if (jet) {
                 if (!res.isSuccessful())
                     throw new Failure("No se ha encontrado la API de JetKVM en esa dirección.");
@@ -264,13 +348,25 @@ final class Link {
             } else if (!res.isSuccessful() && res.code() != 401 && res.code() != 403) {
                 throw new Failure("No se ha encontrado la API de GLKVM en esa dirección.");
             }
-            if (cleartext) {
-                if (closed) throw new Failure("Sesión cerrada.");
-                verified = true;
-                return new JSONObject().put("ok", true);
-            }
+        }
+    }
+
+    JSONObject probe() throws Exception {
+        return probe(false);
+    }
+
+    JSONObject probe(boolean allowHttp) throws Exception {
+        if (closed) throw new Failure("Sesión cerrada.");
+        if (verified) throw new Failure("La sesión ya se ha verificado.");
+        if (cleartext && !allowHttp) throw new Failure("El acceso HTTP requiere confirmación.");
+        if (automatic) jet = detectJet();
+        else probeSelectedProvider();
+        if (closed) throw new Failure("Sesión cerrada.");
+        JSONObject result = new JSONObject();
+        if (automatic) result.put("provider", jet ? "jet" : "gl");
+        if (!cleartext) {
             if (expected.isEmpty())
-                return new JSONObject().put("verify", observed).put("host", origin);
+                return result.put("verify", observed).put("host", origin);
             if (!expected.equalsIgnoreCase(observed) || closed) throw new CertificateException();
             synchronized (prefs) {
                 String saved = prefs.getString(pinKey(), "");
@@ -279,9 +375,9 @@ final class Link {
                 if (saved.isEmpty() && !prefs.edit().putString(pinKey(), observed).commit())
                     throw new Failure("No se pudo guardar la huella.");
             }
-            verified = true;
-            return new JSONObject().put("ok", true);
         }
+        verified = true;
+        return result.put("ok", true);
     }
 
     Request.Builder request(String path, boolean authenticated) throws Failure {
@@ -348,6 +444,19 @@ final class Link {
 
     JSONObject post(String path) throws Exception {
         return json(request("/api/" + path, true).post(new FormBody.Builder().build()).build());
+    }
+
+    JSONObject edidList() throws Exception {
+        Request req = request("/api/upgrade/edid_list", true).build();
+        try (Response r = client.newCall(req).execute()) {
+            check(r);
+            // GL firmware serves edid.json directly, unlike its other API endpoints.
+            Object list = document(r, 8L * 1024 * 1024);
+            if (list instanceof JSONObject && !Boolean.FALSE.equals(((JSONObject) list).opt("ok")))
+                list = ((JSONObject) list).optJSONArray("result");
+            if (!(list instanceof JSONArray)) throw new Failure("Lista de EDID no válida.");
+            return new JSONObject().put("entries", list);
+        }
     }
 
     JSONObject login(String user, String password, boolean complete) throws Exception {
@@ -496,6 +605,118 @@ final class Link {
         return s;
     }
 
+    synchronized JSONObject resetUsb() throws Exception {
+        idle(false);
+        return post("system/reinit_udc");
+    }
+
+    private JSONObject newImageStorage(String name) throws Exception {
+        JSONObject store = storage(idle(false));
+        Iterator<String> existing = store.getJSONObject("images").keys();
+        while (existing.hasNext())
+            if (name.equalsIgnoreCase(existing.next()))
+                throw new Failure("Ya existe ese nombre en el USB. Cambia el nombre del archivo.");
+        return store;
+    }
+
+    private static String imageUrl(Object raw) throws Failure {
+        String message = "Usa una URL HTTP o HTTPS válida, sin credenciales ni fragmentos.";
+        if (!(raw instanceof String)) throw new Failure(message);
+        String text = (String) raw;
+        if (text.length() > 4096 || text.indexOf('\\') >= 0 || text.indexOf('#') >= 0
+                || text.matches("(?is).*%(?:0[0-9a-f]|1[0-9a-f]|7f).*"))
+            throw new Failure(message);
+        try {
+            URI uri = new URI(text);
+            String authority = uri.getRawAuthority();
+            if (authority == null || authority.contains("@") || authority.contains("%"))
+                throw new Failure(message);
+        } catch (URISyntaxException e) {
+            throw new Failure(message);
+        }
+        HttpUrl url = HttpUrl.parse(text);
+        if (url == null) throw new Failure(message);
+        String host = url.host().replaceFirst("[.]+$", "");
+        if (host.isEmpty() || host.equals("localhost") || host.endsWith(".localhost"))
+            throw new Failure(message);
+        // Validate literals without resolving the file host on the phone. The
+        // KVM itself fetches the URL using its own network and TLS settings.
+        if (host.contains(":")) {
+            if (!host.matches("(?:f[cd][a-f0-9]{2}|[23][a-f0-9]{3}):.*"))
+                throw new Failure(message);
+        } else if (host.matches("(?i)(?:0x[0-9a-f]+|[0-9]+)(?:[.](?:0x[0-9a-f]+|[0-9]+))*")) {
+            String[] octets = host.split("[.]");
+            if (octets.length != 4) throw new Failure(message);
+            for (String part : octets)
+                if (!part.matches("0|[1-9][0-9]{0,2}") || Integer.parseInt(part) > 255)
+                    throw new Failure(message);
+            int first = Integer.parseInt(octets[0]);
+            if (first == 0 || first == 127 || first >= 224
+                    || (first == 169 && octets[1].equals("254"))) throw new Failure(message);
+        }
+        return url.toString();
+    }
+
+    private static long byteCount(Object value) throws Failure {
+        if (!(value instanceof Long || value instanceof Integer))
+            throw new Failure("El KVM no confirmó el número de bytes.");
+        long count = ((Number) value).longValue();
+        if (count < 0 || count > 9007199254740991L)
+            throw new Failure("El tamaño de la imagen no es válido.");
+        return count;
+    }
+
+    private JSONObject remote(JSONObject args) throws Exception {
+        if (args.has("insecure") && !Boolean.FALSE.equals(args.opt("insecure")))
+            throw new Failure("No se puede omitir la verificación TLS.");
+        String name = filename(args.getString("name"));
+        if (name.startsWith(".") || "lost+found".equals(name))
+            throw new Failure("Nombre de archivo no válido.");
+        String url = imageUrl(args.opt("url"));
+        JSONObject parts = newImageStorage(name).optJSONObject("parts");
+        JSONObject root = parts == null ? null : parts.optJSONObject("");
+        long free = root == null ? Long.MAX_VALUE : root.optLong("free", Long.MAX_VALUE);
+        String path = "/api/msd/write_remote?remove_incomplete=1&image="
+                + encode(name) + "&url=" + encode(url);
+        Request req = request(path, true).post(new FormBody.Builder().build()).build();
+        try (Response r = client.newCall(req).execute()) {
+            if (r.code() == 400) throw new Failure("GLKVM no pudo descargar la imagen. Revisa la URL.");
+            check(r);
+            if (r.body() == null || !"application/x-ndjson".equalsIgnoreCase(
+                    r.header("Content-Type", "").split(";", 2)[0].trim()))
+                throw new Failure("GLKVM no confirmó la descarga.");
+            BufferedSource source = r.body().source();
+            long size = -1, written = 0;
+            while (!source.exhausted()) {
+                if (closed || Thread.currentThread().isInterrupted())
+                    throw new Failure("Transferencia cancelada.");
+                // Bound each line independently without buffering the entire transfer.
+                if (source.indexOf((byte) '\n', 0, 65537) < 0 && source.request(65537))
+                    throw new Failure("Respuesta de descarga demasiado larga.");
+                String line = source.readUtf8Line();
+                if (line == null || line.trim().isEmpty())
+                    throw new Failure("Respuesta de descarga no válida.");
+                JSONTokener input = new JSONTokener(line);
+                Object record = input.nextValue();
+                if (!(record instanceof JSONObject) || input.nextClean() != 0
+                        || !Boolean.TRUE.equals(((JSONObject) record).opt("ok")))
+                    throw new Failure("GLKVM no pudo completar la descarga de la imagen.");
+                JSONObject image = ((JSONObject) record).getJSONObject("result").getJSONObject("image");
+                long total = byteCount(image.opt("size"));
+                long progress = byteCount(image.opt("written"));
+                if (!name.equals(image.opt("name")) || total <= 0 || (size >= 0 && size != total)
+                        || progress < written || progress > total)
+                    throw new Failure("Los datos de la descarga no coinciden con la imagen.");
+                if (total > free) throw new Failure("No hay espacio suficiente en el KVM.");
+                size = total;
+                written = progress;
+                events.emit("progress", written, size);
+            }
+            if (closed || written != size) throw new Failure("La descarga quedó incompleta.");
+            return new JSONObject().put("name", name).put("size", size);
+        }
+    }
+
     // Firmware 1.10 uses POST. Some KVMD revisions expose these routes
     // only as GET. Retry only an explicit method rejection, never a timeout.
     private JSONObject partition(boolean mount) throws Exception {
@@ -520,13 +741,24 @@ final class Link {
                 return post("streamer/set_params?gl_webrtc=false");
             case "state":
                 return get("msd");
+            case "remote":
+                return remote(a);
+            case "remove":
+                {
+                    String name = filename(a.getString("name"));
+                    if (!storage(idle(false)).getJSONObject("images").has(name))
+                        throw new Failure("El archivo ya no está en el USB virtual.");
+                    return post("msd/remove?image=" + encode(name));
+                }
             case "enable":
                 {
                     String key = a.getString("key");
                     if (!Arrays.asList("enable_mic", "enable_camera", "start_flash", "start_cdrom")
                             .contains(key)) throw new Failure("Función USB no válida.");
+                    if (a.has("value") && !(a.opt("value") instanceof Boolean))
+                        throw new Failure("Estado USB no válido.");
                     idle(false);
-                    return post("system/otg_functions?" + key + "=true");
+                    return post("system/otg_functions?" + key + "=" + a.optBoolean("value", true));
                 }
             case "mount":
                 {
@@ -543,10 +775,19 @@ final class Link {
             case "disc":
                 {
                     String name = filename(a.getString("name"));
-                    if (!name.toLowerCase(Locale.ROOT).endsWith(".iso")
-                            || !storage(idle(false)).getJSONObject("images").has(name))
-                        throw new Failure("Selecciona una imagen ISO del almacenamiento del KVM.");
-                    post("msd/set_params?image=" + encode(name) + "&cdrom=1&rw=0");
+                    if (a.has("disk") && !(a.opt("disk") instanceof Boolean))
+                        throw new Failure("Tipo de unidad no válido.");
+                    boolean disk = a.optBoolean("disk", false);
+                    String lower = name.toLowerCase(Locale.ROOT);
+                    if (!(lower.endsWith(".iso") || (disk && (lower.endsWith(".img")
+                            || lower.endsWith(".raw")))))
+                        throw new Failure(disk ? "Selecciona una imagen IMG, RAW o ISO."
+                                : "Selecciona una imagen ISO del almacenamiento del KVM.");
+                    JSONObject images = storage(idle(false)).getJSONObject("images");
+                    JSONObject meta = images.optJSONObject(name);
+                    if (!images.has(name) || (meta != null && !meta.optBoolean("complete", true)))
+                        throw new Failure("La imagen no está disponible o está incompleta.");
+                    post("msd/set_params?image=" + encode(name) + "&cdrom=" + (disk ? 0 : 1) + "&rw=0");
                     return post("msd/set_connected?connected=1");
                 }
             case "ejectDisc":
@@ -611,11 +852,7 @@ final class Link {
         }
         if (length < 0)
             throw new Failure("Descarga el archivo en el móvil para conocer su tamaño.");
-        JSONObject store = storage(idle(false));
-        Iterator<String> existing = store.getJSONObject("images").keys();
-        while (existing.hasNext())
-            if (name.equalsIgnoreCase(existing.next()))
-                throw new Failure("Ya existe ese nombre en el USB. Cambia el nombre del archivo.");
+        JSONObject store = newImageStorage(name);
         JSONObject parts = store.optJSONObject("parts");
         JSONObject root = parts == null ? null : parts.optJSONObject("");
         if (root != null && root.optLong("free", Long.MAX_VALUE) < length)

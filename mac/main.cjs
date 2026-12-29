@@ -2,7 +2,8 @@
 const {app, BrowserWindow, Menu, ipcMain, dialog, shell, session, systemPreferences, powerSaveBlocker} = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const {Link, Pins, address, filename, Failure, reason} = require("./net.cjs");
+const {randomUUID} = require("node:crypto");
+const {Link, Pins, address, filename, validateEdid, Failure, reason} = require("./net.cjs");
 const ORIGIN = "https://cielo.invalid";
 const START = ORIGIN + "/index.html";
 const assets = fs.existsSync(path.join(__dirname, "assets"))
@@ -72,10 +73,81 @@ async function disconnect() {
   link = null;
   await old?.close();
 }
-async function selectFile(current, a) {
+const MAX_EXPORT = 12 * 1024 * 1024;
+const MAX_ENCODED = 4 * Math.ceil(MAX_EXPORT / 3);
+const MAX_MESSAGE = 128 * 1024;
+let exporting = false;
+
+function exportBytes(type, data) {
+  const bad = "El archivo no tiene un formato válido.";
+  if (!["png", "webm", "bin"].includes(type) || typeof data !== "string" ||
+      !data || data.length % 4) throw new Failure(bad);
+  if (data.length > MAX_ENCODED) throw new Failure("El archivo supera 12 MiB.");
+  const bytes = Buffer.from(data, "base64");
+  // Buffer accepts whitespace and malformed padding. Accept only canonical base64.
+  if (!bytes.length || bytes.length > MAX_EXPORT || bytes.toString("base64") !== data) throw new Failure(bad);
+  if (type === "png" && (bytes.length < 45 || bytes.subarray(0, 16).toString("hex") !==
+      "89504e470d0a1a0a0000000d49484452" || bytes.subarray(-8).toString("hex") !== "49454e44ae426082"))
+    throw new Failure(bad);
+  if (type === "webm" && (bytes.subarray(0, 4).toString("hex") !== "1a45dfa3" ||
+      !bytes.subarray(4, 256).includes("webm"))) throw new Failure(bad);
+  if (type === "bin") {
+    if (![128, 256].includes(bytes.length)) throw new Failure(bad);
+    validateEdid(bytes.toString("hex"));
+  }
+  return bytes;
+}
+
+async function exportFile(current, {type, data}) {
+  if (exporting) throw new Failure("Hay un archivo pendiente de guardar.");
+  if (!current.verified || current.token === null) throw new Failure("Inicia sesión en el KVM.");
+  const bytes = exportBytes(type, data);
+  const cancelled = {cancelled: true};
+  exporting = true;
+  try {
+    const title = {png: "Captura PNG", webm: "Grabación WebM", bin: "Perfil EDID"}[type];
+    const stamp = new Date().toISOString().slice(0, 19).replaceAll(":", "-");
+    // The renderer supplies content only. All file paths come from the native picker.
+    const {filePath, canceled} = await dialog.showSaveDialog(win, {
+      title: "Guardar " + title, defaultPath: "Cielo-" + stamp + "." + type,
+      filters: [{name: title, extensions: [type]}],
+    });
+    if (canceled || !filePath || current !== link || exiting) return cancelled;
+    const target = path.extname(filePath) ? filePath : filePath + "." + type;
+    if (path.extname(target).toLowerCase() !== "." + type)
+      throw new Failure("Elige un archivo con extensión ." + type + ".");
+    try {
+      await fs.promises.writeFile(target, bytes, {flag: "wx", mode: 0o600});
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      const previous = await fs.promises.lstat(target);
+      if (!previous.isFile()) throw new Failure("Selecciona un archivo normal.");
+      const {response} = await dialog.showMessageBox(win, {
+        type: "warning", buttons: ["Cancelar", "Reemplazar"], defaultId: 0, cancelId: 0,
+        message: "¿Reemplazar " + path.basename(target) + "?",
+        detail: "Se perderá la versión anterior de este archivo.",
+      });
+      if (response !== 1 || current !== link || exiting) return cancelled;
+      const tmp = path.join(path.dirname(target), ".cielo-" + randomUUID() + ".part");
+      const file = await fs.promises.open(tmp, "wx", 0o600);
+      try {
+        try { await file.writeFile(bytes); } finally { await file.close(); }
+        const now = await fs.promises.lstat(target);
+        if (!now.isFile() || now.dev !== previous.dev || now.ino !== previous.ino ||
+            now.mtimeMs !== previous.mtimeMs) throw new Failure("El archivo de destino ha cambiado.");
+        if (current !== link || exiting) return cancelled;
+        await fs.promises.rename(tmp, target);
+      } finally { await fs.promises.rm(tmp, {force: true}); }
+    }
+    return {ok: true};
+  } finally { exporting = false; }
+}
+
+async function transferFile(current, a) {
   if (transfer || current.jet) throw new Failure("No hay una transferencia disponible.");
   transfer = true;
   try {
+    if (a.op === "remote") return await current.command(a);
     if (a.op === "upload") {
       const {filePaths, canceled} = await dialog.showOpenDialog(win, {
         title: "Subir al USB virtual", properties: ["openFile"],
@@ -113,22 +185,37 @@ async function handle(a) {
   }
   const current = link;
   if (!current || current.closed) throw new Failure("Sesión cerrada.");
+  if (a.op === "export") return exportFile(current, a);
   if (a.op === "console") {
     if (!current.verified || current.token === null) throw new Failure("Inicia sesión en el KVM.");
     await shell.openExternal(current.origin + "/");
     return true;
   }
-  if (a.op === "upload" || a.op === "download") return selectFile(current, a);
-  if (transfer && ["mount", "disc", "eject", "ejectDisc", "enable"].includes(a.op))
-    throw new Failure("Hay una transferencia en curso.");
+  if (["upload", "download", "remote"].includes(a.op)) return transferFile(current, a);
+  if (["mount", "disc", "eject", "ejectDisc", "enable", "remove"].includes(a.op) ||
+      (a.op === "gl" && a.action === "resetUSB")) {
+    if (transfer) throw new Failure("Hay una operación USB en curso.");
+    transfer = true;
+    try { return await current.command(a); }
+    finally { transfer = false; }
+  }
   return current.command(a);
 }
 function installBridge() {
   ipcMain.on("app:request", async (event, message) => {
-    if (!valid(event) || typeof message !== "string" || message.length > 128 * 1024) return;
+    if (!valid(event) || typeof message !== "string") return;
+    if (message.length > MAX_ENCODED + 512) {
+      // request() places its numeric id first. Reject oversized replies
+      // without parsing or retaining the full JSON payload.
+      const id = Number(/^\{"id":(\d+),/.exec(message.slice(0, 64))?.[1]);
+      if (Number.isSafeInteger(id)) emit("reply", id, null, "El archivo supera 12 MiB.");
+      return;
+    }
     let a;
     try {
       a = JSON.parse(message);
+      if (message.length > MAX_MESSAGE && a.op !== "export")
+        throw new Failure("La petición supera el límite de tamaño.");
       const data = await handle(a);
       if (Number.isSafeInteger(a.id)) emit("reply", a.id, data, "");
     } catch (err) {

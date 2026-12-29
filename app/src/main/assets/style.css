@@ -1113,3 +1113,13 @@ progress { accent-color:var(--mint); width:100%; }
 .trackArea { display:grid; place-items:center; flex:1; background:#152237; border:1px dashed #48627d; color:#b6c8df; touch-action:none; height:clamp(70px,14vh,125px); text-align:center; border-radius:15px; font-size:12px; }
 #session:has(#track:not([hidden])) #quick { display:none; }
 #session:has(#track:not([hidden])) #bottom { display:block; }
+#rememberLine { display:flex; align-items:center; gap:8px; margin-top:10px; min-height:28px; font-size:13px; color:#c4d2e7; }
+#remember { appearance:auto; flex:none; width:18px; height:18px; accent-color:var(--mint); }
+#rememberLine:not([hidden]) ~ #join { margin-top:10px; }
+.savedRow { display:flex; gap:9px; align-items:center; }
+.savedRow .item { min-width:0; flex:1; }
+.savedRow .grow, .savedRow .sub { white-space:normal; overflow-wrap:anywhere; }
+.savedRow .round { flex:none; min-width:42px; font-size:14px; }
+#sheet:has(.cursorPreview) { max-width:100%; max-height:100%; }
+.cursorPreview { cursor:crosshair; display:block; margin:0 auto; height:auto; touch-action:manipulation; }
+#recording { position:relative; align-self:center; min-height:36px; flex:none; background:#b31836; color:white; padding:9px 16px; border-radius:25px; font-weight:750; }

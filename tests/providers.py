@@ -21,6 +21,7 @@ with sync_playwright() as pw:
         const a=JSON.parse(data);
         if (!a.id) return;
         ops.push(a);let result={ok:true};
+        if (a.op==='probe' && a.provider==='auto') result.provider='gl';
         if (a.action==='params') result={privacy_enable:false};
         if (a.action==='stream') result={params:{desired_fps:30,h264_bitrate:4000}};
         if (a.action==='finger') result={exist:true};

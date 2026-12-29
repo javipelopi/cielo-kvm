@@ -1,5 +1,15 @@
 # Cielo KVM changes
 
+## 0.5.0 · 2026-12-29
+
+- Identify the KVM before authentication. Migrate saved addresses and allow multiple named connections on each network.
+- Protect optional saved passwords on Android 11+ with strong biometrics and Android Keystore on verified HTTPS connections.
+- Calibrate the absolute pointer using two observed points. Store named profiles per KVM, target OS and decoded resolution. Improve desktop mapping at video boundaries.
+- Import, validate, edit, export and restore HDMI EDID profiles for both providers.
+- Download images from URLs on both devices. Add direct URL mounting and background download management on JetKVM. Mount read-only disk images on Comet. Add removal and USB controls.
+- Add remote PNG captures, silent WebM clips and shortcut sequences. Document provider-specific controls and console-only features.
+- Generate the five release packages in GitHub Actions. Verify the Android build against an offline signature before publication.
+
 ## 0.4.0 · 2026-12-29
 
 - Added a local JetKVM provider alongside Comet Pro, including direct video, HID, USB images, audio and camera on supported firmware.

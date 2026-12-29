@@ -1,6 +1,7 @@
 package dev.cielo.kvm;
 
 import org.json.JSONObject;
+import java.util.Locale;
 
 import okhttp3.MediaType;
 import okhttp3.RequestBody;
@@ -8,6 +9,26 @@ import okhttp3.RequestBody;
 /** Only named commands on the active, authenticated GL endpoint. */
 final class GlTools {
     private GlTools() {}
+
+    private static String edidHex(Object raw) throws Link.Failure {
+        if (!(raw instanceof String) || ((String) raw).length() > 8192)
+            throw new Link.Failure("Selecciona un EDID en hexadecimal.");
+        String hex = ((String) raw).replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
+        if ((hex.length() != 256 && hex.length() != 512)
+                || !hex.matches("[a-f0-9]+") || !hex.startsWith("00ffffffffffff00"))
+            throw new Link.Failure("El EDID debe tener una cabecera válida y 128 o 256 bytes.");
+        int blocks = hex.length() / 256;
+        if (Integer.parseInt(hex.substring(252, 254), 16) != blocks - 1)
+            throw new Link.Failure("El número de extensiones del EDID no coincide con su tamaño.");
+        for (int i = 0; i < blocks; ++i) {
+            int sum = 0;
+            for (int n = i * 256; n < (i + 1) * 256; n += 2)
+                sum += Integer.parseInt(hex.substring(n, n + 2), 16);
+            if ((sum & 255) != 0)
+                throw new Link.Failure("La suma de comprobación del bloque " + (i + 1) + " no es válida.");
+        }
+        return hex;
+    }
 
     static JSONObject command(Link link, JSONObject args) throws Exception {
         if (link.isJet()) throw new Link.Failure("Esta función requiere GLKVM.");
@@ -20,6 +41,14 @@ final class GlTools {
             case "finger": return link.get("fingerbot/exist");
             case "wol": return link.get("wol/list");
             case "keymaps": return link.get("hid/keymaps");
+            case "edid": return link.get("upgrade/get_edid");
+            case "edidList": return link.edidList();
+            case "setEdid":
+                String edid = edidHex(args.opt("edid"));
+                String body = new JSONObject().put("edid", edid).toString();
+                return link.json(link.request("/api/upgrade/edid", true)
+                    .post(RequestBody.create(body, MediaType.get("application/json; charset=utf-8")))
+                    .build());
             case "ocr":
                 JSONObject snap = link.get("streamer/snapshot?ocr=true");
                 Object text = snap.opt("result");
@@ -47,6 +76,7 @@ final class GlTools {
                 break;
             case "resetVideo": return link.post("streamer/reset");
             case "resetHid": return link.post("hid/reset");
+            case "resetUSB": return link.resetUsb();
             case "print":
                 String input = args.getString("text");
                 String map = args.optString("keymap", "");

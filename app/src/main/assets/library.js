@@ -1,0 +1,137 @@
+"use strict";
+// Public connection preferences only. Secrets and trust decisions belong to the native client.
+const canUnlock = () => !desktopClient && deviceFeatures().biometric === true;
+const addressKey = host => host.trim().toLowerCase().replace(/^https:\/\//, "").replace(/\/$/, "");
+const savedModel = item => item.provider === "jet" ? "JetKVM" : item.provider === "gl" ? "Comet" : "Auto";
+const savedKey = item => (item.provider === "jet" ? "jet." : "") + item.network;
+function savedList() {
+  const list = get("library", null);
+  if (Array.isArray(list)) return list;
+  const migrated = [];
+  for (const network of ["lan","tail"]) for (const provider of ["gl","jet"]) {
+    const key = savedKey({network,provider}), old = profiles[key];
+    if (old?.host) migrated.push({network, provider, host: old.host, mode:"auto",
+      user: old.user || "admin", os:get("os."+key, get("os","mac")), name:""});
+  }
+  save("library", migrated);
+  return migrated;
+}
+function matchingItem(host) {
+  return savedList().find(d => d.network === net && addressKey(d.host) === addressKey(host) &&
+    (auto() || d.provider === "auto" || d.provider === mode));
+}
+function saveItem(host, resolved, user, name, unlock) {
+  const old = matchingItem(host);
+  const item = {host, network:net, provider:resolved, mode, os:targetOS, user:resolved === "jet" ? "" : user,
+    name:(name ?? old?.name ?? "").trim().slice(0,48), unlock:unlock ?? old?.unlock ?? false};
+  const list = savedList().filter(d => !(net === d.network && addressKey(d.host) === addressKey(host)));
+  save("library",[item,...list]);
+  updateLibrary();
+}
+function updateLibrary() {
+  const count = savedList().length;
+  $("library").textContent = count ? "Mis KVM · " + count : "Mis KVM";
+  const host = $("host").value.trim(), secure = !/^http:\/\//i.test(host);
+  const available = secure && canUnlock(), item = matchingItem(host);
+  $("rememberLine").hidden = !available;
+  if (!available) $("remember").checked = false;
+  $("pass").placeholder = available && item?.unlock ? "Usar biometría o escribir otra clave" :
+    auto() ? "Contraseña local, si la hay" : jet() ? "Si has configurado una clave local" : "Contraseña del Comet";
+  $("rememberText").textContent = item?.unlock ? "Actualizar la clave con biometría" : "Guardar contraseña con biometría";
+}
+function chooseItem(item, connect) {
+  if (busy || online) return;
+  dismiss();
+  mode = item.mode || "auto";
+  save("providerMode",mode);
+  changeNet(item.network,item.host);
+  currentUser = item.user || "admin";
+  $("editUser").textContent = auto() && currentUser === "admin" ? "Usuario Comet" : currentUser;
+  selectOS(item.os, false);
+  pickedOS = true;
+  if (connect) $("connect").requestSubmit();
+  else $("pass").focus();
+}
+async function removeItem(item) {
+  if (busy || online || !await ask("Olvidar equipo",
+      "Se eliminarán este acceso, sus perfiles del ratón, el EDID anterior, la huella del certificado y las contraseñas guardadas para esa dirección. Otros accesos a la misma dirección volverán a pedir verificación.",
+      "Olvidar",item.host)) return;
+  busy = true;
+  try {
+    await request("forget",{provider:item.provider,host:item.host});
+    const same = d => addressKey(item.host) === addressKey(d.host);
+    const remaining = savedList().filter(d=> !(d.network===item.network && same(d)));
+    remaining.forEach(d=>{if (same(d)) d.unlock=false;});
+    save("library", remaining);
+    for (const [key,profile] of Object.entries(profiles)) {
+      if (!same(profile) || !key.endsWith(item.network)) continue;
+      delete profiles[key];
+      localStorage.removeItem("os."+key);
+      const next = remaining.find(d=>savedKey(d)===key);
+      if (next) {
+        profiles[key] = {host:next.host,user:next.user};
+        save("os."+key,next.os);
+      }
+    }
+    save("profiles",profiles);
+    for (const type of ["gl","jet"]) localStorage.removeItem("edid."+type+"."+addressKey(item.host));
+    const prefix = "pointer."+item.provider+"."+addressKey(item.host)+"@";
+    Object.keys(localStorage).filter(key=>key.startsWith(prefix)).forEach(key=>localStorage.removeItem(key));
+    pointerCache=null;
+    changeNet(net);
+    showLibrary();
+  } finally { busy=false; }
+}
+function editItem(item) {
+  sheet("Editar acceso","item");
+  p(item.host + " · " + savedModel(item) + " · " + (item.network === "lan" ? "Red local" : "Tailscale"));
+  const name = inputBox("Nombre del equipo",48);
+  name.value = item.name;
+  const os = choices(Object.entries(titles).map(([value,title])=>[title,value]),item.os,"Sistema de destino");
+  section.append(btn("Guardar cambios",()=>{
+    const list = savedList();
+    const current = list.find(d=>d.host===item.host && d.network===item.network);
+    if (!current) return;
+    current.name = name.value.trim();
+    current.os = os.value;
+    save("library",list);
+    if (profiles[savedKey(current)]?.host === current.host) save("os."+savedKey(current),current.os);
+    if (net === current.network && $("host").value.trim() === current.host) selectOS(current.os,false);
+    showLibrary();
+  },"primary"));
+  row("monitor","Abrir en el formulario","Editar la dirección o escribir otra clave",()=>chooseItem(item,false));
+  row("lock","Olvidar equipo","Borrar acceso y datos de conexión",()=>removeItem(item)).id="forget";
+}
+function showLibrary() {
+  sheet("Mis KVM","library");
+  const items=savedList(), host=$("host").value.trim();
+  if (!items.length) p("Después de conectar se guardan la dirección, la red y el sistema de destino en este dispositivo.");
+  if (host && !matchingItem(host)) {
+    heading("Añadir este equipo");
+    p(host);
+    const name=inputBox("Nombre del equipo",48);
+    section.append(btn("Guardar dirección",()=>{
+      if (/[\s@?#\\]/.test(host) || host.length>255 || !/^(?:https?:\/\/)?(?:[\w.-]+|\[[\da-f:]+\])(?::\d{1,5})?\/?$/i.test(host))
+        throw Error("Usa solo la IP o el nombre del KVM y su puerto.");
+      saveItem(host,mode,currentUser,name.value,false);
+      showLibrary();
+    },"secondary"));
+  }
+  if (items.length) heading("Toca un equipo para conectar");
+  for (const item of items) {
+    const line=el("div",null,"savedRow");
+    const detail=[item.name ? item.host : "",savedModel(item),item.network === "lan" ? "Local" : "Tailscale",
+      titles[item.os],item.unlock && canUnlock() ? "Biometría" : ""].filter(Boolean).join(" · ");
+    const open=row("monitor",item.name||item.host,detail,()=>chooseItem(item,true));
+    const edit=btn("•••",()=>editItem(item),"round");
+    edit.setAttribute("aria-label","Editar " + (item.name||item.host));
+    line.append(open,edit);
+    section.append(line);
+  }
+  if (items.length) row("plus","Nuevo equipo","Escribir otra dirección",()=>{
+    dismiss();
+    $("host").value = $("pass").value = "";
+    $("host").dispatchEvent(new Event("input"));
+    $("host").focus();
+  });
+}

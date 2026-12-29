@@ -25,6 +25,7 @@ with sync_playwright() as pw:
         const {op,id,host,pin}=JSON.parse(data);observed.push(op);
         let r={ok:true};
         if(op==='probe'&&!pin) r={verify:'b'.repeat(64),host};
+        if(op==='probe')r.provider='gl';
         if(op==='state')r=unit;
         if(op==='mount'||op==='eject')unit.drive_partition.connected=op==='mount';
         if(op==='disc'||op==='ejectDisc')unit.drive.connected=op==='disc';

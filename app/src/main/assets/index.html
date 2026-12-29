@@ -27,7 +27,7 @@
         <section class="hero">
           <canvas id="space" aria-hidden="true"></canvas>
           <div class="heroCopy">
-            <small class="eyebrow"><span class="dot"></span><span id="family">GLKVM &nbsp; / &nbsp; COMET PRO</span></small>
+            <small class="eyebrow"><span class="dot"></span><span id="family">DETECCIÓN AUTOMÁTICA</span></small>
             <h1>Tu <b id="device">Mac</b>, <span>contigo.</span></h1>
           </div>
         </section>
@@ -35,7 +35,8 @@
           <form id="connect">
             <div class="providerLine">
               <div class="switch" id="providers" role="group" aria-label="Dispositivo KVM">
-                <button type="button" data-provider="gl">GLKVM</button>
+                <button type="button" data-provider="auto" aria-label="Detectar modelo automáticamente">Auto</button>
+                <button type="button" data-provider="gl">Comet</button>
                 <button type="button" data-provider="jet">JetKVM</button>
               </div>
               <button class="round info" id="compat" type="button" data-i="info"
@@ -46,8 +47,8 @@
               ><button type="button" data-net="tail"><i data-i="tail"></i>Tailscale</button>
             </div>
             <div class="line">
-              <label for="host">Dirección del Comet</label
-              ><button id="forget" type="button" class="plain" hidden>Olvidar</button>
+              <label for="host">Dirección del KVM</label
+              ><button id="library" type="button" class="plain">Mis KVM</button>
             </div>
             <div class="field">
               <i data-i="monitor"></i
@@ -81,6 +82,7 @@
                 data-i="eye"
               ></button>
             </div>
+            <label id="rememberLine" hidden><input type="checkbox" id="remember"/><span id="rememberText">Guardar contraseña con biometría</span></label>
             <div id="connectMsg" role="status" hidden></div>
             <button id="join" class="primary"><span>Conectar</span><i data-i="arrow"></i></button>
           </form>
@@ -162,6 +164,10 @@
     <script src="android-target.js"></script>
     <script src="jet.js"></script>
     <script src="tools.js"></script>
+    <script src="library.js"></script>
+    <script src="extras.js"></script>
+    <script src="edid.js"></script>
+    <script src="remote.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

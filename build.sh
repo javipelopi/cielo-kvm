@@ -82,7 +82,7 @@ shopt -s nullglob
 sources=()
 while IFS= read -r -d '' path; do
     sources+=("$path")
-done < <(find "$src/java" "$tmp/gen" -type f -name '*.java' -print0)
+done < <(find "$src/java" "$tmp/gen" -type f -name '*.java' -print0 | sort -z)
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -g:source,lines \
     -source 17 -target 17 -Xlint:-options -proc:none -cp "$classpath" -d "$tmp/classes" "${sources[@]}"
 (
@@ -96,6 +96,10 @@ java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -g:source,lines \
     find THIRD_PARTY okhttp3 -type f -print | sort | zip -Xq "$tmp/base.apk" -@
 )
 "$bt/zipalign" -f -p 4 "$tmp/base.apk" "$tmp/aligned.apk"
+if [[ "${CIELO_UNSIGNED:-}" == 1 ]]; then
+    mv -f "$tmp/aligned.apk" "$out/Cielo-unsigned.apk"
+    exit 0
+fi
 if [[ -n "${CIELO_KEYSTORE:-}" ]]; then
     : "${CIELO_ALIAS:?Falta CIELO_ALIAS}" "${CIELO_STORE_PASS:?Falta CIELO_STORE_PASS}"
     export CIELO_KEY_PASS="${CIELO_KEY_PASS:-$CIELO_STORE_PASS}"
@@ -120,7 +124,7 @@ else
     export CIELO_KEY_PASS="$CIELO_STORE_PASS"
 fi
 "$bt/apksigner" sign --ks "$CIELO_KEYSTORE" --ks-key-alias "$CIELO_ALIAS" \
-    --ks-pass env:CIELO_STORE_PASS --key-pass env:CIELO_KEY_PASS --v4-signing-enabled false \
+    --ks-pass env:CIELO_STORE_PASS --key-pass env:CIELO_KEY_PASS --alignment-preserved true --v1-signing-enabled false --v4-signing-enabled false \
     --out "$tmp/Cielo.apk" "$tmp/aligned.apk"
 unset CIELO_STORE_PASS CIELO_KEY_PASS
 verify_apk "$tmp/Cielo.apk"
