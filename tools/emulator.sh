@@ -31,8 +31,10 @@ cleanup() {
             timeout 10 adb shell dumpsys webviewupdate
             timeout 10 adb logcat -d -t 160 AndroidRuntime:E chromium:I ActivityTaskManager:W '*:S'
         fi
-        timeout 10 adb emu kill >/dev/null
-        kill "$emulator_pid" 2>/dev/null
+        if kill -0 "$emulator_pid" 2>/dev/null; then
+            timeout 10 adb emu kill >/dev/null
+            kill "$emulator_pid" 2>/dev/null
+        fi
     fi
     rm -rf "$tmp"
     exit "$status"
@@ -81,10 +83,13 @@ if adb devices | grep -q "^$ANDROID_SERIAL[[:space:]]"; then
     echo "Emulator port 5574 already in use" >&2
     exit 1
 fi
-# These smoke tests exercise WebView and HID, with no Vulkan workloads.
-# Avoid host Vulkan interop crashes when surfaces turn over on API 36.
+# The hosted x86_64 API 36 image crashes in SwiftShader while the first
+# WebView surfaces are created. Exercise the same APK using Mesa instead.
+renderer=swiftshader
+if [[ "$api" == 36 ]]; then renderer=lavapipe; fi
+echo "Running Android API $api with $renderer"
 emulator -avd "$name" -port 5574 -accel on -cores 2 -memory 2048 -no-window -no-snapshot \
-    -no-audio -no-boot-anim -no-metrics -gpu swiftshader -feature -Vulkan -camera-front none -camera-back none \
+    -no-audio -no-boot-anim -no-metrics -gpu "$renderer" -camera-front none -camera-back none \
     > "$tmp/emulator.log" 2>&1 &
 emulator_pid=$!
 deadline=$((SECONDS + 300))
@@ -94,6 +99,9 @@ while [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '
     sleep 3
 done
 [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == "$api" ]]
+# The framework may signal boot completion while package services are still
+# initializing. Wait for the package manager before installing the fixtures.
+timeout 45 bash -c 'until adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 2; done'
 adb shell wm dismiss-keyguard
 adb shell dumpsys webviewupdate
 for file in client test; do
