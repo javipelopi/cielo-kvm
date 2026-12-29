@@ -13,6 +13,8 @@ on:
       - 'tools/sign-android.sh'
       - 'tools/verify-release.sh'
       - 'tools/play-bundle.sh'
+      - 'tools/emulator.sh'
+      - '.github/workflows/endurance.yml'
       - 'build.sh'
       - 'app/**'
       - 'mac/**'
@@ -78,8 +80,7 @@ jobs:
           else
             echo '::notice::This development build differs from the archived APK. No release will be created.'
           fi
-      - name: Keep the unsigned build for offline signing and reproducibility checks
-        if: github.ref == 'refs/heads/main'
+      - name: Keep the unsigned build for emulator checks and signing
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v6
         with:
           name: unsigned-android
@@ -106,8 +107,84 @@ jobs:
           path: build/Cielo-KVM-*-Play-unsigned.aab
           retention-days: 14
           if-no-files-found: error
-  sign-android:
+  emulator:
     needs: android
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # download-artifact@v7
+        with:
+          name: unsigned-android
+          path: build
+      - name: Enable KVM on the disposable hosted runner
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+      - name: Launch the app and exercise native controls and the testing assistant
+        env:
+          EXPECTED_APK_SHA256: ${{ needs.android.outputs.apk_sha256 }}
+        run: bash tools/emulator.sh "${{ matrix.api }}"
+
+  quality:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Compare screenshots and exercise tester decisions
+        run: |
+          python -m pip install playwright pillow
+          export CHROME_BIN="$(command -v google-chrome)"
+          python tests/assistant.py
+          python tests/screenshots.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v6
+        if: failure()
+        with:
+          name: visual-review
+          path: build/screenshots
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Test packet loss, session isolation and retained resources
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          python tests/resilience.py
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            python tests/resilience.py --seconds 240
+          fi
+  agent-permissions:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # setup-node@v6
+        with:
+          node-version: '24'
+      - name: Exercise consent, isolation and revocation in two Electron windows
+        run: |
+          (cd mac && npm ci --ignore-scripts --no-audit --no-fund)
+          bash mac/tests/permissions.sh
+  sign-android:
+    needs: [android, emulator, quality, agent-permissions]
     if: github.ref == 'refs/heads/main'
     environment: android-release
     runs-on: ubuntu-24.04

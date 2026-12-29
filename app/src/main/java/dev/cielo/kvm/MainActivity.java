@@ -466,6 +466,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
             try {
                 return new JSONObject(features.json()).put("biometric", passwords.available())
                         .put("httpsOnly", httpsOnly).put("pinShortcut", pinSupported)
+                        .put("apiLevel", Build.VERSION.SDK_INT).put("shareTest", true)
                         .put("multiSession", true).toString();
             } catch (JSONException e) {
                 return features.json();
@@ -560,6 +561,20 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                     reply(id, true);
                 } catch (Exception e) {
                     error(id, "No se pudo solicitar el acceso directo.");
+                }
+                return;
+            case "shareTest":
+                try {
+                    String text = a.getString("text");
+                    if (!foreground || !hasWindowFocus() || text.length() > 16384
+                            || !"cielo-tests-v1".equals(new JSONObject(text).getString("schema")))
+                        throw new IllegalArgumentException();
+                    Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(share, null));
+                    reply(id, true);
+                } catch (Exception e) {
+                    error(id, "No se pudo abrir el menú para compartir.");
                 }
                 return;
             case "loadJSON":

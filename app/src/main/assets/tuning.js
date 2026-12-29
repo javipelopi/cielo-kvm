@@ -162,6 +162,11 @@ const CieloTuning = (() => {
       if (hid.move(x + (x > 0 ? -nudge : nudge),y) !== false && hid.flush() !== false && armed?.session === hid) {
         hid.move(x,y);
         hid.flush();
+        if (demo) {
+          // The two synthetic packets may render on the same frame.
+          $("lastKey").textContent=tr("Movimiento de prueba · sin clic");
+          badge?.animate([{background:"#37a393"},{background:"#163430"}],{duration:1000});
+        }
       }
     }
   }
@@ -401,7 +406,7 @@ const CieloTuning = (() => {
     document.addEventListener("visibilitychange",reset);
     window.addEventListener("pagehide",stop);
   }
-  return {entry, start, stop, input, button, turned, orient, modKey, physical, reset,
+  return {entry, schedulePanel, start, stop, input, button, turned, orient, modKey, physical, reset,
     storageKey, clean, scheduled, inverse, wheel, rateMbps, buffer, display, bitrate,
     get hideCursor(){return config.hideCursor;}, get fec(){return config.fec;}};
 })();

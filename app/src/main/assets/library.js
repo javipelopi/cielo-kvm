@@ -94,6 +94,7 @@ async function removeItem(item) {
     const prefix = "pointer."+item.provider+"."+addressKey(item.host)+"@";
     Object.keys(localStorage).filter(key=>key.startsWith(prefix)).forEach(key=>localStorage.removeItem(key));
     localStorage.removeItem(CieloTuning.storageKey(item));
+    TestAssistant.forget(item);
     pointerCache=null;
     changeNet(net);
     showLibrary();

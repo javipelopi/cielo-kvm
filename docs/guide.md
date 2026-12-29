@@ -1,4 +1,4 @@
-# Cielo KVM 0.8.0 beta user guide
+# Cielo KVM 0.8.1 beta user guide
 
 Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
 
@@ -15,20 +15,22 @@ The UI language leaves your remote keyboard layout, shortcuts, device names and 
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.8.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.0).
+On Android 9 or later, install `Cielo-KVM-0.8.1-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.1).
 
-**Already using 0.7.0?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+**Already using 0.7.0 or 0.8.0?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
 
 **Moving from Android 0.4.0–0.6.0**
 
 1. Keep your previous app installed for now. Note the KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.8.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.8.1 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. After verifying the new app, you may uninstall the old one. Check the version in Android's app info first. Uninstalling removes that installation's local data.
 
 On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad hoc signed packages because Apple has not notarized them. Windows may warn that the publisher is unknown.
 
 ## Explore the beta
+
+Open **Testing assistant** from the sliders on the home screen for offline tests, or from Settings during a session for the current KVM. Each check describes an action and an expected result. Choose **Try now**, try the action and return using **Record result** on the shortcut bar. Open the assistant again from Settings if the bar is hidden. Select **Pass**, **Fail** or **Skip**. You can review the report at any time after recording your first result. [Full instructions](hardware-testing.md#use-the-testing-assistant)
 
 On a fresh installation, choose **Set up step by step**. Later, open the sliders in the top bar to return to the guide. The three steps cover the network and model, the KVM address, and the target OS and keyboard. **Verify and connect** starts normal verification. Cielo never scans your network.
 

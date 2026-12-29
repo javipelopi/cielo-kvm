@@ -1,5 +1,12 @@
 # Cielo KVM changes
 
+## 0.8.1 beta · 2026-12-29
+
+- Guide testers through offline practice and hardware checks in English, Spanish, German and French. Keep per-KVM progress and separate passed, failed, skipped and pending results.
+- Review and save a test report with optional technical diagnostics. Share the reviewed text through the Android system chooser.
+- Respect terminal JetKVM disconnections during automatic network recovery. Show scheduled movement feedback during practice.
+- Add Android 14 and 16 emulator checks, 48 screenshot comparisons, simulated network failures, four-window stress and memory monitoring, and live Electron MCP permission checks. Gate signing on the release checks and run an extended weekly test.
+
 ## 0.8.0 beta · 2026-12-29
 
 - Open independent Android tasks and desktop windows. Pin saved Android KVMs to the launcher with a random local identifier.

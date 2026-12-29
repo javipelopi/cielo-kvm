@@ -1,4 +1,4 @@
-# Developing and testing Cielo KVM 0.8.0
+# Developing and testing Cielo KVM 0.8.1
 
 For connection instructions, see the [user guide](docs/guide.md). The [compatibility guide](docs/compatibility.md) lists the features available on each KVM and client platform.
 
@@ -61,6 +61,10 @@ python3 tests/ui.py
 python3 tests/android_sessions.py
 python3 tests/journey.py
 python3 tests/tuning_ui.py
+python3 tests/assistant.py
+python3 tests/screenshots.py
+python3 tests/resilience.py
+bash mac/tests/permissions.sh
 python3 tests/library.py
 python3 tests/video_tools.py
 python3 tests/extra_ui.py
@@ -69,11 +73,22 @@ python3 tests/jet_media.py
 python3 tests/media.py
 ```
 
+### Beta release checks
+
+The assistant suite checks both entry points, platform filtering, per-device results, malformed stored data, consent and report contents. The desktop permission test launches two real headless Electron windows with local synthetic video. It needs Linux, the desktop npm dependencies, unzip and the pinned runtime that the script downloads and verifies.
+
+- [Android emulator job](docs/emulator.md) runs an instrumentation APK on Android 14 and 16. Each emulator checks a disposable copy of the same unsigned APK the release signer receives.
+- [Resilience checks](docs/resilience.md) exercise simulated KVMs, packet drops, reconnections and concurrent input. The push release adds a four-minute sustained test. The independent endurance workflow runs for 30 minutes weekly on Mondays at 04:37 UTC and supports manual dispatch. It has no release or signing permissions.
+- Install Pillow alongside Playwright to run the screenshot suite. Chromium renders the home screen, checklist and first step in all four languages at 320×568, 412×892, 844×390 and 1280×800. The tests compare RGB cell averages from 48 actual screenshots with compressed reference samples under `tests/visual`. They also check for horizontal overflow and reject blank frames. A failed comparison uploads synthetic screenshots to the workflow for seven days.
+- To review an intentional visual change, run `python3 tests/screenshots.py --update` locally. Inspect the rendered PNGs in `build/screenshots`, review the layout and run the comparison again. Commit only the reviewed reference samples. CI cannot update them.
+
+All required release checks run before the Android signing environment is used. The independent weekly test supplements the release checks. None of these jobs connects to a personal KVM.
+
 If no network interface is suitable for ICE, replace the final command with `SIGNALING_ONLY=1 python3 tests/media.py`. This variant checks negotiation, track handling, muting and recovery. It leaves end-to-end media transport untested. The JetKVM media test uses simulated channels and checks JPEG encoding and decoding. See the [desktop README](mac/README.md) for the optional Electron UI test.
 
 ## Publish a release with GitHub Actions
 
-Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.8.0 uses version code 10 and the Android 0.7.0 package and certificate.
+Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.8.1 uses version code 11 and the Android 0.7.0 package and certificate.
 
 On Linux, run `bash tools/play-bundle.sh` with the Android SDK configured. This builds the HTTPS-only variant in a temporary directory, checks the pinned bundletool digest, validates the resulting bundle and inspects its manifest, assets and code. Set `BUNDLETOOL` to a local copy of the pinned JAR to reuse it. The release run retains the unsigned AAB for 14 days as `play-unsigned`. It is outside the public release assets. See [Play preparation](docs/play.md) for the remaining upload steps.
 
@@ -86,7 +101,7 @@ The test and build jobs have read-only repository access. Only the publishing jo
 
 ### Automatic Android signing
 
-The Android build job compiles the unsigned APK and runs the tests. The APK’s SHA-256 digest identifies the artifact for this run. Pull requests that change app code, tests, the release workflow, signing scripts or certificate pin run the Android job with read-only permissions. If the build matches an archived APK, the job verifies its public signature. Pull requests never enter the signing environment or upload packages.
+The Android build job compiles the unsigned APK and runs the tests. The APK’s SHA-256 digest identifies the artifact for this run. Pull requests that change app code, tests, the release workflow, signing scripts or certificate pin run the Android job with read-only permissions. If the build matches an archived APK, the job verifies its public signature. Pull requests can upload the unsigned emulator artifact and synthetic screenshot failures. Only main can use the signing environment and publish releases.
 
 On `main`, new releases and manual signing checks use the private key. A fresh Ubuntu job named `sign-android` downloads that same artifact, verifies its digest, package and version, and checks the signing certificate before using the key. Only its signing step receives the two environment secrets. The temporary keystore is removed on exit. A separate step verifies the APK signature, signer fingerprint, ZIP alignment, package ID and version before uploading the signed APK. A failed check blocks publication. No signing key is generated in CI.
 
