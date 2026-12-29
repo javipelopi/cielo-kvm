@@ -13,7 +13,11 @@ def exercise_editor(browser):
     page.add_init_script("""window.events = []; window.CieloNative = {
       setLanguage: lang => events.push(lang),
       deviceFeatures: () => JSON.stringify({biometric:true}),
-      post: data => events.push(JSON.parse(data).op)
+      post(data) {
+        const {op, id} = JSON.parse(data);
+        events.push(op);
+        if (id) setTimeout(() => receive('reply', id, {ok:true}, ''), 2);
+      }
     };""")
     page.goto("https://cielo.invalid/index.html")
     click = page.click
@@ -23,12 +27,33 @@ def exercise_editor(browser):
     edit = "#quick button:last-child"
     first = "#shortcutList .shortcutItem:first-child"
     last = "#shortcutList .shortcutItem:last-child"
+
+    def check_home_width():
+        for width, height in [(320, 560), (600, 360), (840, 360), (390, 820)]:
+            page.set_viewport_size({"width": width, "height": height})
+            assert js("""() => document.getElementById("home").scrollWidth <= innerWidth &&
+              document.getElementById("language").getBoundingClientRect().right <= innerWidth""")
+
     assert text("#join") == "Se connecter"
     page.fill("#host", "demo.local")
+    assert not page.is_visible("#pass")
+    languages = [("en", "Connect"), ("es", "Conectar"), ("de", "Verbinden"),
+                 ("auto", "Se connecter"), ("en", "Connect")]
+    for lang, label in languages:
+        click("#language")
+        click(f"[data-language={lang}]")
+        assert text("#join") == label
+        assert js("document.documentElement.lang") == ("fr" if lang == "auto" else lang)
+        assert page.input_value("#host") == "demo.local"
+        check_home_width()
+    assert js("events") == ["fr", "en", "es", "de", "fr", "en"]
+    click("#options summary")
+    click("[data-provider=gl]")
+    click("#join")
     page.fill("#pass", "Cancelar")
     page.check("#remember")
-    for lang, label in [("en", "Connect"), ("es", "Conectar"), ("de", "Verbinden"),
-                        ("auto", "Se connecter"), ("en", "Connect")]:
+    for lang, label in [("es", "Iniciar sesión"), ("de", "Anmelden"),
+                        ("auto", "Ouvrir la session"), ("en", "Sign in")]:
         click("#language")
         click(f"[data-language={lang}]")
         assert text("#join") == label
@@ -36,11 +61,11 @@ def exercise_editor(browser):
         assert page.input_value("#host") == "demo.local"
         assert page.input_value("#pass") == "Cancelar" and page.is_checked("#remember")
         assert not js("JSON.stringify(localStorage).includes('Cancelar')")
-        for width, height in [(320, 560), (600, 360), (840, 360), (390, 820)]:
-            page.set_viewport_size({"width": width, "height": height})
-            assert js("""() => document.getElementById("home").scrollWidth <= innerWidth &&
-              document.getElementById("language").getBoundingClientRect().right <= innerWidth""")
-    assert js("events") == ["fr", "en", "es", "de", "fr", "en"]
+        check_home_width()
+    assert not js("events.includes('login')")
+    click("#editConnection")
+    assert not page.is_visible("#pass") and page.input_value("#pass") == ""
+    assert page.input_value("#host") == "demo.local"
     page.reload()
     assert text("#join") == "Connect"
     click("#practice")
@@ -101,11 +126,15 @@ def exercise_editor(browser):
     click("#exit")
     click("#language")
     click("[data-language=en]")
-    click("[data-os=win]")
+    click("#targetPicker")
+    click("#sheet [data-os=win]")
+    click("#doneTarget")
     click("#practice")
     assert js("!actions.some(a => a[0] === 'Copiar {0}')")
     click("#exit")
-    click("[data-os=mac]")
+    click("#targetPicker")
+    click("#sheet [data-os=mac]")
+    click("#doneTarget")
     page.reload()
     click("#practice")
     assert order() == moved + [custom]

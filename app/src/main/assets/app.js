@@ -22,14 +22,15 @@ const localDevice = () => desktopClient ? ({darwin:"Mac",win32:"PC",linux:"PC"}[
 let windows = false, android = false, targetOS = "mac";
 const appleTarget = () => targetOS === "mac" || targetOS === "ipad";
 const titles = {mac:"Mac",win:"Windows",android:"Android",linux:"Linux",ipad:"iPad",bios:"BIOS"};
-let provider = get("provider", "gl") === "jet" ? "jet" : "gl";
-// "auto" is a connection preference, never an active protocol.
-let mode = get("providerMode", "auto"), pickedOS = false;
-if (!["gl","jet","auto"].includes(mode)) mode = "auto";
+const providers = ["gl", "jet"];
+let provider = get("provider", "gl");
+if (!providers.includes(provider)) provider = "gl";
+// Auto is a connection preference, never an active protocol.
+let mode = "auto", pickedOS = false;
 const auto = () => mode === "auto";
 const jet = () => provider === "jet";
 const family = () => jet() ? "JetKVM" : "GLKVM";
-const profileKey = () => jet() ? "jet." + net : net;
+const profileKey = () => savedKey({provider, network:net});
 const osName = () => targetOS === "mac" ? "macOS" : targetOS === "ipad" ? "iPadOS" : titles[targetOS];
 const layoutKey = () => targetOS === "mac" ? "layout" : targetOS + "Layout";
 const shortcutKey = () => targetOS === "mac" ? "shortcuts" : targetOS + "Shortcuts";
@@ -141,196 +142,20 @@ function ask(title, text, ok = tr("Continuar"), code = "") {
     );
   });
 }
-function changeNet(n, draft = "") {
-  net = n;
-  save("network", n);
-  const preferred = get("lastProvider." + net, get("provider", "gl")) === "jet" ? "jet" : "gl";
-  provider = auto() ? preferred : mode;
-  if (auto() && !profiles[profileKey()]) {
-    if (profiles[net]) provider = "gl";
-    else if (profiles["jet." + net]) provider = "jet";
-  }
-  document.querySelectorAll("[data-net]").forEach((b) => b.classList.toggle("chosen", b.dataset.net === n));
-  for (const b of document.querySelectorAll("[data-provider]")) {
-    b.classList.toggle("chosen", b.dataset.provider === mode);
-    b.setAttribute("aria-pressed", String(b.dataset.provider === mode));
-  }
-  const profile = profiles[profileKey()];
-  pickedOS = false;
-  selectOS(get("os." + profileKey(), get("os", "mac")), false);
-  $("host").value = draft || profile?.host || "";
-  $("pass").value = "";
-  $("pass").type = "password";
-  currentUser = matchingItem($("host").value)?.user || "admin";
-  $("editUser").hidden = !auto() && jet();
-  homeLabels();
-  updateTransport();
-}
-function homeLabels() {
-  $("family").textContent = auto() ? tr("DETECCIÓN AUTOMÁTICA") : jet() ? tr("JETKVM   /   LOCAL") : "GLKVM   /   COMET PRO";
-  q('label[for="host"]').textContent = auto() ? tr("Dirección del KVM") : jet() ? tr("Dirección del JetKVM") : tr("Dirección del Comet");
-  $("host").placeholder = net === "lan" ? auto() ? tr("IP o nombre local del KVM") : jet() ? tr("jetkvm.local o http://192.168.1.21") : tr("192.168.1.20 o glkvm.local") : tr("100.x.x.x o nombre MagicDNS");
-  $("showPass").setAttribute("aria-label", $("pass").type === "password" ? tr("Ver contraseña") : tr("Ocultar contraseña"));
-  $("editUser").textContent = auto() && currentUser === "admin" ? tr("Usuario Comet") : currentUser;
-}
-document.querySelectorAll("[data-net]").forEach((b) => b.onclick = () => {
-  if (!busy && !online && net !== b.dataset.net) changeNet(b.dataset.net);
-});
-function updateTransport(keepSelection = false) {
-  const host = $("host").value.trim();
-  const http = /^http:\/\//i.test(host);
-  $("transport").textContent = http ? tr("HTTP sin cifrar · solo JetKVM") :
-    auto() ? tr("HTTPS · Detección al conectar") : jet() ? tr("HTTPS por defecto · usa http:// si es necesario") : tr("Conexión directa por HTTPS");
-  $("transport").classList.toggle("warn", http);
-  if (!keepSelection) $("remember").checked = false;
-  updateLibrary();
-  $("connectMsg").hidden = true;
-}
-$("host").oninput = () => {
-  $("pass").value = "";
-  currentUser = matchingItem($("host").value)?.user || "admin";
-  $("editUser").textContent = auto() && currentUser === "admin" ? tr("Usuario Comet") : currentUser;
-  updateTransport();
-};
-$("compat").onclick = compatibility;
-document.querySelectorAll("[data-provider]").forEach((b) => b.onclick = () => {
-  if (busy || online || b.dataset.provider === mode) return;
-  const host = $("host").value.trim();
-  const draft = host !== profiles[profileKey()]?.host ? host : "";
-  mode = b.dataset.provider;
-  save("providerMode", mode);
-  changeNet(net, draft);
-});
-$("library").onclick = () => { if (!busy && !online) showLibrary(); };
-$("editUser").onclick = () => {
-  if (busy) return;
-  sheet(tr("Usuario del Comet"));
-  p(tr("Usa el usuario local del KVM. El valor habitual es admin."));
-  const box = el("div", null, "field"),
-    input = el("input");
-  input.value = currentUser;
-  input.maxLength = 50;
-  input.autocapitalize = "none";
-  box.append(input);
-  section.append(
-    box,
-    btn(
-      tr("Guardar"),
-      () => {
-        currentUser = input.value.trim() || "admin";
-        $("editUser").textContent = currentUser;
-        dismiss();
-      },
-      "primary",
-    ),
-  );
-};
-$("showPass").onclick = () => {
-  $("pass").type = $("pass").type === "text" ? "password" : "text";
-  homeLabels();
-};
-function status(title) {
-  $("join").firstElementChild.textContent = title;
-}
-$("connect").onsubmit = async (e) => {
-  e.preventDefault();
-  if (busy) return;
-  const host = $("host").value.trim(),
-    user = currentUser;
-  if (!host) return;
-  busy = true;
-  $("connectMsg").hidden = true;
-  for (const t of ["join", "practice", "host", "pass","remember","library"]) $(t).disabled = true;
-  $("pass").type = "password";
-  homeLabels();
-  try {
-    const allowHttp = (auto() || jet()) && /^http:\/\//i.test(host);
-    if (allowHttp && !await ask(tr("JetKVM sin HTTPS"),
-      tr("HTTP no cifra ni la contraseña ni los controles. Usa la dirección de Tailscale de tu JetKVM o una red local de confianza. Comprueba la dirección antes de seguir."),
-      tr("Conectar por HTTP"), host)) return;
-    status(auto() ? tr("Detectando KVM…") : tr("Verificando {0}…", family()));
-    const params = { host, provider:mode, allowHttp };
-    let check = await request("probe", params);
-    const detected = auto() ? check.provider : mode;
-    if (!["jet", "gl"].includes(detected) || (allowHttp && detected !== "jet"))
-      throw Error(tr("No se reconoce este KVM. Comprueba la dirección o elige el modelo."));
-    const model = detected === "jet" ? "JetKVM" : "Comet";
-    if (check.verify) {
-      const yes = await ask(
-        tr("Verificar equipo"),
-        tr("Comprueba esta huella SHA-256 con el certificado de {0} desde un dispositivo de confianza. Cielo bloqueará cualquier cambio.", check.host),
-        tr("Confiar en {0}", model),
-        check.verify.match(/.{1,4}/g).join(" "),
-      );
-      if (!yes) {
-        post("disconnect");
-        return;
-      }
-      check = await request("probe", { ...params, pin: check.verify });
-      if (auto() && check.provider !== detected) throw Error(tr("El modelo ha cambiado. Comprueba la dirección y vuelve a conectar."));
-    }
-    if (!check.ok) throw Error(tr("No se pudo verificar la identidad del equipo."));
-    status(tr("Conectando a {0}…", model));
-    const account = detected === "gl" ? user : "";
-    const biometric = canUnlock() && !allowHttp;
-    const remember = biometric && $("remember").checked && !!$("pass").value;
-    let unlock = false;
-    if (biometric && !$("pass").value) {
-      unlock = (await request("credential", {action:"status",user:account})).saved === true;
-      if (unlock) status(tr("Confirma tu identidad…"));
-    }
-    const login = unlock ? {user:account, usePassword:true} : {user:account,pass:$("pass").value};
-    if (remember) login.savePassword = true;
-    let r = await request("login", login);
-    $("pass").value = "";
-    const deadline = Date.now() + 90000;
-    while (r.pending) {
-      if (Date.now() > deadline) throw Error(tr("La autorización ha caducado."));
-      status(tr("Confirma en el Comet…"));
-      await sleep(1750);
-      r = await request("complete");
-    }
-    if (!r.ok) throw Error(tr("Sesión rechazada."));
-    provider = detected;
-    save("provider", provider);
-    save("lastProvider." + net, provider);
-    const key = profileKey();
-    const previous = matchingItem(host);
-    if (!pickedOS && previous) selectOS(previous.os, false);
-    save("os." + key, targetOS);
-    profiles[key] = jet() ? { host } : { host, user };
-    save("profiles", profiles);
-    $("remember").checked = false;
-    saveItem(host,detected,user,undefined,biometric && (unlock || r.saved === true || (!remember && previous?.unlock === true)));
-    start(false);
-    if (remember && !r.saved) toast(tr("Sesión iniciada. La contraseña no se ha guardado."));
-  } catch (err) {
-    $("pass").value = "";
-    $("connectMsg").textContent = err.message;
-    $("connectMsg").hidden = false;
-    post("disconnect");
-  } finally {
-    busy = false;
-    status(tr("Conectar"));
-    for (const t of ["join", "practice", "host", "pass","remember","library"]) $(t).disabled = false;
-  }
-};
-$("practice").onclick = () => {
-  if (!busy) start(true);
-};
 $("help").onclick = () => {
-  sheet(auto() ? tr("Conectar al KVM") : tr("Conectar a {0}", family()));
+  const general = auto() && !verified;
+  sheet(general ? tr("Conectar al KVM") : tr("Conectar a {0}", family()));
   heading(tr("1 · Red local o Tailscale"));
   p(tr("Usa la dirección del KVM en tu red. Desde fuera, conecta Tailscale en este dispositivo y usa la IP 100.x o el nombre MagicDNS del KVM. Si usas una ruta de subred, comprueba que también llegue el vídeo WebRTC."));
   heading(tr("2 · Prepara el KVM"));
-  if (auto()) p(tr("Escribe la dirección y pulsa Conectar. Cielo identifica el KVM antes de enviar la contraseña. Si no lo reconoce, elige Comet o JetKVM manualmente."));
-  if (auto() || jet()) p(tr("Completa la configuración inicial en la consola local de JetKVM. Si tu firmware solo sirve HTTP, escribe http:// delante de su dirección. Evita redes públicas."));
-  if (auto() || !jet()) p(tr("En Comet Pro con firmware 1.10.0 o posterior, selecciona WebRTC (FEC) en Session → Video → Transfer. Cielo utiliza ese modo para vídeo y reuniones."));
+  if (general) p(tr("Selecciona un equipo en Mis KVM o escribe su dirección. Cielo identifica el modelo antes de pedir la contraseña."));
+  if (general || jet()) p(tr("Completa la configuración inicial en la consola local de JetKVM. Si tu firmware solo sirve HTTP, escribe http:// delante de su dirección. Evita redes públicas."));
+  if (general || !jet()) p(tr("En Comet Pro con firmware 1.10.0 o posterior, selecciona WebRTC (FEC) en Session → Video → Transfer. Cielo utiliza ese modo para vídeo y reuniones."));
   heading(tr("3 · Acceso local"));
-  p(tr("Si usas HTTPS, verifica la huella del certificado la primera vez. Mis KVM guarda tus direcciones y perfiles. Para editar el nombre o borrar el acceso, toca ••• junto al equipo.") + (canUnlock() ? tr(" En HTTPS puedes marcar Guardar contraseña y confirmar con biometría. La próxima vez deja la clave en blanco.") : tr(" Las contraseñas no se guardan.")));
+  p(tr("Si usas HTTPS, verifica la huella del certificado la primera vez. Mis KVM guarda tus direcciones y perfiles. Para editar el nombre o borrar el acceso, toca ••• junto al equipo.") + (canUnlock() ? tr(" En Comet y JetKVM con HTTPS puedes guardar la contraseña con biometría.") : tr(" Las contraseñas no se guardan.")));
   heading(tr("4 · {0} como destino", osName()));
   p(android ? AndroidTarget.help : tr("Conecta la salida HDMI del ordenador a la entrada del KVM y su puerto de control USB a un puerto de datos del ordenador. Selecciona el mismo idioma en ambos teclados."));
-  if (auto() || !jet()) {
+  if (general || !jet()) {
     heading(tr("Reuniones con Comet"));
     p(tr("En el equipo remoto elige UVC Camera, Comet Microphone y salida de audio HDMI. Activa los canales que necesites desde la barra de Cielo."));
   }
@@ -584,31 +409,67 @@ function systemShortcuts() {
 }
 let actions, favorites;
 function platformPicker(container) {
-  const common = ["mac","win","android"];
-  const extended = container !== $("platform");
-  const options = extended ? Object.keys(titles) : [...common,"more"];
-  container.replaceChildren(...options.map(os => {
-    const chosen = os === targetOS || (os === "more" && !common.includes(targetOS));
-    const b = btn(os === "more" ? (chosen ? titles[targetOS]+" ▾" : "•••") : titles[os], () => {
-      if (busy) return;
-      if (os === "more") return chooseTarget();
-      if (!chosen) selectOS(os, true);
+  container.replaceChildren(...Object.keys(titles).map(os => {
+    const chosen = os === targetOS;
+    const b = btn(titles[os], () => {
+      if (busy || chosen) return;
+      selectOS(os, true);
       if (activeView === "settings") settings();
-      else if (activeView === "targets") dismiss();
+      else if (activeView === "targets") chooseTarget();
     }, chosen ? "chosen" : "");
     b.dataset.os = os;
     b.setAttribute("aria-pressed", String(chosen));
-    if (os === "more") b.setAttribute("aria-label",tr("Más sistemas de destino"));
     return b;
   }));
 }
+function layoutPicker() {
+  heading(tr("Teclado remoto"));
+  const picker = el("div", null, "switch");
+  for (const code of ["ES", "CH", "US"]) {
+    const chosen = (opts[layoutKey()] || "ES") === code;
+    const b = btn(code, () => {
+      setLayout(code);
+      if (activeView === "settings") settings();
+      else chooseTarget();
+    }, chosen ? "chosen" : "");
+    b.dataset.layout = code;
+    b.setAttribute("aria-pressed", String(chosen));
+    picker.append(b);
+  }
+  section.append(picker);
+  p(layoutName() + tr(" · usa la misma distribución en el ordenador"));
+}
+function layoutName() {
+  return {ES: tr("Español ISO"), CH: tr("Suizo alemán"), US: tr("Inglés de EE. UU.")}[opts[layoutKey()] || "ES"];
+}
+function setLayout(code) {
+  opts[layoutKey()] = code;
+  save("opts", opts);
+  selectOS(targetOS, false, true);
+}
 function chooseTarget() {
+  if (busy) return;
   sheet(tr("Equipo que controlas"),"targets");
+  p(tr("Elige el sistema del equipo conectado al KVM. Esto cambia las teclas y los atajos."));
   const picker = el("div",null,"switch os targets");
   platformPicker(picker);
   section.append(picker);
-  p(tr("Cada perfil guarda el idioma del teclado, los favoritos y las combinaciones que crees. Los atajos dependen del sistema remoto, del escritorio Linux o del fabricante de la placa."));
-  row("monitor", tr("Cómo conectar un Android"), tr("HDMI y datos USB"), androidHelp);
+  layoutPicker();
+  if (android) row("monitor", tr("Cómo conectar un Android"), tr("HDMI y datos USB"), androidHelp);
+  const done = btn(tr("Listo"), dismiss, "primary");
+  done.id = "doneTarget";
+  section.append(done);
+}
+function renderTarget() {
+  $("selectedTarget").textContent = osName() + " · " + (opts[layoutKey()] || "ES");
+  if (!online) return;
+  const host = profiles[profileKey()]?.host || "";
+  const title = demo ? tr("Prueba · ") + family() : matchingItem(host)?.name || host || family();
+  const label = el("span", osName());
+  label.insertAdjacentHTML("beforeend", icon("down"));
+  $("target").replaceChildren(el("span", title), label);
+  $("target").setAttribute("aria-label", tr("Equipo remoto") + " · " + title + " · " + osName());
+  $("target").title = title + " · " + family() + " · " + $("selectedTarget").textContent;
 }
 function selectOS(value, persist, silent = false) {
   keys?.releaseAll();
@@ -617,28 +478,30 @@ function selectOS(value, persist, silent = false) {
   android = value === "android";
   if (persist) {
     pickedOS = true;
-    if (online || !auto() || profiles[profileKey()]?.host === $("host").value.trim())
-      save("os." + profileKey(), value);
     save("os", value);
-    if (online && !demo) saveItem(profiles[profileKey()].host,provider,currentUser);
+    if (online && !demo) {
+      save("os." + profileKey(), value);
+      saveItem(profiles[profileKey()].host,provider,currentUser);
+    }
   }
   actions = [...systemShortcuts(), ...displayPersonalActions()];
   favorites = loadFavorites();
-  $("device").textContent = windows ? "PC" : titles[targetOS];
+  const configured = pickedOS || get("os", null) || matchingItem($("host").value);
+  $("device").textContent = configured ? (windows ? "PC" : titles[targetOS]) : "KVM";
   $("device").parentElement.classList.toggle("longTitle", ["android","linux"].includes(targetOS));
   $("keyOS").textContent = osName() + " ⇄";
   $("quickLaunch").setAttribute("aria-label", tr("Atajos de {0}", osName()));
   $("quickLaunch").title = $("quickLaunch").getAttribute("aria-label");
-  platformPicker($("platform"));
+  renderTarget();
   if (online) {
     shortcuts();
     drawKeys();
     update();
     sync();
-    if (!silent) toast(tr("Teclado y atajos de {0}", osName()));
+    if (!silent && activeView !== "targets") toast(tr("Teclado y atajos de {0}", osName()));
   }
 }
-$("keyOS").onclick = () => windows ? selectOS("mac", true) : chooseTarget();
+$("keyOS").onclick = $("targetPicker").onclick = $("target").onclick = chooseTarget;
 // Capture only initial markup, before connection data or user-created names exist.
 const staticLabels = Array.from(document.querySelectorAll("[data-translate]"), node =>
   [node, node.textContent]);
@@ -662,7 +525,6 @@ function applyLanguage() {
   if (online) {
     renderTools();
     if (demo) {
-      $("target").textContent = tr("Prueba · ") + family();
       practiceLabels();
     }
   }
@@ -698,6 +560,7 @@ function languagePicker() {
 }
 $("language").onclick = languagePicker;
 translateMarkup();
+setupConnection();
 changeNet(net);
 function shortcuts() {
   $("quick").replaceChildren(
@@ -746,16 +609,8 @@ function drawKeys() {
       btn(
         lang,
         () => {
-          keys.releaseAll();
-          opts[layoutKey()] = lang;
-          save("opts", opts);
-          actions = [...systemShortcuts(), ...displayPersonalActions()];
-          shortcuts();
-          drawKeys();
-          toast(
-            { ES: tr("Español ISO"), CH: tr("Suizo alemán"), US: tr("Inglés de EE. UU.") }[lang] +
-              tr(" · usa la misma distribución en el ordenador"),
-          );
+          setLayout(lang);
+          toast(layoutName() + tr(" · usa la misma distribución en el ordenador"));
         },
         (opts[layoutKey()] || "ES") === lang ? "chosen" : "",
       ),
@@ -890,7 +745,8 @@ function appEvent(type, ...args) {
     cameraAngle(a, b);
   } else if (type === "back") {
     if (activeView) dismiss();
-    else if (!online) post("quit");
+    else if (!online && verified) editConnection();
+    else if (!online && !busy) post("quit");
     else if (full) focusMode(false);
     else if (!$("track").hidden) closeTrack();
     else if (!$("keys").hidden) keyboard(false);
@@ -1121,7 +977,7 @@ function start(test, listen = false) {
   $("session").hidden = false;
   $("pad").hidden = !test;
   $("remote").hidden = test;
-  $("target").textContent = test ? tr("Prueba · ") + family() : jet() ? "JetKVM" : "Comet Pro";
+  renderTarget();
   $("state").textContent = "";
   $("plane").style.transform = "";
   post("active");
@@ -1178,6 +1034,7 @@ async function exit() {
   closeTrack();
   $("session").hidden = true;
   $("home").hidden = false;
+  refreshConnection();
   $("toast").hidden = true;
   paint();
 }
@@ -1368,6 +1225,7 @@ function settings() {
   const picker = el("div", null, "switch os targets");
   platformPicker(picker);
   section.append(picker);
+  layoutPicker();
   row("edit", tr("Atajos de {0}", osName()), favorites.length === 1 ? tr("1 acción rápida") : tr("{0} acciones rápidas", favorites.length), editShortcuts);
   if (android) row("info", tr("Conectar un Android"), tr("HDMI y control por USB"), androidHelp);
   if (spen()) row("mouse", tr("Clic derecho con el S Pen"), tr("Mantén la punta quieta sobre la pantalla"), () => toggle("noPenHold"), !opts.noPenHold);

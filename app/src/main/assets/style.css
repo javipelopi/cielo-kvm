@@ -1005,8 +1005,6 @@ code {
 }
 
 #device { font-weight: inherit; }
-#platform { margin-left: auto; margin-right: 10px; padding: 3px; border-radius: 14px; }
-#platform button { height: 33px; padding: 0 11px; font-size: 12px; flex: auto; }
 #sheet .os { margin: 0 0 12px; }
 #keyOS { justify-content: flex-end; font-size: 12px; color: var(--mint); }
 .key[data-code="AltRight"], .key[data-code="AltLeft"], .key[data-code="MetaLeft"],
@@ -1014,8 +1012,6 @@ code {
 @media (max-width: 375px), (max-height: 515px) {
   .top { padding-left: 12px; padding-right: 12px; }
   .top #help { margin-left: 0; width: 33px; }
-  #platform { margin-right: 5px; }
-  #platform button { padding: 0 7px; }
   .brand { font-size: 21px; gap: 3px; }
   .brand svg { width: 28px; }
   #layouts button { padding: 0 8px; }
@@ -1068,23 +1064,16 @@ progress { accent-color:var(--mint); width:100%; }
 @media (max-width:520px), (max-height:515px) {
   .brand { font-size:21px; gap:5px; }
   .brand svg { width:30px; }
-  .brand small { display:none; }
   .top { padding:13px 14px 0; }
-  #platform { margin-right:7px; }
-  #platform button { font-size:11px; padding:0 7px; min-width:0; }
   #help { width:35px; height:35px; }
 }
 @media (max-width:410px), (max-height:515px) and (min-width:600px) and (max-width:875px) {
-  .brand span { display:none; }
-  #platform { margin-left:auto; margin-right:auto; }
-  #platform button { font-size:11px; padding:0 6px; }
   #tools button { font-size:10px; }
   .top #help { margin:0; }
 }
 @media (max-width:350px), (max-height:515px) and (min-width:600px) and (max-width:710px) {
   .top { padding-left:6px; padding-right:6px; }
   .brand svg { width:25px; }
-  #platform button { padding:0 5px; font-size:10px; }
   #tools button { font-size:9px; }
   #tools button svg { width:19px; }
   .formBox,.heroCopy { padding-left:16px; padding-right:16px; }
@@ -1096,6 +1085,8 @@ progress { accent-color:var(--mint); width:100%; }
 @media (max-height:680px) {
   #net button, #providers button { height:30px; }
   .providerLine { margin-bottom:6px; }
+}
+@media (max-height: 680px) and (max-width: 779px) and (max-aspect-ratio: 6/5) {
   .hero { height:108px; }
 }
 @media (max-height:515px) and (min-width:600px) {
@@ -1124,7 +1115,7 @@ progress { accent-color:var(--mint); width:100%; }
 .cursorPreview { cursor:crosshair; display:block; margin:0 auto; height:auto; touch-action:manipulation; }
 #recording { position:relative; align-self:center; min-height:36px; flex:none; background:#b31836; color:white; padding:9px 16px; border-radius:25px; font-weight:750; }
 
-/* Keep the language control visible even when the compact layout hides the wordmark. */
+/* Keep the language control visible in compact layouts. */
 #language { margin-right: 6px; }
 h1 strong { font-weight: inherit; }
 .localeOption { min-height: 50px; padding-left: 37px; }
@@ -1134,12 +1125,7 @@ h1 strong { font-weight: inherit; }
   #language { width: 35px; height: 35px; }
   .top #help { margin-left: 0; }
 }
-@media (max-width: 455px), (max-height: 515px) and (max-width: 930px) {
-  .brand span { display: none; }
-  #platform { margin-inline: auto; }
-}
 @media (max-height: 515px) and (min-width: 600px) and (max-width: 690px) {
-  #platform button { padding-inline: 4px; }
   #language { margin-right: 3px; }
 }
 
@@ -1180,7 +1166,6 @@ h1 strong { font-weight: inherit; }
   .field input::placeholder { font-size: 13px; }
 }
 @media (max-height: 515px) and (min-width: 600px) and (max-width: 620px) {
-  .top .brand { display: none; }
   .top { width: 44%; }
 }
 
@@ -1197,3 +1182,79 @@ h1 strong { font-weight: inherit; }
 }
 #shortcutPreview { min-width: 0; }
 #shortcutCapture { flex-shrink: 1; }
+
+/* Address, connection details and remote keyboard are independent choices. */
+#language { margin-left: auto; }
+#connect > section > .line:first-child, #recent[hidden] + .line { margin-top: 0; }
+#library, #editUser, #editConnection { min-height: 34px; }
+#options { margin-top: 10px; }
+#targetPicker, #options summary {
+  display: flex; align-items: center; gap: 7px; cursor: pointer;
+  width: 100%; min-height: 48px; padding: 5px 0; font-size: 13px; font-weight: 660;
+  text-align: left; border-bottom: 1px solid var(--edge);
+}
+#options summary::-webkit-details-marker { display: none; }
+#options[open] summary { border-color: transparent; }
+#options[open] summary i { transform: rotate(180deg); }
+#options summary svg, #targetPicker svg { width: 16px; height: 16px; }
+#summary, #selectedTarget { margin-left: auto; text-align: right; color: #b8d2fd; }
+#selectedTarget, #targetPicker i { color: var(--mint); }
+#options h3 { margin: 10px 0 7px; font-size: 12px; color: var(--muted); }
+.hint, #authHost { color: var(--muted); font-size: 12px; line-height: 1.55; margin: 7px 0; overflow-wrap: anywhere; }
+#savedHint { color: #b8d2fd; }
+#authHost { font-size: 14px; margin-top: 0; }
+#identified { color: var(--mint); }
+#providers button { font-size: 12px; flex: 1 0 auto; padding: 0 2px; min-height: 38px; }
+#bar #target {
+  display: flex; gap: 4px; height: auto; width: auto; min-width: 0; max-width: 100%;
+  color: var(--text); font-size: 15px; font-weight: 740; text-align: left;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+#target span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#target span:last-child { flex: none; color: var(--mint); font-size: .9em; }
+#bar #target:hover { color: var(--mint); }
+#bar .sub { flex-shrink: 0; }
+@media (max-width: 360px), (max-height: 515px) and (max-width: 750px) {
+  #providers button { font-size: 11px; }
+  #targetPicker, #options summary { font-size: 12px; }
+}
+@media (max-height: 515px) and (min-width: 600px) {
+  #targetPicker, #options summary { min-height: 39px; }
+  #options { margin-top: 4px; }
+  #bar #target { font-size: 12px; }
+  #bar .sub { max-width: 50%; overflow: hidden; white-space: nowrap; }
+}
+
+@media (max-width: 779px) and (max-aspect-ratio: 6/5) {
+  #home:has(#options[open]) .hero { height: clamp(80px, calc(100dvh - 710px), 200px); }
+  #home:has(#options[open]) .formBox { padding-top: 10px; }
+  #home:has(#options[open]) .landing { justify-content: flex-start; }
+}
+
+#target span:last-child { display: inline-flex; align-items: center; gap: 2px; }
+#target span:last-child svg { width: 14px; height: 14px; }
+#addressStep:has(#options[open]) #recent { display: none; }
+#recent { font-size: 13px; }
+#recentList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
+#recentList button {
+  display: block; min-height: 60px; border: 1px solid #2b4058;
+  border-radius: 14px; background: #142135; text-align: left; padding: 9px 12px;
+}
+#recentList button:hover { background: #1c3146; }
+#recentList b, #recentList small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#recentList b { font-size: 14px; }
+#recentList small { display: block; color: #a6c4ea; margin-top: 3px; font-size: 11px; font-weight: 550; }
+@media (max-width: 779px) and (max-aspect-ratio: 6/5) {
+  #home:has(#addressStep:not([hidden]) #recent:not([hidden])):has(#options:not([open])) .hero {
+    height: clamp(100px, calc(100dvh - 660px), 260px);
+  }
+}
+@media (max-height: 515px) and (min-width: 600px) {
+  #recent, #savedHint { display: none; }
+}
+@media (min-width: 780px) and (max-height: 780px) and (min-height: 516px) {
+  .formBox { padding: 20px 24px; }
+  #options[open] h3 { margin-top: 4px; }
+  #options[open] #net button, #options[open] #providers button { min-height: 32px; height: 32px; }
+  #connect:has(#options[open]) #join { margin-top: 12px; }
+}

@@ -38,6 +38,7 @@ window.CieloNative = {
     }
     if (a.op === "credential") result = {saved:!!scenario.saved};
     if (a.op === "login") {
+      if (scenario.reject) error = "Sesión rechazada.";
       if (a.usePassword && scenario.cancel) error = "Identificación cancelada.";
       if (a.savePassword) result = scenario.approval ? {pending:true} : {ok:true,saved:!scenario.cancel};
     }
@@ -137,6 +138,8 @@ with sync_playwright() as pw:
     initial = profiles()
     assert len(initial) == 4 and p.input_value("#host") == "comet.local"
     assert {i["host"]:i["os"] for i in initial}["100.75.1.11"] == "android"
+    assert p.locator("#recentList button").count() == 2
+    assert "comet.local" in p.inner_text("#recentList") and "jet.local" in p.inner_text("#recentList")
     assert p.evaluate("currentUser") == "operador" and p.evaluate("targetOS") == "win"
     click("#library")
     assert p.locator(".savedRow").count() == 4
@@ -152,14 +155,16 @@ with sync_playwright() as pw:
     assert p.locator('[data-provider=auto]').get_attribute("aria-pressed") == "true"
     mock(unknown=True)
     p.fill("#host","192.168.1.80")
-    p.fill("#pass",secret)
+    assert not p.is_visible("#pass")
     click("#join")
     p.wait_for_selector("#connectMsg")
     assert "manualmente" in p.inner_text("#connectMsg")
     assert [a["op"] for a in calls()] == ["probe"] and "pass" not in calls()[0]
     safe()
+    assert p.is_visible("#providers")
     click("[data-provider=gl]")
     assert p.input_value("#host") == "192.168.1.80"
+    click("#join")
     p.fill("#pass",secret)
     click("#join")
     session("gl")
@@ -168,7 +173,7 @@ with sync_playwright() as pw:
     fresh()
     mock(pair=True, changed=True)
     p.fill("#host","https://comet.local")
-    p.fill("#pass",secret)
+    assert not p.is_visible("#pass")
     click("#join")
     tap("Confiar en Comet")
     p.wait_for_selector("#connectMsg")
@@ -182,13 +187,14 @@ with sync_playwright() as pw:
 
     # The password is sent only to login, never to probes, preferences or 2FA polling.
     mock(pair=True, approval=True)
+    click("#join")
+    tap("Confiar en Comet")
     click("#editUser")
     p.fill("#contents input","operador")
     tap("Guardar")
     p.fill("#pass",secret)
     p.check("#remember")
     click("#join")
-    tap("Confiar en Comet")
     session("gl")
     login = calls()
     assert [a["op"] for a in login] == ["probe","probe","login","complete"]
@@ -209,6 +215,10 @@ with sync_playwright() as pw:
     tap("Estudio")
     session("gl")
     assert p.evaluate("targetOS") == "linux"
+    assert "Estudio" in p.inner_text("#target") and "Linux" in p.inner_text("#target")
+    click("#target")
+    assert p.get_attribute('#sheet [data-os=linux]', "aria-pressed") == "true"
+    click("#doneTarget")
     assert [a["op"] for a in calls()] == ["probe","credential","login"]
     assert calls()[1]["action"] == "status" and calls()[1]["user"] == "operador"
     assert calls()[2]["usePassword"] is True and "pass" not in calls()[2]
@@ -220,8 +230,11 @@ with sync_playwright() as pw:
     assert "cancelada" in p.inner_text("#connectMsg")
     assert "pass" not in calls()[-1]
     safe()
+    assert p.is_visible("#pass") and p.input_value("#pass") == ""
+    click("#editConnection")
     mock(cancel=True)
     p.fill("#host","192.168.1.82")
+    click("#join")
     p.fill("#pass",secret)
     p.check("#remember")
     click("#join")
@@ -239,6 +252,9 @@ with sync_playwright() as pw:
     assert not calls()
     click("#join")
     tap("Conectar por HTTP")
+    p.wait_for_selector("#pass")
+    assert not p.is_visible("#rememberLine")
+    click("#join")
     session("jet")
     assert [a["op"] for a in calls()] == ["probe","login"]
     assert calls()[0]["allowHttp"] is True and "usePassword" not in calls()[1]
@@ -246,6 +262,8 @@ with sync_playwright() as pw:
     disconnect()
     mock(model="jet",hardware=False)
     p.fill("#host","https://jet-secure.local")
+    click("#join")
+    p.wait_for_selector("#pass")
     assert not p.is_visible("#rememberLine")
     click("#join")
     session("jet")
@@ -255,6 +273,7 @@ with sync_playwright() as pw:
 
     # Add two custom names on the other network without initiating a probe.
     mock()
+    click("#options summary")
     click("[data-net=tail]")
     for address, name in [("100.97.12.5","Oficina"),("100.97.12.6","Taller")]:
         p.fill("#host",address)
@@ -288,4 +307,69 @@ with sync_playwright() as pw:
     assert len(profiles()) == 5
     safe()
     print("OK · Multiple profiles per network, edit, address-only save and confirmed removal")
+
+    # Never send an empty login just because the user selected a saved address.
+    mock()
+    p.locator("#recentList button").filter(has_text="Oficina").click()
+    p.wait_for_selector("#pass")
+    assert [a["op"] for a in calls()] == ["probe"]
+    assert p.inner_text("#authHost") == "100.97.12.5"
+    p.fill("#pass",secret)
+    p.evaluate("receive('back')")
+    assert p.input_value("#host") == "100.97.12.5" and not p.is_visible("#pass")
+    safe()
+    assert [a["op"] for a in calls()] == ["probe"]
+    print("OK · Selecting a saved address waits for input and Back clears the secret")
+
+    fresh()
+    p.fill("#host","100.101.102.103")
+    assert p.evaluate("net") == "tail"
+    p.fill("#host","kvm.test.ts.net")
+    assert p.evaluate("net") == "tail"
+    p.fill("#host","100.128.0.1")
+    assert p.evaluate("net") == "lan"
+    p.fill("#host","station.local")
+    click("#targetPicker")
+    click("#sheet [data-os=win]")
+    click("#sheet [data-layout=CH]")
+    click("#doneTarget")
+    click("#options summary")
+    for choice in ("net=tail", "provider=jet", "net=lan", "provider=auto"):
+        click(f"[data-{choice}]")
+        assert p.input_value("#host") == "station.local"
+        assert p.inner_text("#selectedTarget") == "Windows · CH"
+    assert not calls()
+    print("OK · Tailscale inference and manual network/model changes preserve drafts")
+
+    mock(model="jet", reject=True)
+    click("#join")
+    p.wait_for_selector("#pass")
+    click("#help")
+    assert "WebRTC (FEC)" not in p.inner_text("#contents")
+    click("#close")
+    p.fill("#pass",secret)
+    click("#join")
+    p.wait_for_selector("#connectMsg")
+    assert p.is_visible("#pass") and p.input_value("#pass") == ""
+    assert p.inner_text("#authHost") == "station.local"
+    assert [a["op"] for a in calls()] == ["probe","login"]
+    mock(model="jet")
+    p.fill("#pass",secret)
+    click("#join")
+    session("jet")
+    assert [a["op"] for a in calls()] == ["login"]
+    disconnect()
+    # A manual override must not replace an existing profile or reuse its password.
+    before = profiles()
+    mock()
+    click("#options summary")
+    click("[data-provider=gl]")
+    click("#library")
+    assert not p.is_visible("#contents input")
+    click("#close")
+    click("#join")
+    p.wait_for_selector("#connectMsg")
+    assert not calls() and profiles() == before
+    safe()
+    print("OK · Retry on the verified device, contextual help and saved model protection")
     browser.close()

@@ -30,6 +30,9 @@ test("Every bundled message has three translations with matching parameters", ()
       assert(messages.has(JSON.parse(key)), name + " " + key);
     }
   }
+  for (const [, label] of read("index.html").matchAll(/data-translate>([^<]+)</g)) {
+    assert(messages.has(label), label);
+  }
   for (const [, label] of read("index.html").matchAll(/(?:aria-label|title)="([^"]+)"/g)) {
     assert(messages.has(label), label);
   }

@@ -20,10 +20,11 @@ The Mac builds have ad hoc signatures and lack Apple notarization. The Windows b
 ## Connect to a KVM
 
 1. To try right-clicking, typing, and shortcuts offline, select the button with the pointer icon below the connection form.
-2. Choose the target system and network. Enter the KVM’s hostname or private IP address, including the port if needed. Automatic detection checks only that address. If the firmware does not identify the device, select GLKVM or JetKVM manually.
+2. Enter the KVM’s hostname or private IP address, including the port if needed, or choose a saved device. Automatic detection checks only that address. Open **Connection** to override the model or network group. Use **Remote computer** for the target OS and keyboard layout.
 3. For HTTPS connections, verify the certificate’s SHA-256 fingerprint through a trusted channel before accepting it. Cielo blocks unexpected certificate changes. If you deliberately renewed the certificate, open the saved device list beside the address field, edit the device, choose the option to forget it, and verify the new fingerprint when reconnecting.
 4. If your JetKVM lacks HTTPS, use a trusted network, enter the full address beginning with `http://`, and confirm the warning. HTTP sends your password, session cookie, and commands without transport encryption. A host with a saved HTTPS fingerprint requires HTTPS.
-5. If your KVM supports them, enable the camera and microphone from the session toolbar. Minimizing the window stops capture. On macOS, review access under **System Settings → Privacy & Security → Camera** and **Microphone**.
+5. Confirm the model and address, enter the local password if required, then choose **Sign in**. You can change the remote OS and keyboard later by selecting the session title.
+6. If your KVM supports them, enable the camera and microphone from the session toolbar. Minimizing the window stops capture. On macOS, review access under **System Settings → Privacy & Security → Camera** and **Microphone**.
 
 ## Use the remote desktop
 

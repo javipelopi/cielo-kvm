@@ -1,4 +1,6 @@
-# Cielo KVM 0.6.0 user guide
+# Cielo KVM user guide
+
+This guide describes the development version. [Open the guide for release 0.6.0](https://github.com/javipelopi/cielo-kvm/blob/v0.6.0/docs/guide.md).
 
 Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
 
@@ -23,21 +25,37 @@ On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad
 
 1. Try the practice button below the connection form. It lets you test the keyboard, camera and microphone without a KVM.
 2. Connect the target's HDMI output to the KVM. Connect the KVM's USB control cable to a data port on the target. On Comet Pro, select **WebRTC (FEC)**. Camera forwarding requires compatible 1.10-series firmware. On JetKVM, complete local setup first. Cielo targets version 0.5.12.
-3. Choose the target system at the top of the connection screen. The three-dot menu has additional profiles for Linux, iPad and BIOS. This choice sets the shortcuts and key labels. You can change it in Settings during a session.
-4. Choose LAN or Tailscale. For Tailscale, establish the network connection before opening Cielo. The two tabs keep separate connection lists. The operating system handles routing, and video needs a direct connection to the KVM.
-5. Enter the KVM's private IP address or hostname. Leave **Auto** selected. Cielo checks the address you entered and identifies the KVM before sending your password. If the firmware does not identify itself, select Comet or JetKVM manually.
-6. For HTTPS, compare the SHA-256 certificate fingerprint with the one shown on a trusted device. If it changes, check the reason before forgetting the device. For a JetKVM that only supports HTTP, enter the full address starting with `http://` and confirm. Use this option only on a trusted network. HTTP leaves the password and signaling traffic unencrypted. Cielo never switches to HTTP automatically.
+3. If you use Tailscale, connect it on your phone or computer. Enter the KVM's private IP address or hostname. Cielo checks only this address.
+4. Open **Remote computer** to choose Mac, Windows, Android, Linux, iPad or BIOS. Use the keyboard layout configured on that device. The title at the top of a session and the system button on the virtual keyboard open the same picker.
+5. Select **Connect**. Auto identifies the KVM. If it cannot identify the device, choose the model in **Connection**. Verify the HTTPS certificate fingerprint against one obtained from a trusted device. Check unexpected changes before forgetting a device. For a JetKVM that only serves HTTP, enter the full address starting with `http://` and confirm the warning on a trusted network. HTTP leaves the password and signaling traffic unencrypted. Cielo never switches to HTTP automatically.
+6. Check the KVM model and address. On Comet, select the username to change it. Enter your password and choose **Sign in**. If your JetKVM allows passwordless access, leave the field empty and select **Sign in**. **Change KVM** clears the password and returns to the address.
+
+### Which setting should I change?
+
+| Setting | Where | Effect |
+| --- | --- | --- |
+| Language | Globe or Settings | Changes the Cielo interface on this client. |
+| KVM model | Connection | Leave Auto on unless identification fails. This selects the device protocol. |
+| Network | Connection | Groups saved addresses. Cielo suggests Tailscale for its IPv4 range and names ending in `.ts.net`. For subnet routes or short MagicDNS names, choose the group yourself. The operating system handles routing. |
+| Target OS | Remote computer or the session title | Changes keys and shortcuts for the device connected to the KVM. Cielo remembers the target for each saved address. |
+| Keyboard layout | Remote computer, Settings or the virtual keyboard | Sets the input layout for that target OS across saved KVMs. ES is Spanish ISO, CH is Swiss German and US is US English. |
+| Camera, audio and USB | Session toolbar | Available controls depend on the KVM and firmware. Use More for additional tools. |
+
+<p>
+  <img src="remote-computer.png" alt="Remote system and keyboard layout selection" width="280">
+  <img src="sign-in.png" alt="JetKVM sign-in after verification" width="280">
+</p>
 
 ## Manage saved KVMs
 
-Cielo adds each successful connection to the list next to the address field. To add a device before connecting, enter its address, open the list, give the device a name and save the address. Select a saved device to connect. Use **•••** beside it to rename it, change the target profile, reopen the address in the form or forget the device.
+Cielo adds each successful connection to **My KVMs** next to the address field. When you have several saved entries, **Quick connect** shows the two most recently saved or used devices where space permits. Select one to begin verification. To add a device before connecting, enter its address, open the list, give the device a name and save the address. Select a saved device to connect. Use **•••** beside it to rename it, change the target profile, reopen the address in the form or forget the device.
 
 ### Sign in with biometrics on Android
 
 On Android 11 or later, you can use strong biometrics with a verified HTTPS connection.
 
-1. Enter the password and select the checkbox below it to save it with biometrics. Verify the certificate and approve the Android prompt.
-2. On your next visit, leave the password field empty. Authenticate with the phone when prompted. You can cancel and enter the password manually.
+1. After verifying the KVM, enter the password and select the checkbox below it. Choose **Sign in** and approve the Android prompt.
+2. On your next visit, select the saved KVM and authenticate with the phone when prompted. You can cancel and enter the password manually.
 3. To remove just the password, open Settings during a session and choose the saved password removal option. Forgetting a KVM also removes its saved connection and certificate trust.
 
 Android Keystore protects the saved password. You may need to save it again after changing the enrolled fingerprints. Desktop clients and connections over HTTP require manual password entry whenever the KVM requires a password.
