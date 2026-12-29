@@ -26,6 +26,8 @@ cleanup() {
     if [[ -n "$emulator_pid" ]]; then
         if [[ "$status" != 0 ]]; then
             tail -80 "$tmp/emulator.log"
+        fi
+        if [[ "$status" != 0 ]] && kill -0 "$emulator_pid" 2>/dev/null; then
             timeout 10 adb shell dumpsys webviewupdate
             timeout 10 adb logcat -d -t 160 AndroidRuntime:E chromium:I ActivityTaskManager:W '*:S'
         fi
@@ -79,8 +81,10 @@ if adb devices | grep -q "^$ANDROID_SERIAL[[:space:]]"; then
     echo "Emulator port 5574 already in use" >&2
     exit 1
 fi
+# These smoke tests exercise WebView and HID, with no Vulkan workloads.
+# Avoid host Vulkan interop crashes when surfaces turn over on API 36.
 emulator -avd "$name" -port 5574 -accel on -cores 2 -memory 2048 -no-window -no-snapshot \
-    -no-audio -no-boot-anim -no-metrics -gpu swiftshader -camera-front none -camera-back none \
+    -no-audio -no-boot-anim -no-metrics -gpu swiftshader -feature -Vulkan -camera-front none -camera-back none \
     > "$tmp/emulator.log" 2>&1 &
 emulator_pid=$!
 deadline=$((SECONDS + 300))
