@@ -1,0 +1,101 @@
+# Cielo KVM 0.5.0 user guide
+
+Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM. The app interface is currently in Spanish. The instructions below describe the controls in English.
+
+## Install the client
+
+On Android 9 or later, install the APK from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest). Version 0.5.0 uses the same package ID and signing certificate as 0.4.0 and migrates saved addresses. Cielo 0.3.1 has a different package ID and can remain installed alongside Cielo KVM. When switching from 0.3.1, enter the address again and verify the certificate fingerprint.
+
+On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad hoc signed packages because Apple has not notarized them. Windows may warn that the publisher is unknown.
+
+<img src="android.png" alt="Android connection screen showing automatic detection, target system, network and saved connections" width="320">
+
+## Connect for the first time
+
+1. Try the practice button below the connection form. It lets you test the keyboard, camera and microphone without a KVM.
+2. Connect the target's HDMI output to the KVM. Connect the KVM's USB control cable to a data port on the target. On Comet Pro, select **WebRTC (FEC)**. Camera forwarding requires compatible 1.10-series firmware. On JetKVM, complete local setup first. Cielo targets version 0.5.12.
+3. Choose the target system at the top of the connection screen. The three-dot menu has additional profiles for Linux, iPad and BIOS. This choice sets the shortcuts and key labels. You can change it in Settings during a session.
+4. Choose LAN or Tailscale. For Tailscale, establish the network connection before opening Cielo. The two tabs keep separate connection lists. The operating system handles routing, and video needs a direct connection to the KVM.
+5. Enter the KVM's private IP address or hostname. Leave **Auto** selected. Cielo checks the address you entered and identifies the KVM before sending your password. If the firmware does not identify itself, select Comet or JetKVM manually.
+6. For HTTPS, compare the SHA-256 certificate fingerprint with the one shown on a trusted device. If it changes, check the reason before forgetting the device. For a JetKVM that only supports HTTP, enter the full address starting with `http://` and confirm. Use this option only on a trusted network. HTTP leaves the password and signaling traffic unencrypted. Cielo never switches to HTTP automatically.
+
+## Manage saved KVMs
+
+Cielo adds each successful connection to the list next to the address field. To add a device before connecting, enter its address, open the list, give the device a name and save the address. Select a saved device to connect. Use **•••** beside it to rename it, change the target profile, reopen the address in the form or forget the device.
+
+### Sign in with biometrics on Android
+
+On Android 11 or later, you can use strong biometrics with a verified HTTPS connection.
+
+1. Enter the password and select the checkbox below it to save it with biometrics. Verify the certificate and approve the Android prompt.
+2. On your next visit, leave the password field empty. Authenticate with the phone when prompted. You can cancel and enter the password manually.
+3. To remove just the password, open Settings during a session and choose the saved password removal option. Forgetting a KVM also removes its saved connection and certificate trust.
+
+Android Keystore protects the saved password. You may need to save it again after changing the enrolled fingerprints. Desktop clients and connections over HTTP require manual password entry whenever the KVM requires a password.
+
+The local console option in the additional tools menu opens the manufacturer’s interface in your browser. Sign in there separately to manage the network, security, firmware or terminal.
+
+## Control a phone or tablet
+
+The target Android device or iPad must support video output and USB host mode at the same time. Use a suitable USB-C adapter with HDMI and USB data ports. Connect external power if needed. Enable mirroring or desktop mode on the target and select its profile in Cielo.
+
+On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortcuts depend on the device manufacturer. An external camera or microphone must be supported by both the target OS and the app using it.
+
+## Use the camera and microphone in meetings
+
+1. Turn on the audio, microphone and camera channels you need. Grant capture permissions when prompted. If a channel requires changing the USB configuration, eject any mounted drives before continuing. The keyboard and mouse may disconnect briefly.
+2. In the meeting app on the target, select the KVM's camera, microphone and audio output. Typical Comet names include **UVC Camera**, **Comet Microphone** and the HDMI audio output. Make a test call to confirm that the target receives the picture and sound.
+3. Use the icon on your camera preview to switch cameras on the phone or open the device selector on desktop. Camera settings let you select among the cameras exposed by the OS. Mobile video follows the phone’s orientation. A manual 90° rotation control is available.
+4. Choose a quality setting. Comet uses WebRTC and requests 640 × 480 at 24 fps in the low-bandwidth mode, 960 × 720 at 30 fps in Auto or 1920 × 1080 at 30 fps in Full HD. Network and firmware limits may reduce the actual rate. On JetKVM, the target negotiates the USB camera resolution. Cielo compresses frames to MJPEG on the client, and the quality setting controls compression.
+5. Cielo turns off the camera and microphone when you move the Android app into the background or minimize the desktop window. Check their state when you return.
+
+## Mouse, touch and keyboard
+
+| Task | How to do it |
+| --- | --- |
+| Click or right-click | Tap once or press and hold. A physical mouse sends its buttons and scroll wheel directly. |
+| Drag | Tap twice and keep your finger down after the second tap while moving. |
+| Scroll, zoom or pan | Use two fingers to scroll or pinch to zoom. Use three fingers to pan a zoomed image. |
+| Use relative mouse input | Open the relative mouse pad in the additional tools menu. The KVM must support this mode. Enable it in the Comet console when needed. |
+| Right-click with S Pen | On a supported Samsung device, press the pen button while hovering, or touch with the button held down. If One UI opens Air Command, hold the tip still on the screen for a long press. Cielo leaves global pen settings unchanged. |
+| Switch between DeX and the phone | Wait for dialogs and transfers to finish. Cielo rebuilds the view and resets zoom. The camera and microphone remain off after a rebuild. Use the display refit option in Settings if the view is cropped. |
+| Set up the keyboard | Match ES, CH or US to the keyboard layout on the target. Virtual modifiers apply to the next key. The pencil on the shortcut bar lets you create and reorder shortcuts. |
+| Send special keys or text | The additional tools menu includes F1–F12, navigation keys and text entry. BIOS shortcuts vary by manufacturer. Text entry simulates keystrokes in the focused field. Check tabs and line breaks. Some layouts cannot represent every character. |
+
+## Align two pointers that stay apart
+
+1. Select the target OS. If you control a Windows computer from a Mac, select **Windows**.
+2. Open Settings, choose pointer alignment and start calibration. Wait for the remote arrow to stop. Mark its tip inside the image. Repeat at the second position. Cielo keeps these two clicks local.
+3. Name the computer and save the profile. Check the center and all four corners of the screen. The calibration corrects position and scale on both axes for absolute input. Select the original coordinates option to undo the correction.
+4. Cielo remembers the last active calibration for each KVM address, model, target OS and incoming video resolution. You can save several names for the same combination. If two computers share the same KVM, OS and resolution, select the appropriate name when switching computers. A LAN address and a Tailscale address each have their own profiles.
+
+## Edit the monitor EDID
+
+In the additional tools menu, open video and display settings, then the monitor EDID editor. Save the current EDID, import a 128-byte or 256-byte binary file or edit the hexadecimal text. Review the summary before applying.
+
+Changing EDID can interrupt the HDMI signal. Keep a second way to reach the target. Cielo stores the previous profile locally when it can read and validate it.
+
+## Capture video and run shortcuts
+
+- **Screen capture** saves a PNG image. Clients with a VP8 encoder can record silent WebM clips of up to 30 seconds and 12 MiB. Only the remote screen is included. Leaving the app during recording discards the clip.
+- **Key sequences** combine up to 16 shortcuts from the target profile with a pause between steps. You can stop a sequence during playback.
+
+Both tools are in the additional tools menu.
+
+## Virtual media and power
+
+On Comet, upload files and attach the virtual drive to the target, or mount an ISO. To retrieve files, copy them onto the virtual drive from the target, eject the drive on the target, disconnect it in Cielo and save the files on your client.
+
+On JetKVM, upload and mount disk or CD/DVD images. To resume an upload, select the exact same file. Drives may remain mounted after you close a connection.
+
+Both devices can download images directly from a URL in the USB menu. The URL must be reachable from the KVM. JetKVM can also mount a remote image directly if the server supports HTTP range requests. On Comet, wait for the download to finish and select a CD/DVD or read-only disk. Eject and disconnect all drives before changing USB peripherals.
+
+Wake-on-LAN depends on target support. ATX controls, the Fingerbot power button and DC power controls require the corresponding hardware. Power actions require confirmation. Resetting or cutting power can cause data loss.
+
+See the [feature comparison and limitations](compatibility.md) for model-specific controls.
+
+## Troubleshoot a connection
+
+Open diagnostics in Settings to inspect the control channel, USB devices and video. Check WebRTC FEC on Comet. If video works but input does not, check the USB data cable and USB settings. If a JetKVM peripheral is missing, check the USB configuration and available resources. If the target sends no video, check HDMI first.
+
+When [reporting a problem](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml), include the KVM model and firmware, client platform, target system and steps to reproduce the issue. Remove passwords, private addresses, cookies, session dumps and screenshots containing personal information.

@@ -1,16 +1,20 @@
-Versión experimental para Comet Pro GL-RM10 y JetKVM original. Descarga el APK para Android o el ZIP de tu plataforma. Los equipos con Apple Silicon usan macOS-arm64. Los Mac con procesador Intel usan macOS-x64.
+Cielo KVM 0.5.0 is an experimental release for the GL.iNet Comet Pro GL-RM10 and the original JetKVM. The app interface is in Spanish.
 
-## Novedades
+## Downloads
 
-- **Auto** reconoce el KVM antes de enviar la contraseña. **Mis KVM** permite guardar varias conexiones y ponerles nombre.
-- Android 11 o posterior con HTTPS verificado y biometría fuerte permite guardar y desbloquear la contraseña. El APK conserva la firma de la versión 0.4.0.
-- **Ajustes → Alinear el ratón** corrige la posición y la escala. Marca la punta del cursor remoto en dos puntos y guarda el perfil con el nombre del ordenador. Cada KVM, sistema y resolución conserva su última selección.
-- **Más → Vídeo y pantalla → EDID del monitor** importa, edita, comprueba y exporta perfiles HDMI en los dos modelos.
-- **USB → Imagen desde URL** admite descarga al KVM en ambos y montaje directo en JetKVM. Se han ampliado los controles de periféricos y las opciones de montaje.
-- **Más** incluye secuencias de teclas, capturas PNG y clips WebM sin audio de hasta 30 segundos y 12 MiB en clientes compatibles.
+Choose the Android APK or the ZIP for your desktop. On Mac, use **macOS-arm64** for Apple silicon or **macOS-x64** for Intel. The Android package uses the same signing certificate as 0.4.0 and preserves saved addresses on upgrade.
 
-## Antes de instalar
+## What's new
 
-Los paquetes de escritorio para macOS llevan firma ad hoc, sin notarización de Apple. Windows puede mostrar una advertencia de editor desconocido. Las pruebas automatizadas usan dispositivos simulados. Queda pendiente la validación con hardware real. Mantén una vía alternativa de acceso antes de cambiar el EDID, los periféricos o la alimentación.
+- **Automatic detection** identifies the KVM at the address you enter before sending your password. Save multiple connections by name and choose a target system for each one.
+- **Biometric sign-in** lets you save and unlock a password on Android 11 or later with strong biometrics and a verified HTTPS connection.
+- **Pointer calibration** corrects a persistent offset or scaling error. In Settings, start calibration and mark the remote pointer tip twice. Name the profile for that computer. Cielo remembers the last selection for each KVM address, target system and video resolution.
+- **Custom EDID** lets you import, edit, validate and export HDMI display profiles on both devices.
+- **Virtual USB** can download images from a URL on either KVM. JetKVM can also mount a remote image directly. Both models offer more USB device controls.
+- **Shortcuts and capture** include key sequences, PNG screenshots and silent WebM clips of up to 30 seconds and 12 MiB on supported clients.
 
-[Guía en español](https://github.com/javipelopi/cielo-kvm/blob/v0.5.0/docs/guia.md) · [Comparativa y límites](https://github.com/javipelopi/cielo-kvm/blob/v0.5.0/docs/compatibilidad.md) · [Informar de un problema](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml)
+## Before you install
+
+The macOS packages use ad hoc signing and have not been notarized by Apple. Windows may display an unknown publisher warning. Automated tests use simulated KVMs. Physical hardware validation is still pending. Keep another way to reach the target before changing EDID, USB devices or power settings.
+
+[User guide](https://github.com/javipelopi/cielo-kvm/blob/main/docs/guide.md) · [Compatibility and limitations](https://github.com/javipelopi/cielo-kvm/blob/main/docs/compatibility.md) · [Report an issue](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml)

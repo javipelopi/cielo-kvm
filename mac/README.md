@@ -1,37 +1,41 @@
-# Cielo KVM para escritorio
+# Cielo KVM for desktop
 
-Esta carpeta contiene el cliente Electron para macOS, Windows y Linux. Usa las mismas pantallas y sesiones WebRTC que Android. Los perfiles Mac, Windows, Android, Linux, iPad y BIOS cambian los atajos para el equipo que controlas.
+Cielo KVM is an Electron client for GLKVM and JetKVM on macOS, Windows, and Linux. It shares its interface and WebRTC code with the Android app. Choose the Mac, Windows, Android, Linux, iPad, or BIOS profile to match the system you control.
 
-## Abrir la aplicación
+See the [user guide](../docs/guide.md) for setup, the [compatibility guide](../docs/compatibility.md) for hardware and firmware requirements, and the [development guide](../DEVELOPMENT.md) for the rest of the project.
 
-Descomprime el paquete completo. En Windows y Linux conserva la carpeta junto con todos sus archivos.
+## Open the app
 
-| Paquete | Ejecutable |
-| --- | --- |
-| Cielo-KVM-0.5.0-macOS-arm64.zip | Cielo KVM.app en Mac con Apple Silicon |
-| Cielo-KVM-0.5.0-macOS-x64.zip | Cielo KVM.app en Mac Intel |
-| Cielo-KVM-0.5.0-Windows-x64.zip | Cielo KVM.exe |
-| Cielo-KVM-0.5.0-Linux-x64.zip | cielo-kvm |
+Extract the entire ZIP archive. On Windows and Linux, keep the executable in the extracted folder alongside the other files.
 
-Los paquetes de prueba para Mac llevan firma ad hoc sin notarización de Apple. El paquete de Windows carece de firma propia del proyecto. Las políticas del sistema pueden impedir la apertura. Si ocurre, puedes ejecutar el código fuente con Electron en un entorno de desarrollo adecuado. Los paquetes de Linux requieren las bibliotecas del entorno gráfico de Electron y compatibilidad con su aislamiento de procesos.
+| Platform | Release archive | Open |
+| --- | --- | --- |
+| Mac with Apple silicon | `Cielo-KVM-0.5.0-macOS-arm64.zip` | `Cielo KVM.app` |
+| Intel Mac | `Cielo-KVM-0.5.0-macOS-x64.zip` | `Cielo KVM.app` |
+| Windows x64 | `Cielo-KVM-0.5.0-Windows-x64.zip` | `Cielo KVM.exe` |
+| Linux x64 | `Cielo-KVM-0.5.0-Linux-x64.zip` | `cielo-kvm` |
 
-## Uso
+The Mac builds have ad hoc signatures and lack Apple notarization. The Windows build carries no project signing certificate. If your system blocks the app, you can [run it from source](#development-and-testing) in a development environment. Linux requires Electron’s desktop libraries and support for its process sandbox.
 
-1. Prueba el clic derecho, el teclado y los atajos en **Probar los controles**.
-2. Elige el sistema de destino y la red. Introduce el nombre o la IP privada, con el puerto si lo necesitas. La detección automática consulta solo esa dirección. Si el firmware no permite distinguir el modelo, elige GLKVM o JetKVM manualmente.
-3. En HTTPS, comprueba la huella SHA-256 del certificado por un medio de confianza antes de aceptarla. El cliente bloquea los cambios de certificado. Si has renovado el certificado a propósito, usa **Olvidar** y vuelve a verificarlo.
-4. Para JetKVM sin HTTPS, solo si confías en la red, escribe la dirección completa con **http://** y confirma el aviso. La contraseña, la sesión y las órdenes viajan sin cifrado HTTP. Las direcciones con una huella HTTPS guardada requieren HTTPS.
-5. Activa la cámara y el micrófono desde la sesión cuando estén disponibles en tu KVM. Al minimizar la ventana se interrumpe la captura. Para ver los permisos del sistema en Mac, abre **Ajustes del Sistema → Privacidad y seguridad**.
+## Connect to a KVM
 
-El ratón mueve el puntero remoto sobre la imagen con independencia del tamaño de la ventana. El botón secundario, la rueda y el arrastre se envían al equipo. Con el panel táctil puedes ampliar alrededor del puntero mediante un pellizco. El arrastre con el botón central desplaza una imagen ampliada. El botón de encuadre recupera el tamaño inicial. Esc sale de la vista a pantalla completa. Cuando el sistema local reserva una combinación, usa la barra de atajos.
+1. To try right-clicking, typing, and shortcuts offline, select the button with the pointer icon below the connection form.
+2. Choose the target system and network. Enter the KVM’s hostname or private IP address, including the port if needed. Automatic detection checks only that address. If the firmware does not identify the device, select GLKVM or JetKVM manually.
+3. For HTTPS connections, verify the certificate’s SHA-256 fingerprint through a trusted channel before accepting it. Cielo blocks unexpected certificate changes. If you deliberately renewed the certificate, open the saved device list beside the address field, edit the device, choose the option to forget it, and verify the new fingerprint when reconnecting.
+4. If your JetKVM lacks HTTPS, use a trusted network, enter the full address beginning with `http://`, and confirm the warning. HTTP sends your password, session cookie, and commands without transport encryption. A host with a saved HTTPS fingerprint requires HTTPS.
+5. If your KVM supports them, enable the camera and microphone from the session toolbar. Minimizing the window stops capture. On macOS, review access under **System Settings → Privacy & Security → Camera** and **Microphone**.
 
-La consola web se abre en el navegador del sistema, solo en la dirección del KVM conectado. El navegador debe iniciar su propia sesión. El USB virtual usa el selector de archivos local. Si eliges una imagen desde URL, el propio KVM descarga el archivo. Comprueba que la dirección merece tu confianza y que el KVM puede alcanzarla. Si vas a guardar un archivo desde GLKVM, elige un nombre que aún no exista.
+## Use the remote desktop
 
-Las capturas PNG, las grabaciones WebM y los perfiles EDID se guardan mediante el diálogo del sistema. Cada exportación admite hasta 12 MiB.
+The pointer follows the displayed video as you resize the window. Right-clicks, scrolling, and dragging go to the remote system. Pinch on the trackpad to zoom around the pointer. Hold the middle mouse button and drag to pan a magnified image. To reset zoom, select the fit button immediately to the left of the full-screen button. Press **Esc** to leave full screen. If the local operating system intercepts a key combination, send it from the shortcut bar.
 
-## Desarrollo y pruebas
+The web console opens the connected KVM’s address in your default browser. Sign in separately in the browser. Virtual USB uses your system’s file picker. When you provide an image URL, the KVM downloads the file directly. Check that you trust the source and that the KVM can reach it. When downloading a file from GLKVM, choose a new filename.
 
-Se necesita Node.js 22 o posterior con npm. Las pruebas de red utilizan OpenSSL para crear certificados efímeros. Desde esta carpeta ejecuta lo siguiente.
+Use the system save dialog to export PNG screenshots, WebM recordings, and binary EDID profiles. Each export can be up to 12 MiB.
+
+## Development and testing
+
+Install Node.js 22 or later with npm. Network tests use OpenSSL to generate temporary certificates. From the `mac/` directory, install dependencies, run the tests, and launch the app.
 
 ```sh
 npm ci --ignore-scripts
@@ -39,36 +43,48 @@ npm test
 npm exec --yes --package=electron@45.8.2 -- electron .
 ```
 
-La prueba opcional de interfaz usa el motor Electron con un perfil temporal. En Linux solicita audio y vídeo simulados. Si ya tienes el ejecutable oficial puedes invocarlo directamente sobre `tests/desktop.cjs`.
+The optional interface test runs Electron with a temporary profile. On Linux it uses simulated audio and video. If you already have the official Electron executable, you can pass `tests/desktop.cjs` to it directly.
 
 ```sh
 npm exec --yes --package=electron@45.8.2 -- electron tests/desktop.cjs
 ```
 
-## Versiones para distribución
+## Release builds
 
-Los paquetes se generan en GitHub Actions. El script de cada runner instala las dependencias fijadas por el archivo de bloqueo, ejecuta las pruebas y usa la versión de `package.json` para nombrar los ZIP. La tarea macOS ejecuta `bash mac/release.sh macOS-arm64 macOS-x64`. La tarea Ubuntu ejecuta `bash mac/release.sh Linux-x64 Windows-x64`. Los dos comandos parten de la raíz del repositorio.
+GitHub Actions builds the release archives. Each job installs the dependencies pinned in `package-lock.json`, runs the tests, and names the archives using the version in `package.json`. The workflow runs these commands from the repository root in separate jobs.
 
-Para construir paquetes en macOS o Linux hacen falta Python 3.10 o posterior, zip y unzip. Desde macOS el script usa codesign para la firma ad hoc. También comprueba la arquitectura de cada binario y verifica la firma de los componentes anidados. Las versiones y huellas de los archivos oficiales de Electron están fijadas en `package.py`. Tras la primera descarga puedes conservar los ZIP verificados con `--cache`.
+```sh
+bash mac/release.sh Linux-x64 Windows-x64
+bash mac/release.sh macOS-arm64 macOS-x64
+```
+
+The macOS job uses the `RCODESIGN` environment variable to locate the `rcodesign` executable on Linux. On a Mac, the script uses the system `codesign` tool by default. It checks the target architecture, signs nested components first, and verifies the finished bundle.
+
+### Test the packaging process locally
+
+Install Python 3.10 or later, `zip`, and `unzip`. Run the following commands from `mac/` after installing the npm dependencies. The packaging script pins the Electron version and SHA-256 checksums. Use `--cache` to set a directory for reusing verified Electron archives.
+
+On macOS, you can build all four targets in one invocation.
 
 ```sh
 python3 package.py macOS-arm64 macOS-x64 Windows-x64 Linux-x64
 ```
 
-Para preparar los paquetes de macOS desde Linux instala apple-codesign y facilita la ruta de rcodesign. La comprobación de metadatos en Linux es una comprobación preliminar. Antes de distribuir, verifica la firma con las herramientas de Apple y prueba el arranque en un Mac.
+On Linux, install apple-codesign and supply the path to `rcodesign` for the Mac targets.
 
 ```sh
 python3 package.py --rcodesign "$(command -v rcodesign)" macOS-arm64 macOS-x64
 python3 package.py Windows-x64 Linux-x64
 ```
 
-Desde la carpeta mac, los resultados se guardan en `dist/`. El script empaqueta exclusivamente los archivos necesarios para el cliente, los recursos compartidos de `../app/src/main/assets`, los avisos de licencias, el módulo ws y el motor de Electron.
+The Linux signing check inspects signature metadata. For full validation, verify the signature with Apple’s tools and test the app on a Mac.
 
-## Arquitectura
+The script writes archives to `mac/dist/`. Each contains the desktop client, shared resources from `app/src/main/assets/`, third-party license notices, the `ws` module, and the Electron runtime.
 
-- `main.cjs` sirve los recursos locales bajo el origen interno cielo.invalid, valida los mensajes de la ventana principal y maneja los diálogos nativos.
-- `preload.cjs` expone una interfaz limitada dentro de un contexto aislado.
-- `desktop.js` traduce los eventos del ratón y el trackpad a coordenadas HID. El teclado y las combinaciones se gestionan con el código compartido.
-- `net.cjs` limita el transporte HTTP y WebSocket a direcciones IPv4 privadas, el rango de Tailscale y direcciones IPv6 locales únicas. Fija la dirección elegida durante la sesión y comprueba la huella del servidor antes de enviar credenciales. Las cookies de sesión se mantienen en memoria. Las huellas y preferencias se guardan en el perfil local.
-- Los medios y los canales de datos se gestionan en la interfaz compartida. Las funciones dependen del firmware y del hardware del KVM.
+## Architecture
 
+- `main.cjs` serves local assets from the internal `cielo.invalid` origin, validates messages from the main window, and manages native dialogs.
+- `preload.cjs` exposes a small set of operations through an isolated context.
+- `desktop.js` maps mouse and trackpad events to HID coordinates. Shared code handles keyboard input and shortcuts.
+- `net.cjs` restricts HTTP and WebSocket connections to private IPv4 addresses, the Tailscale address range, and IPv6 unique local addresses. It keeps the selected IP address for the session and checks the server certificate fingerprint before sending credentials over HTTPS. Session cookies stay in memory. The local profile stores fingerprints and preferences.
+- The shared interface manages media streams and data channels. Available features depend on KVM hardware and firmware.

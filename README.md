@@ -2,19 +2,25 @@
 
 Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
 
-**[Download 0.5.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.5.0) · Experimental** · [Feature matrix](docs/compatibilidad.md) · Spanish interface · [Guía en español](docs/guia.md) · [Build and test](DESARROLLO.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+**[Download 0.5.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.5.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+
+The app currently uses Spanish. This guide describes the controls in English.
 
 ![Cielo KVM desktop connection screen with separate KVM, target OS and network selectors](docs/desktop.png)
 
-## Try it
+## Quick start
 
-1. Install a [release](https://github.com/javipelopi/cielo-kvm/releases/latest) or build for [Android](DESARROLLO.md) or [macOS, Windows and Linux](mac/README.md). Open **Probar los controles** for an offline keyboard, input and camera test.
-2. Connect the target's HDMI output and a USB data port to the KVM. Leave **Auto** selected to identify the KVM at the supplied address before login. Select Comet or JetKVM manually for firmware with incomplete identification. For Comet Pro select **WebRTC (FEC)** in the vendor console.
-3. Pick the **target**, independently of the device running Cielo. Mac, Windows and Android are in the header. The overflow menu also contains Linux, iPad and BIOS. The profiles change key legends and shortcuts, not the target OS.
-4. Enter the KVM's private address. HTTPS is the default. Check the certificate fingerprint on first use. A JetKVM that only serves HTTP requires an explicit URL and confirmation. HTTP exposes the local login and signaling traffic to the network.
-5. **Mis KVM** stores named connections. On Android 11+ with strong biometrics and verified HTTPS, opt in to protected password storage. Leave the password field empty on the next visit to unlock using Android biometrics.
-6. For a persistent cursor offset open **Ajustes → Alinear el ratón**. Mark the remote pointer tip twice. Name the calibration for each computer. The last selection is remembered per KVM address, target system and video resolution.
-7. Open **Más** for text entry, video settings, virtual media, power and diagnostics. Tap the information icons to see device-specific features. **Consola local** opens the vendor UI in your browser with an independent login.
+1. Install a [release](https://github.com/javipelopi/cielo-kvm/releases/latest) for Android, macOS, Windows or Linux. The practice button below the connection form lets you try the keyboard, pointer and camera offline.
+2. Connect the target's HDMI output and USB data port to the KVM. For Comet Pro, select **WebRTC (FEC)** in the device console. For JetKVM, finish local setup first.
+3. Choose the system you control at the top of the screen. Select Mac, Windows or Android, or open the three-dot menu for Linux, iPad or BIOS. This sets the keyboard layout and shortcuts.
+4. Choose LAN or Tailscale and enter the KVM's private address. Leave **Auto** selected to identify the device before login. If your firmware provides too little information, choose Comet or JetKVM manually.
+5. Verify the HTTPS certificate fingerprint on first use. A JetKVM that only serves HTTP requires an explicit `http://` URL and confirmation. HTTP leaves the local login and signaling traffic unencrypted.
+
+## Everyday use
+
+- **Saved connections.** Open the list next to the address field to name each KVM. On Android 11 or later with strong biometrics and verified HTTPS, you can save a password. Leave the password field empty to unlock it on your next visit.
+- **Pointer alignment.** If the pointers stay apart even when stationary, open Settings and start pointer calibration. Mark the remote pointer tip in two positions. Save a named profile per computer. Cielo remembers the last selection for each KVM address, target system and video resolution.
+- **Session tools.** Open the additional tools menu for text entry, video settings, virtual media, power and diagnostics. Information icons explain model-specific features. The local console opens the manufacturer's interface in your browser and requires a separate login.
 
 ## Hardware and features
 
@@ -46,4 +52,6 @@ The source includes input, local HTTP/HTTPS and WebSocket fixtures, browser UI t
 
 [Report a compatibility result](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml) with the KVM model, firmware, client and target. Remove addresses, credentials, private screenshots and connection logs.
 
-Cielo KVM is an independent project. GL.iNet and JetKVM are unaffiliated with it. See [third-party notices](THIRD_PARTY/NOTICE.txt) and the licenses shipped with each desktop runtime.
+## Licensing and attribution
+
+Cielo KVM is an independent project. GL.iNet and JetKVM are unaffiliated with it. The repository currently includes [third-party notices](THIRD_PARTY/NOTICE.txt) and [license texts for bundled components](THIRD_PARTY/). Desktop packages also contain the licenses for their runtime. No license has been specified for Cielo KVM's own source code.

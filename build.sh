@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Genera un APK e inspecciona su firma y su alineación sin Gradle.
-# La primera compilación descarga los JAR de Maven Central y comprueba sus huellas.
-# Requiere un JDK 17 o 21, zip, unzip, curl, openssl, platforms;android-36 y build-tools;36.0.0.
-# Uso: ANDROID_HOME="$HOME/Library/Android/sdk" ./build.sh
-# Verificar un archivo existente: ./build.sh verify /ruta/Cielo.apk
-# Firma externa: configura CIELO_KEYSTORE, CIELO_ALIAS y CIELO_STORE_PASS.
-# Si la clave tiene otra contraseña, configura también CIELO_KEY_PASS.
+# Build an APK and verify its signature and alignment without Gradle.
+# The first build downloads JARs from Maven Central and checks their SHA-256 digests.
+# Requires JDK 17 or 21, zip, unzip, curl, OpenSSL, Android SDK Platform 36 and Build Tools 36.0.0.
+# Build on macOS with ANDROID_HOME="$HOME/Library/Android/sdk" ./build.sh
+# Verify an existing APK with ./build.sh verify /path/to/Cielo.apk
+# For an external keystore, set CIELO_KEYSTORE, CIELO_ALIAS and CIELO_STORE_PASS.
+# If the key has a separate password, also set CIELO_KEY_PASS.
 set -euo pipefail
 export LC_ALL=C TZ=UTC
 caller="$PWD"
@@ -23,7 +23,7 @@ fi
 bt="$sdk/build-tools/36.0.0"
 android="$sdk/platforms/android-36/android.jar"
 if [[ ! -x "$bt/aapt2" || ! -r "$android" ]]; then
-    echo 'Configura ANDROID_HOME con el SDK que contiene platforms;android-36 y build-tools;36.0.0.' >&2
+    echo 'Set ANDROID_HOME to the SDK directory containing Android Platform 36 and Build Tools 36.0.0.' >&2
     exit 1
 fi
 if [[ -n "${JAVA_HOME:-}" ]]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
@@ -39,14 +39,14 @@ if [[ "${1:-}" == verify ]]; then
     verify_apk "${2:-$out/Cielo.apk}"
     exit
 elif [[ $# -gt 0 ]]; then
-    echo 'Uso: ./build.sh [verify [archivo.apk]]' >&2
+    echo 'Usage: ./build.sh [verify [file.apk]]' >&2
     exit 1
 fi
 mkdir -p "$out"
 tmp="$(mktemp -d "$out/.tmp.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{gen,classes,dex}
-# Las bibliotecas permanecen fuera de las fuentes. Se comprueban también al leer la caché.
+# Keep dependencies outside the source tree and verify cached copies before use.
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/cielo-kvm"
 mkdir -p "$cache"
 deps=()
@@ -60,7 +60,7 @@ while read -r hash artifact; do
     if ! check_sha256 "$jar" "$hash"; then
         curl -fsS --retry 2 --proto '=https' "https://repo.maven.apache.org/maven2/$artifact" -o "$tmp/$filename"
         if ! check_sha256 "$tmp/$filename" "$hash"; then
-            echo "La huella de $filename no coincide." >&2
+            echo "SHA-256 checksum mismatch for $filename." >&2
             exit 1
         fi
         mv -f "$tmp/$filename" "$jar"
@@ -101,10 +101,10 @@ if [[ "${CIELO_UNSIGNED:-}" == 1 ]]; then
     exit 0
 fi
 if [[ -n "${CIELO_KEYSTORE:-}" ]]; then
-    : "${CIELO_ALIAS:?Falta CIELO_ALIAS}" "${CIELO_STORE_PASS:?Falta CIELO_STORE_PASS}"
+    : "${CIELO_ALIAS:?CIELO_ALIAS is required}" "${CIELO_STORE_PASS:?CIELO_STORE_PASS is required}"
     export CIELO_KEY_PASS="${CIELO_KEY_PASS:-$CIELO_STORE_PASS}"
 else
-    # La clave es privada y queda fuera del árbol de fuentes.
+    # Keep the private signing key outside the source tree.
     keydir="${XDG_CONFIG_HOME:-$HOME/.config}/cielo-kvm"
     CIELO_KEYSTORE="$keydir/local.p12"
     CIELO_ALIAS=cielo
@@ -129,4 +129,4 @@ fi
 unset CIELO_STORE_PASS CIELO_KEY_PASS
 verify_apk "$tmp/Cielo.apk"
 mv -f "$tmp/Cielo.apk" "$out/Cielo.apk"
-echo "APK verificado en $out/Cielo.apk"
+echo "Verified APK at $out/Cielo.apk"
