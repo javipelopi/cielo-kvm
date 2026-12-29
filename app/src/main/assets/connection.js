@@ -62,12 +62,14 @@ function homeLabels() {
 }
 function updateTransport(keepSelection = false) {
   const http = /^http:\/\//i.test($("host").value.trim());
-  $("transport").textContent = http ? tr("HTTP sin cifrar · solo JetKVM") :
+  $("transport").textContent = deviceFeatures().httpsOnly ? tr("Esta versión requiere HTTPS.") : http ? tr("HTTP sin cifrar · solo JetKVM") :
     !verified && auto() ? tr("HTTPS · Detección al conectar") : !verified && jet() ? tr("HTTPS por defecto · usa http:// si es necesario") : tr("Conexión directa por HTTPS");
   $("transport").classList.toggle("warn", http);
   if (!keepSelection) $("remember").checked = false;
   updateLibrary();
   $("connectMsg").hidden = true;
+  $("troubleshoot").hidden = true;
+  $("firstRun").hidden = !!verified || savedList().length > 0;
 }
 function updateDraft() {
   if (busy || online || verified) return;
@@ -148,6 +150,7 @@ function status(title) {
 }
 async function identify(host) {
   const allowHttp = (auto() || jet()) && /^http:\/\//i.test(host);
+  if (deviceFeatures().httpsOnly && /^http:\/\//i.test(host)) throw Error(tr("Esta versión requiere HTTPS."));
   if (allowHttp && !await ask(tr("JetKVM sin HTTPS"),
     tr("HTTP no cifra ni la contraseña ni los controles. Usa la dirección de Tailscale de tu JetKVM o una red local de confianza. Comprueba la dirección antes de seguir."),
     tr("Conectar por HTTP"), host)) return null;
@@ -210,6 +213,7 @@ async function connect(e) {
   const host = $("host").value.trim();
   if (busy || online || activeView || !host) return;
   busy = true;
+  $("troubleshoot").hidden = true;
   $("connectMsg").hidden = true;
   const fields = [...$("connect").querySelectorAll("input,button"),$("practice"),$("language"),$("help")];
   for (const t of fields) t.disabled = true;
@@ -239,6 +243,7 @@ async function connect(e) {
       }
     }
     refreshConnection();
+    Journey.failed(err.message, !!verified);
     $("connectMsg").textContent = err.message;
     $("connectMsg").hidden = false;
   } finally {

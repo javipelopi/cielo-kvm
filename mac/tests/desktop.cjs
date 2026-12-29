@@ -17,7 +17,7 @@ app.on("quit", () => {
   clearTimeout(timer);
   fs.rmSync(profile, {recursive: true, force: true});
 });
-app.on("browser-window-created", (_event, win) => {
+app.once("browser-window-created", (_event, win) => {
   const wc = win.webContents;
   const run = js => wc.executeJavaScript(js, true);
   wc.on("console-message", event => {
@@ -56,8 +56,23 @@ app.on("browser-window-created", (_event, win) => {
         const kinds = await run('(async () => { const s = await navigator.mediaDevices.getUserMedia({audio:true,video:true}); const tracks = s.getTracks(); tracks.forEach(t => t.stop()); return tracks.map(t=>t.kind).sort() })()');
         assert.deepEqual(kinds, ["audio", "video"]);
       }
+      assert.equal(await run("typeof window.openAgentSettings"), "function");
+      const opened = new Promise(resolve => app.once("browser-window-created", (_e,other) => {
+        other.webContents.once("did-finish-load", () => resolve(other));
+      }));
+      await run('document.getElementById("t-sliders").click();document.getElementById("newSession").click()');
+      const second = await opened;
+      assert.notEqual(second.webContents.id,wc.id);
+      assert.equal(await second.webContents.executeJavaScript("online"),false);
+      assert.equal(await run("online && demo"),true);
+      await second.webContents.executeJavaScript('document.getElementById("practice").click()');
+      assert.equal(await second.webContents.executeJavaScript("online && demo"),true);
+      const closed = new Promise(resolve => second.once("closed", resolve));
+      second.close();
+      await closed;
+      assert.equal(await run("online && demo"),true);
       assert.deepEqual(errors, []);
-      console.log("OK · Electron · " + process.platform + " · IPC, language switching, pointer, keyboard, zoom and fit.");
+      console.log("OK · Electron · " + process.platform + " · IPC, language switching, pointer, keyboard, zoom, fit and concurrent windows.");
       win.close();
     } catch (err) {
       console.error(err, errors);

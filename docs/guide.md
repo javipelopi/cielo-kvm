@@ -1,4 +1,4 @@
-# Cielo KVM 0.7.0 user guide
+# Cielo KVM 0.8.0 beta user guide
 
 Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
 
@@ -15,16 +15,38 @@ The UI language leaves your remote keyboard layout, shortcuts, device names and 
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.7.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.7.0).
+On Android 9 or later, install `Cielo-KVM-0.8.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.0).
 
-**Moving from an earlier Android version**
+**Already using 0.7.0?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+
+**Moving from Android 0.4.0–0.6.0**
 
 1. Keep your previous app installed for now. Note the KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.7.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.8.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. After verifying the new app, you may uninstall the old one. Check the version in Android's app info first. Uninstalling removes that installation's local data.
 
 On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad hoc signed packages because Apple has not notarized them. Windows may warn that the publisher is unknown.
+
+## Explore the beta
+
+On a fresh installation, choose **Set up step by step**. Later, open the sliders in the top bar to return to the guide. The three steps cover the network and model, the KVM address, and the target OS and keyboard. **Verify and connect** starts normal verification. Cielo never scans your network.
+
+To get familiar with the controls offline, choose **Try the controls**. Try the pointer challenge in Settings, mount and eject an example ISO with **USB**, change the simulated bitrate or turn the test computer off and on. The estimate shows the approximate size of one hour of video at the chosen rate.
+
+For a second live connection, select **Settings → New session** and choose another computer. Check the window title before typing. Disconnect each session separately. Follow the [Android guide](android-sessions.md) for split screen, DeX and launcher shortcuts, or the [desktop guide](../mac/README.md) for multiple monitors. See [Controls and bandwidth](controls.md) for schedules and client settings, and [Agents and API](agents.md) for optional desktop MCP access.
+
+## Transfer settings
+
+Open the sliders on the connection screen, select **Privacy and data → Export settings** and save the JSON file privately. On the other installation, open **Privacy and data → Import settings** before signing in. Review the counts and confirm. Existing entries for the same network and address are kept. Imported options, shortcut bars, sequences, tuning and calibration records replace matching settings. Back up your current configuration first. Use trusted files only.
+
+The file includes device names, addresses and shortcut content. It omits usernames, passwords, approved certificates, camera IDs, launcher shortcuts and agent permissions. You must verify new addresses and sign in. Mouse schedules need fresh activation. To remove a stored password while connected, go to **Settings → Privacy and data**. See the [privacy policy](privacy.md) for data handling.
+
+## Recover a session
+
+Select **Troubleshoot** after a failed connection or from Settings in a live session. Check the indicated layer first. For example, a password retry stays on the verified device. A changed certificate deserves a separate identity check. When the network returns or controls or video remain unavailable, Cielo can rebuild the connections up to twice in a visible session using its current login. It waits while you are transferring files or confirming a change. If the login has expired, disconnect and sign in again.
+
+Use **Reconnect now** for a manual rebuild. Camera and microphone stay off after the rebuild. For help, choose **Report without identifiers**. Review the JSON before saving. This report omits device names, addresses, credentials, screen content and raw logs. Never submit a settings backup as a report.
 
 ## Connect for the first time
 

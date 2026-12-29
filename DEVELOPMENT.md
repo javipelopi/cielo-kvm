@@ -1,4 +1,4 @@
-# Developing and testing Cielo KVM 0.7.0
+# Developing and testing Cielo KVM 0.8.0
 
 For connection instructions, see the [user guide](docs/guide.md). The [compatibility guide](docs/compatibility.md) lists the features available on each KVM and client platform.
 
@@ -58,6 +58,9 @@ python3 tests/link_test.py
 export CHROME_BIN="$(command -v chromium)"
 python3 tests/providers.py
 python3 tests/ui.py
+python3 tests/android_sessions.py
+python3 tests/journey.py
+python3 tests/tuning_ui.py
 python3 tests/library.py
 python3 tests/video_tools.py
 python3 tests/extra_ui.py
@@ -70,6 +73,10 @@ If no network interface is suitable for ICE, replace the final command with `SIG
 
 ## Publish a release with GitHub Actions
 
+Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.8.0 uses version code 10 and the Android 0.7.0 package and certificate.
+
+On Linux, run `bash tools/play-bundle.sh` with the Android SDK configured. This builds the HTTPS-only variant in a temporary directory, checks the pinned bundletool digest, validates the resulting bundle and inspects its manifest, assets and code. Set `BUNDLETOOL` to a local copy of the pinned JAR to reuse it. The release run retains the unsigned AAB for 14 days as `play-unsigned`. It is outside the public release assets. See [Play preparation](docs/play.md) for the remaining upload steps.
+
 The workflow in `.github/workflows/release.yml` runs when a push to `main` changes `release/version.txt`. Update the Android manifest (including the numeric version code), both desktop version files, changelog and `release/notes.md` alongside the release number. A normal release does not require a locally signed APK or a new signing block. To run manually, select **Run workflow** on `main`. Manual runs default to a signing check. Clear `check_signing` only to publish a new version.
 
 The test and build jobs have read-only repository access. Only the publishing job receives write access, and it runs after verification succeeds. It creates the version tag at the tested commit and publishes all five packages together with their SHA-256 digests in `SHA256SUMS.txt`.
@@ -79,7 +86,7 @@ The test and build jobs have read-only repository access. Only the publishing jo
 
 ### Automatic Android signing
 
-The Android build job compiles the unsigned APK and runs the tests. The APK’s SHA-256 digest identifies the artifact for this run. Pull requests that change the signing workflow, signing scripts or certificate pin run the Android job with read-only permissions. If the build matches an archived APK, the job verifies its public signature. Pull requests never enter the signing environment or upload packages.
+The Android build job compiles the unsigned APK and runs the tests. The APK’s SHA-256 digest identifies the artifact for this run. Pull requests that change app code, tests, the release workflow, signing scripts or certificate pin run the Android job with read-only permissions. If the build matches an archived APK, the job verifies its public signature. Pull requests never enter the signing environment or upload packages.
 
 On `main`, new releases and manual signing checks use the private key. A fresh Ubuntu job named `sign-android` downloads that same artifact, verifies its digest, package and version, and checks the signing certificate before using the key. Only its signing step receives the two environment secrets. The temporary keystore is removed on exit. A separate step verifies the APK signature, signer fingerprint, ZIP alignment, package ID and version before uploading the signed APK. A failed check blocks publication. No signing key is generated in CI.
 

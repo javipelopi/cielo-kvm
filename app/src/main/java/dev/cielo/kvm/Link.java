@@ -178,9 +178,15 @@ final class Link {
 
     Link(String addr, SharedPreferences prefs, Events events, String approvedSha256, String provider)
             throws Exception {
+        this(addr, prefs, events, approvedSha256, provider, false);
+    }
+
+    Link(String addr, SharedPreferences prefs, Events events, String approvedSha256, String provider,
+            boolean httpsOnly) throws Exception {
         this.prefs = prefs;
         this.events = events;
         HttpUrl endpoint = parseAddress(addr, provider);
+        if (httpsOnly && !endpoint.isHttps()) throw new Failure("Esta versión requiere HTTPS.");
         automatic = "auto".equals(provider);
         jet = "jet".equals(provider);
         cleartext = !endpoint.isHttps();

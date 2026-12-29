@@ -27,3 +27,27 @@ button:enabled:hover { filter: brightness(1.14); }
 @media (prefers-reduced-motion) {
   button { transition: none; }
 }
+.agentStop {
+  position: fixed;
+  z-index: 8;
+  right: 16px;
+  top: 70px;
+  padding: 8px 13px;
+  border-radius: 18px;
+  font: 650 12px system-ui, sans-serif;
+  background: #ffd0c8;
+  color: #4b1113;
+  border: 1px solid #ad514b;
+  box-shadow: 0 2px 12px #0006;
+}
+.agentEndpoint, .agentToken {
+  display: block;
+  width: 100%;
+  user-select: all;
+  padding: 12px;
+  margin-bottom: 10px;
+  font: 14px ui-monospace, monospace;
+  border-radius: 12px;
+  color: #91ecd8;
+  background: #0a111c;
+}

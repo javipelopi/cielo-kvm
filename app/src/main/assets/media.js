@@ -247,7 +247,10 @@
               hid: this.screen,
               offerer: true,
             };
-            if (this.screen) Object.assign(config, { flexfecLevel: 20, orientation: 0, camera: this.send });
+            if (this.screen) Object.assign(config, {
+              flexfecLevel: [5,10,15,20].includes(this.opts.fec) ? this.opts.fec : 20,
+              orientation: 0, camera: this.send
+            });
             this.write(config);
             this.offer().catch(() => this.error(tr("No se pudo negociar WebRTC (FEC) con el Comet.")));
           } catch (e) {
@@ -299,6 +302,7 @@
       };
       pc.ontrack = (event) => {
         if (!this.valid(pc) || event.track.kind !== this.kind || !this.receive) return;
+        if (this.screen && typeof CieloTuning !== "undefined") CieloTuning.buffer(event.receiver);
         const stream = new MediaStream([event.track]);
         this.element.muted = this.screen;
         this.element.srcObject = stream;
@@ -498,11 +502,11 @@
       const tasks = [];
       if (
         !this.peers.video ||
-        opts.camera !== last.camera ||
+        opts.camera !== last.camera || opts.fec !== last.fec ||
         (opts.camera && (opts.facing !== last.facing || opts.device !== last.device || opts.quality !== last.quality))
       ) {
         const peer = this.peers.video;
-        if (opts.camera && last.camera && opts.quality === last.quality && peer?.feed?.source)
+        if (opts.camera && last.camera && opts.fec === last.fec && opts.quality === last.quality && peer?.feed?.source)
           tasks.push(peer.changeLens(opts));
         else tasks.push(this.replace("video"));
       }

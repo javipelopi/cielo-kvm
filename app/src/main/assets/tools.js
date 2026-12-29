@@ -59,8 +59,9 @@ function toolbox() {
   row("keyboard", tr("Teclas y atajos"), tr("{0} · F1–F12, navegación y combinaciones propias", osName()), extendedKeys);
   row("mouse", tr("Ratón relativo"), tr("Panel para BIOS y equipos sin puntero absoluto"), openTrack);
   row("monitor", tr("Vídeo y pantalla"), jet() ? tr("Calidad, orientación y EDID") : tr("Calidad, EDID y privacidad"), videoPanel).id = "videoTool";
+  CieloTuning.entry();
   row("power", tr("Encendido"), tr("Wake-on-LAN y accesorios detectados"), powerPanel).id = "powerTool";
-  row("usb", tr("USB virtual"), jet() ? tr("Montar una imagen de disco o CD") : tr("Compartir archivos o montar una ISO"), jet() ? jetStorage : drive);
+  row("usb", tr("USB virtual"), jet() ? tr("Montar una imagen de disco o CD") : tr("Compartir archivos o montar una ISO"), demo ? Practice.disk : jet() ? jetStorage : drive);
   row("settings", tr("Configuración USB"), tr("Cámara, micrófono y almacenamiento"), jet() ? jetDevices : glDevices);
   row("monitor", tr("Captura y grabación"), tr("Imagen o vídeo de la pantalla remota"), capturePanel);
   row("keyboard", tr("Secuencias de teclas"), tr("Crear y ejecutar una secuencia de atajos"), macroPanel);
@@ -70,6 +71,7 @@ function toolbox() {
     row("reload", tr("Reiniciar teclado y ratón"), tr("Libera entradas bloqueadas"), () =>
       confirmed(tr("Reiniciar controles"), tr("Se interrumpirá el control USB durante unos segundos."), () => gl("resetHid")));
   }
+  Journey.toolRows();
   heading(tr("Dispositivo"));
   if (!demo) row("activity", tr("Diagnóstico"), tr("Información del equipo y estadísticas de red"), jet() ? jetDiagnostics : diagnostics);
   row("info", tr("Compatibilidad"), tr("Qué funciones ofrece cada KVM"), compatibility);
@@ -483,6 +485,7 @@ async function jetDiagnostics() {
   row("external",tr("Consola local"),tr("Estado de red y registros"),localConsole);
 }
 async function powerPanel() {
+  if (demo) return Practice.power();
   sheet(tr("Encendido"), "power");
   if (previewOnly()) return;
   const visible = currentPanel();
@@ -534,7 +537,9 @@ async function powerPanel() {
   }
 }
 async function videoPanel() {
+  if (demo) return Practice.video();
   sheet(tr("Vídeo y pantalla"),"video");
+  CieloTuning.display();
   if (previewOnly()) return;
   const visible = currentPanel();
   p(tr("Los cambios se aplican en el KVM y pueden interrumpir otras sesiones."));
@@ -544,14 +549,7 @@ async function videoPanel() {
   if (!visible()) return;
   if (!jet()) {
     const [stream,params] = res;
-    if (stream?.params) {
-      exclusive(tr("Codificación H.264"),"gl",tr("Elige la tasa de bits del vídeo remoto y el máximo de fotogramas por segundo. El firmware puede imponer límites inferiores."));
-      const {desired_fps, h264_bitrate} = stream.params;
-      const allowed = (k,v) => v >= (stream.limits?.[k]?.min || 0) && v <= (stream.limits?.[k]?.max || Infinity);
-      const fps = choices([15,24,30,50,60].filter(n=>allowed("desired_fps",n)).map(n=>[n+" fps",n]),desired_fps,tr("Fotogramas por segundo"));
-      const rate = choices([500,1000,2000,4000,6000,8000,10000,12000,16000,20000].filter(n=>allowed("h264_bitrate",n)).map(n=>[n/1000+" Mb/s",n]),h264_bitrate,tr("Tasa de bits"));
-      section.append(btn(tr("Aplicar calidad"), () => confirmed(tr("Calidad de vídeo"), fps.value+" fps · "+rate.value+" kb/s", () => gl("video",{fps:+fps.value,kbps:+rate.value})), "secondary"));
-    }
+    if (stream?.params) CieloTuning.bitrate(stream);
     if (typeof params?.privacy_enable === "boolean") {
       exclusive(tr("Privacidad HDMI"), "gl", tr("Afecta a la salida de monitor local en modelos con HDMI de paso. El usuario remoto seguirá viendo la imagen."));
       row("eye", params.privacy_enable ? tr("Mostrar monitor local") : tr("Ocultar monitor local"), tr("Salida HDMI del Comet"), () =>
@@ -561,6 +559,7 @@ async function videoPanel() {
   } else {
     const [quality,display,light,idle,sleepMode,codecs,codec] = res;
     if (Number.isFinite(quality)) {
+      exclusive(tr("Ancho de banda"),"jet",tr("JetKVM ajusta la calidad en tres niveles. No permite fijar una tasa exacta."));
       const factor = choices([[tr("Alta"),1],[tr("Media"),0.5],[tr("Baja"),0.1]],quality,tr("Calidad de imagen"));
       section.append(btn(tr("Aplicar calidad"),()=>confirmed(tr("Calidad de vídeo"),factor.selectedOptions[0].text,()=>rpc("setStreamQualityFactor",{factor:+factor.value})), "secondary"));
     }
@@ -714,7 +713,7 @@ async function openTrack() {
   };
   zone.onpointerup = e => {
     if (finger?.id !== e.pointerId) return;
-    if (finger.distance < 4) click(finger.button === 2 ? "right" : "left");
+    if (finger.distance < 4) click(CieloTuning.button(finger.button === 2 ? "right" : "left"));
     finger = null;
   };
   zone.onpointercancel = zone.onlostpointercapture = () => { finger = null; };

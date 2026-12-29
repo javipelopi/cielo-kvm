@@ -11,13 +11,17 @@ See the [user guide](guide.md) for setup instructions and the [development guide
 | Feature | GLKVM · Comet Pro | Original JetKVM |
 | --- | --- | --- |
 | Auto detection and My KVMs | Identifies the KVM before sending a password. Saves its name, address, network, username and target profile. | Uses the same detection and saved device list. JetKVM accepts a local password or allows access without one, depending on its configuration. |
-| LAN or Tailscale | Connects directly over HTTPS. Supports access requests that require approval on the Comet. | Prefers HTTPS. If the KVM only serves HTTP, enter `http://` and confirm the warning. HTTP leaves the password and signaling traffic unencrypted on that connection. |
+| LAN or Tailscale | Connects directly over HTTPS. Supports access requests that require approval on the Comet. | The Play build requires HTTPS. In the GitHub build, if the KVM only serves HTTP, enter `http://` and confirm the warning. HTTP leaves the password and signaling traffic unencrypted on that connection. |
 | Saved passwords | Optional on Android 11 or later with strong biometric authentication and a verified HTTPS certificate. | Same requirements. Unavailable over HTTP. |
 | Keyboard, mouse and touch | Physical and on-screen keyboards, right-click, scrolling, dragging, zoom and a relative mouse trackpad. | Same controls. Relative mouse input requires the corresponding virtual USB device to be enabled. |
 | Sending text to the target | The KVM converts text to keystrokes using the selected keyboard map. | Cielo generates keystrokes for the selected layout and rejects characters the layout cannot produce. |
 | Reading text from the target | Screen OCR is available if the Comet has a recognition engine. | **Local console** for OCR in the official client. Cielo does not sync the target's clipboard. |
 | Shortcut sequences | Run up to 16 shortcuts from the active profile, with pauses and a stop control. | Same support. |
 | Screenshots and recordings | Save a PNG screenshot or record a silent WebM clip of up to 30 seconds and 12 MiB. Recording requires a VP8 encoder on the client. | Same support. |
+| Independent sessions | Android tasks and desktop windows | Same. Hardware stream limits still apply. |
+| Input and display | [Scheduled movement, scroll controls, click preference, rotation and buffering](controls.md) | Same. Buffering depends on the client runtime. |
+| Incoming video rate | Measured video traffic, H.264 bitrate, frame rate and FEC | Measured video traffic and quality levels. No exact bitrate or FEC control. |
+| Agent access | [Desktop MCP](agents.md) over an existing HTTPS session | Same. The separate JetKVM agent console requires compatible firmware. |
 | Diagnostics | Video signal, WebRTC connection, audio and USB status. | Version, video signal, WebRTC, peripherals, USB status and active extension. |
 
 **Auto** identifies the KVM at the address you enter. If detection fails, select the model manually. For Tailscale, establish connectivity between the networks first. In **My KVMs**, you can rename a device or forget its address. On Android, leave the password field blank to use biometric authentication with a saved password. The desktop client does not save passwords.

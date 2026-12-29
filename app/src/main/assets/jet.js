@@ -452,7 +452,8 @@
         // explicitly enables the microphone and grants capture permission.
         if (this.audio) link.audio = pc.addTransceiver("audio", { direction: "sendrecv" });
         this.channels(link);
-        pc.ontrack = ({ track }) => {
+        pc.ontrack = ({ track, receiver }) => {
+          if (typeof CieloTuning !== "undefined") CieloTuning.buffer(receiver);
           if (link !== this.link) return;
           if (track.kind === "audio" && this.audio) {
             this.audio.muted = true;
@@ -679,6 +680,7 @@
     // arrives late. JetKVM has independent queues for HID and JSON RPC.
     key(code, down) {
       const usage = usages.get(code);
+      this.onActivity?.();
       if (this.state !== "ready" || !usage || this.pasting) return false;
       if (this.held.has(usage) === !!down) return true;
       if (down && usage < 224 && [...this.held].filter(n => n < 224).length >= 6) return false;
@@ -707,6 +709,7 @@
 
     move(x, y) {
       if (this.state !== "ready" || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+      this.onActivity?.("absolute",x,y);
       this.x = abs(x);
       this.y = abs(y);
       this.rel = false;
@@ -724,6 +727,7 @@
     relative(dx, dy) {
       if (this.state !== "ready" || !Number.isFinite(dx) || !Number.isFinite(dy) || !this.flush())
         return false;
+      this.onActivity?.("relative");
       this.rel = true;
       dx = clamp(dx, -2048, 2048);
       dy = clamp(dy, -2048, 2048);
@@ -754,7 +758,12 @@
         this.report("absMouseReport", { x: this.x, y: this.y, buttons: this.mask });
     }
 
+    idle() {
+      return !this.pasting && !this.mask && !this.held.size && this.frame == null;
+    }
+
     button(name, down) {
+      this.onActivity?.();
       const bit = buttons.get(name);
       if (this.state !== "ready" || !bit || !this.flush()) return false;
       if (!!(this.mask & bit) === !!down) return true;
@@ -763,6 +772,7 @@
     }
 
     wheel(x, y) {
+      this.onActivity?.();
       if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
       const wheelY = clamp(y, -127, 127), wheelX = clamp(x, -127, 127);
       return !!(wheelY || wheelX) && this.flush() && this.report("wheelReport", { wheelY, wheelX });

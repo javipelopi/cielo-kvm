@@ -70,6 +70,7 @@ public final class ControlSurface extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean trackpad, natural, penDown, penSide, mouseOutside;
     private float flipX, flipY, flipSize;
+    private final android.view.PointerIcon hiddenCursor;
 
     public void setCameraControl(float x, float y, float size) {
         flipX = x;
@@ -108,9 +109,12 @@ public final class ControlSurface extends View {
         slop = config.getScaledTouchSlop();
         doubleSlop = config.getScaledDoubleTapSlop();
         setWillNotDraw(false);
-        setPointerIcon(
-                android.view.PointerIcon.getSystemIcon(
-                        context, android.view.PointerIcon.TYPE_NULL));
+        hiddenCursor = android.view.PointerIcon.getSystemIcon(context, android.view.PointerIcon.TYPE_NULL);
+        setShowCursor(false);
+    }
+
+    public void setShowCursor(boolean enabled) {
+        setPointerIcon(enabled ? null : hiddenCursor);
     }
 
     public void setVideoSize(int w, int h) {

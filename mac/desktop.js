@@ -33,6 +33,9 @@
     drag = held = null;
   }
   CieloNative.onEvent((type, ...args) => {
+    if (type === "agentTool" || type === "agentStopped") {
+      return globalThis.agentEvent?.(type, args, !!(held || drag));
+    }
     if (type === "desktopReset") {
       scale = 1;
       wheelX = wheelY = dx = dy = 0;
@@ -53,8 +56,10 @@
     let w = box.width, h = box.height;
     if (!demo) {
       if (!video.videoWidth || !video.videoHeight) return false;
-      if (w * video.videoHeight > h * video.videoWidth) w = h * video.videoWidth / video.videoHeight;
-      else h = w * video.videoHeight / video.videoWidth;
+      const vw = CieloTuning.turned() ? video.videoHeight : video.videoWidth;
+      const vh = CieloTuning.turned() ? video.videoWidth : video.videoHeight;
+      if (w * vh > h * vw) w = h * vw / vh;
+      else h = w * vh / vw;
     }
     if (!w || !h) return false;
     const x = e.clientX - box.left - (box.width-w)/2;
@@ -76,7 +81,7 @@
     }
     if (!move(e)) return;
     const button = CieloPlatform === "darwin" && e.button === 0 && e.ctrlKey ? "right" : buttons[e.button];
-    held = {source: hid, button};
+    held = {source: hid, button:CieloTuning.button(button)};
     receive("input", "button", button, true);
   });
   area.addEventListener("pointermove", e => {
@@ -103,9 +108,8 @@
     }
     if (!move(e)) return;
     const unit = [1/40, 1, 5][e.deltaMode] || 1;
-    const sign = opts.reverse ? -1 : 1;
-    wheelX += sign * unit * e.deltaX;
-    wheelY -= sign * unit * e.deltaY;
+    wheelX += unit * e.deltaX;
+    wheelY -= unit * e.deltaY;
     const x = Math.trunc(wheelX), y = Math.trunc(wheelY);
     wheelX -= x;
     wheelY -= y;

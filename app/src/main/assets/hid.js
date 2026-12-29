@@ -181,6 +181,7 @@
     function move(x, y) {
       if (state !== "ready" || !Number.isFinite(x) || !Number.isFinite(y)) return false;
       waitingMove = { x: bounded(x, -32768, 32767), y: bounded(y, -32768, 32767) };
+      api.onActivity?.("absolute",waitingMove.x,waitingMove.y);
       if (frame === null) frame = requestAnimationFrame(flush);
       return true;
     }
@@ -193,6 +194,7 @@
         !(isKey ? /^[a-zA-Z][a-zA-Z0-9]{0,31}$/.test(name) : buttons.has(name))
       )
         return false;
+      api.onActivity?.();
       const pressed = !!down;
       if (held.has(name) === pressed) return true;
       flush(); // Move before click. Send the final drag position before release.
@@ -209,6 +211,7 @@
 
     function relative(dx, dy) {
       if (state !== "ready" || !Number.isFinite(dx) || !Number.isFinite(dy)) return false;
+      api.onActivity?.("relative");
       dx = bounded(dx, -2048, 2048);
       dy = bounded(dy, -2048, 2048);
       flush();
@@ -228,6 +231,7 @@
       x = bounded(x, -127, 127);
       y = bounded(y, -127, 127);
       if (!x && !y) return false;
+      api.onActivity?.();
       flush();
       return mode === "json"
         ? legacy("mouse_wheel", { delta: { x, y } })
@@ -258,6 +262,8 @@
     }
 
     const api = {
+      flush,
+      idle: () => !heldKeys.size && !heldButtons.size && !waitingMove,
       move,
       relative,
       wheel,

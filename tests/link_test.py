@@ -334,7 +334,13 @@ async def test(folder):
         # android.jar contains no working org.json implementation on the JVM.
         json = Path(getenv('TEST_JSON_JAR',folder/'json.jar'))
         if not json.is_file():
-            subprocess.run(['curl','--proto','=https','-fsSL','https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar','-o',json],check=True)
+            artifact='org/json/json/20250517/json-20250517.jar'
+            for source in ('maven-central.storage-download.googleapis.com','repo.maven.apache.org'):
+                result=subprocess.run(['curl','--proto','=https','--connect-timeout','15','--max-time','90',
+                    '-fsS',f'https://{source}/maven2/{artifact}','-o',json])
+                if result.returncode == 0:
+                    break
+            result.check_returncode()
         if sha256(json.read_bytes()).hexdigest() != '3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796':
             raise ValueError('Unexpected test library')
         cp=pathsep.join(map(str,[folder,json,*dependencies,jar]))

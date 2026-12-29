@@ -1,5 +1,15 @@
 # Cielo KVM changes
 
+## 0.8.0 beta · 2026-12-29
+
+- Open independent Android tasks and desktop windows. Pin saved Android KVMs to the launcher with a random local identifier.
+- Add a setup guide, contextual troubleshooting and recovery for stuck video and input channels.
+- Practice pointer alignment, virtual media, power and bandwidth without a device. Review and save a diagnostic report without connection identifiers.
+- Manage stored credentials and media sharing, and transfer selected settings, shortcut sequences and calibration profiles as JSON.
+- Schedule mouse movement, customize physical input and rotate the incoming picture with matching pointer coordinates. Monitor received traffic, adjust playback and tune Comet bitrate and FEC or JetKVM quality.
+- Offer optional desktop MCP access for a single HTTPS session with timed grants and individual input approvals.
+- Build and validate an unsigned HTTPS-only Play bundle separately from the GitHub APK. Update Android 0.7.0 in place.
+
 ## 0.7.0 · 2026-12-29
 
 - Add Quick connect for recent KVMs. Preserve draft addresses and the target system across manual model and network changes. Suggest the Tailscale group for recognized addresses.
