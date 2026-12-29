@@ -58,7 +58,12 @@ while read -r hash artifact; do
     filename="${artifact##*/}"
     jar="$cache/$filename"
     if ! check_sha256 "$jar" "$hash"; then
-        curl -fsS --retry 2 --proto '=https' "https://repo.maven.apache.org/maven2/$artifact" -o "$tmp/$filename"
+        # Shared CI addresses can hit Maven Central's rate limit. Verify the
+        # same pinned digest regardless of which endpoint serves the file.
+        curl -fsS --proto '=https' --connect-timeout 15 --max-time 90 \
+            "https://maven-central.storage-download.googleapis.com/maven2/$artifact" -o "$tmp/$filename" ||
+        curl -fsS --retry 2 --proto '=https' --connect-timeout 15 --max-time 90 \
+            "https://repo.maven.apache.org/maven2/$artifact" -o "$tmp/$filename"
         if ! check_sha256 "$tmp/$filename" "$hash"; then
             echo "SHA-256 checksum mismatch for $filename." >&2
             exit 1
