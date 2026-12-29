@@ -7,6 +7,7 @@
  */
 (function (host) {
   "use strict";
+  const tr = globalThis.tr || (text => text);
 
   // Only expose the device operations used by a local console. Image URLs
   // are validated before reaching either the UI or the data channel.
@@ -63,7 +64,7 @@
   // the whole input to avoid typing a truncated or substituted string.
   function textPlan(text, layout, windows) {
     if (typeof text !== "string" || !["US", "ES", "CH"].includes(layout))
-      throw Error("Comprueba el texto y la distribución de teclado.");
+      throw Error(tr("Comprueba el texto y la distribución de teclado."));
     const keys = new host.Keys({});
     const map = new Map([[" ", [["Space"]]], ["\n", [["Enter"]]], ["\t", [["Tab"]]]]);
     const accents = { "´": "\u0301", "\u0060": "\u0300", "¨": "\u0308", "^": "\u0302" };
@@ -87,7 +88,7 @@
       else {
         const [base, accent, more] = c.normalize("NFD");
         if (more || !dead.has(accent) || !map.has(base))
-          throw Error("El texto contiene caracteres que este teclado no puede escribir.");
+          throw Error(tr("El texto contiene caracteres que este teclado no puede escribir."));
         plan.push(dead.get(accent), ...map.get(base));
       }
     }
@@ -105,14 +106,14 @@
       if (!parsed?.hostname || !authority || /[@%]/.test(authority) || parsed.username || parsed.password ||
           /[#\\\s\x00-\x1f\x7f]/.test(raw) || /%(?:0[\da-f]|1[\da-f]|7f)/i.test(raw) ||
           raw.length > 4096 || parsed.href.length > 4096 || parsed.port === "0")
-        throw Error("Usa una URL HTTP o HTTPS sin credenciales, espacios ni fragmentos.");
+        throw Error(tr("Usa una URL HTTP o HTTPS sin credenciales, espacios ni fragmentos."));
       const host = parsed.hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
       const ipv4 = /^\d+\.\d+\.\d+\.\d+$/.test(host);
       const [first, second] = host.split(".").map(Number);
       if (!host || /(^|\.)localhost$/i.test(host) ||
           (ipv4 && (!first || first === 127 || first >= 224 || (first === 169 && second === 254))) ||
           (host.includes(":") && !/^(?:f[cd][\da-f]{2}|[23][\da-f]{3}):/i.test(host)))
-        throw Error("Indica un servidor de archivos accesible desde el KVM.");
+        throw Error(tr("Indica un servidor de archivos accesible desde el KVM."));
       return parsed;
     }
 
@@ -120,9 +121,9 @@
       const name = typeof value === "string" ? value.trim() : "";
       if (!name || name.startsWith(".") || name === "lost+found" || /[/\\\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(name) ||
           new TextEncoder().encode(name).length > (jet ? 244 : 255))
-        throw Error("Elige un nombre de archivo sencillo, sin rutas.");
+        throw Error(tr("Elige un nombre de archivo sencillo, sin rutas."));
       if (jet && (!validName(name) || !/\.(iso|img)$/i.test(name)))
-        throw Error("JetKVM necesita un nombre de imagen terminado en .iso o .img.");
+        throw Error(tr("JetKVM necesita un nombre de imagen terminado en .iso o .img."));
       return name;
     }
 
@@ -190,7 +191,7 @@
             if (name === "speaker") {
               const link = this.link;
               tasks.push(this.rpc("setAudioConfig", { params: { enabled: false } }).catch(() => {
-                if (link === this.link) this.onError?.("Audio silenciado. JetKVM no confirmó la desactivación.");
+                if (link === this.link) this.onError?.(tr("Audio silenciado. JetKVM no confirmó la desactivación."));
               }));
             }
           }
@@ -214,11 +215,11 @@
           if (!current()) return;
           try {
             if (name === "speaker") {
-              if (!this.audio?.srcObject) return media.fail("JetKVM no ha negociado una pista de audio.");
+              if (!this.audio?.srcObject) return media.fail(tr("JetKVM no ha negociado una pista de audio."));
               await this.rpc("setAudioConfig", { params: { enabled: true } });
               if (!current()) return;
               if (!(await this.rpc("getAudioConfig"))?.enabled)
-                return media.fail("Activa el audio USB en JetKVM.");
+                return media.fail(tr("Activa el audio USB en JetKVM."));
               if (!current()) return;
               this.audio.muted = false;
               await this.audio.play();
@@ -227,7 +228,7 @@
               const state = await this.rpc(camera ? "getCameraState" : "getMicrophoneState");
               if (!current()) return;
               if (!state?.active)
-                return media.fail(camera ? "Activa la cámara USB en JetKVM." : "Activa el micrófono USB en JetKVM.");
+                return media.fail(camera ? tr("Activa la cámara USB en JetKVM.") : tr("Activa el micrófono USB en JetKVM."));
               const constraints = camera ? { video: host.cameraConstraints(options) }
                 : { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
               const stream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -237,11 +238,11 @@
               }
               media.stream = stream;
               const track = stream.getTracks()[0];
-              track.onended = () => media.fail(camera ? "La cámara se ha detenido." : "El micrófono se ha detenido.");
+              track.onended = () => media.fail(camera ? tr("La cámara se ha detenido.") : tr("El micrófono se ha detenido."));
               if (camera) {
                 const facing = track.getSettings().facingMode;
                 if (!options.device && facing && facing !== options.facing)
-                  return media.fail("Elige otra cámara en Cámara y calidad.");
+                  return media.fail(tr("Elige otra cámara en Cámara y calidad."));
                 this.peers.video.track = track;
                 media.feed = host.cameraFeed(stream, options);
                 this.preview.muted = true;
@@ -257,10 +258,11 @@
               this.notify();
             }
           } catch (error) {
-            const reason = error?.name === "NotAllowedError" ? "Revisa los permisos del dispositivo."
-              : "Comprueba los dispositivos USB y la versión de JetKVM.";
-            const label = { speaker: "el audio", mic: "el micrófono", camera: "la cámara" }[name];
-            media.fail("No se pudo iniciar " + label + ". " + reason);
+            const reason = error?.name === "NotAllowedError" ? tr("Revisa los permisos del dispositivo.")
+              : tr("Comprueba los dispositivos USB y la versión de JetKVM.");
+            const message = name === "speaker" ? tr("No se pudo iniciar el audio.")
+              : name === "mic" ? tr("No se pudo iniciar el micrófono.") : tr("No se pudo iniciar la cámara.");
+            media.fail(message + " " + reason);
           }
         };
         if (name === "speaker") tasks.push(start());
@@ -303,7 +305,7 @@
       let format, busy = false, waiting = false, quality = limit, start = 0;
       let frames = 0, length = 0, last = 0;
       const current = () => this.media.camera === media;
-      const fail = () => media.fail("Se interrumpió la cámara USB de JetKVM.");
+      const fail = () => media.fail(tr("Se interrumpió la cámara USB de JetKVM."));
       const schedule = ms => {
         if (!current() || busy || waiting || !format) return;
         clearTimeout(media.timer);
@@ -334,7 +336,7 @@
           if (blob.size > target) quality = Math.max(0.18, quality * 0.82);
           else if (blob.size < target * 0.75) quality = Math.min(limit, quality + 0.025);
           if (blob.size > maxSize) {
-            if (quality <= 0.18) media.fail("La imagen supera el tamaño admitido por la cámara USB.");
+            if (quality <= 0.18) media.fail(tr("La imagen supera el tamaño admitido por la cámara USB."));
             return;
           }
           const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -424,7 +426,7 @@
           if (event?.code === 4001) return this.superseded();
           if ([4003, 401, 403].includes(event?.code)) {
             this.stop();
-            this.onError?.("La sesión de JetKVM ha caducado. Vuelve a conectar.");
+            this.onError?.(tr("La sesión de JetKVM ha caducado. Vuelve a conectar."));
             return;
           }
           // Once established the media and data channels operate independently.
@@ -439,7 +441,7 @@
       if (type === "device-metadata" && !link.pc) {
         if (!data?.deviceVersion) {
           this.stop();
-          this.onError?.("Actualiza JetKVM para usar la señalización WebRTC local.");
+          this.onError?.(tr("Actualiza JetKVM para usar la señalización WebRTC local."));
           return;
         }
         const pc = link.pc = new RTCPeerConnection({ iceServers: [] });
@@ -524,7 +526,7 @@
     superseded() {
       // Respect the new console. Reconnecting here would evict it.
       this.stop();
-      this.onError?.("Otra sesión ha tomado el control de JetKVM.");
+      this.onError?.(tr("Otra sesión ha tomado el control de JetKVM."));
       this.onEvent?.("otherSessionConnected");
     }
 
@@ -571,8 +573,8 @@
         this.pending.delete(msg.id);
         clearTimeout(p.timer);
         if (msg.error) {
-          const error = Error(msg.error.code === -32601 ? "Esta versión de JetKVM no ofrece esa función."
-            : String(msg.error.data || msg.error.message || "JetKVM rechazó la solicitud."));
+          const error = Error(msg.error.code === -32601 ? tr("Esta versión de JetKVM no ofrece esa función.")
+            : String(msg.error.data || msg.error.message || tr("JetKVM rechazó la solicitud.")));
           error.code = msg.error.code;
           p.reject(error);
         } else p.resolve(msg.result);
@@ -582,7 +584,7 @@
     transmit(channel, data) {
       try {
         if (channel?.readyState !== "open" || channel.bufferedAmount > 32768)
-          throw Error("El canal no está disponible.");
+          throw Error(tr("El canal no está disponible."));
         channel.send(data);
         return true;
       } catch (_) {
@@ -593,19 +595,19 @@
 
     rpc(method, params = {}) {
       return new Promise((resolve, reject) => {
-        if (!methods.has(method)) throw Error("Operación no disponible en Cielo.");
-        if (this.state !== "ready") throw Error("JetKVM no está conectado.");
+        if (!methods.has(method)) throw Error(tr("Operación no disponible en Cielo."));
+        if (this.state !== "ready") throw Error(tr("JetKVM no está conectado."));
         if (method === "getUSBState" && this.link.usbState) return resolve(this.link.usbState);
         if (["mountWithStorage", "startStorageFileUpload"].includes(method) &&
-            !validName(params.filename)) throw Error("Nombre de archivo no válido.");
+            !validName(params.filename)) throw Error(tr("Nombre de archivo no válido."));
         if (method === "deleteStorageFile" &&
             !(typeof params.filename === "string" && validName(params.filename.replace(/\.incomplete$/, ""))))
-          throw Error("Nombre de archivo no válido.");
+          throw Error(tr("Nombre de archivo no válido."));
         if ((method === "mountWithHTTP" || method === "startStorageDownload") &&
             params.insecure !== undefined && params.insecure !== false)
-          throw Error("No se puede omitir la verificación TLS.");
+          throw Error(tr("No se puede omitir la verificación TLS."));
         if (method === "mountWithHTTP") {
-          if (!["CDROM", "Disk"].includes(params.mode)) throw Error("Modo USB no disponible.");
+          if (!["CDROM", "Disk"].includes(params.mode)) throw Error(tr("Modo USB no disponible."));
           params = { url: JetSession.imageUrl(params.url).href, mode: params.mode };
         }
         if (method === "startStorageDownload")
@@ -614,7 +616,7 @@
         const data = JSON.stringify({ jsonrpc: "2.0", id, method, params });
         const timer = setTimeout(() => {
           this.pending.delete(id);
-          reject(Error("JetKVM no ha respondido a tiempo."));
+          reject(Error(tr("JetKVM no ha respondido a tiempo.")));
         }, 15000);
         this.pending.set(id, { resolve, reject, timer });
         this.transmit(this.link.rpc, data);
@@ -633,7 +635,7 @@
       const ms = Math.min(10000, 600 * 2 ** Math.min(5, this.failures++));
       this.retry = setTimeout(() => this.connect(), ms);
       this.notify();
-      if (this.failures === 1) this.onError?.("Reconectando con JetKVM…");
+      if (this.failures === 1) this.onError?.(tr("Reconectando con JetKVM…"));
     }
 
     dispose() {
@@ -649,7 +651,7 @@
       this.cancelUpload();
       for (const p of this.pending.values()) {
         clearTimeout(p.timer);
-        p.reject(Error("Se cerró la sesión de JetKVM."));
+        p.reject(Error(tr("Se cerró la sesión de JetKVM.")));
       }
       this.pending.clear();
       this.reset();
@@ -797,13 +799,13 @@
     }
 
     async paste(text, layout = "ES", windows = false) {
-      if (this.state !== "ready" || this.pasting) throw Error("El teclado no está disponible.");
+      if (this.state !== "ready" || this.pasting) throw Error(tr("El teclado no está disponible."));
       const plan = textPlan(text, layout, windows);
       this.releaseAll();
       const task = this.pasting = {};
       try {
         for (const chord of plan) {
-          if (this.pasting !== task || this.state !== "ready") throw Error("Pegado interrumpido.");
+          if (this.pasting !== task || this.state !== "ready") throw Error(tr("Pegado interrumpido."));
           // One complete press and release per glyph. No remote macro
           // persists on the device if this window loses focus.
           const modifier = chord.length > 1 ? 1 << (usages.get(chord[0]) - 224) : 0;
@@ -811,7 +813,7 @@
           const send = (mod, code) => this.link.binary ?
             this.transmit(this.link.hid, new Uint8Array([2, mod, code, 0, 0, 0, 0, 0])) :
             this.report("keyboardReport", { modifier: mod, keys: code ? [code] : [] });
-          if (!send(modifier, key) || !send(0, 0)) throw Error("Pegado interrumpido.");
+          if (!send(modifier, key) || !send(0, 0)) throw Error(tr("Pegado interrumpido."));
           await wait(24);
         }
       } finally {
@@ -822,17 +824,17 @@
     cancelUpload() {
       if (!this.uploading) return;
       this.uploading.cancelled = true;
-      this.uploading.abort?.(Error("Subida cancelada."));
+      this.uploading.abort?.(Error(tr("Subida cancelada.")));
     }
 
     async upload(file, onProgress) {
-      if (this.uploading) throw Error("Ya hay una subida en curso.");
+      if (this.uploading) throw Error(tr("Ya hay una subida en curso."));
       if (!file || !validName(file.name) || !Number.isSafeInteger(file.size) || file.size <= 0)
-        throw Error("Elige una imagen de disco válida con un nombre sencillo.");
+        throw Error(tr("Elige una imagen de disco válida con un nombre sencillo."));
       const task = this.uploading = {};
       const filename = file.name, size = file.size;
       const check = () => {
-        if (task.cancelled) throw Error("Subida cancelada.");
+        if (task.cancelled) throw Error(tr("Subida cancelada."));
       };
       try {
         const result = await this.rpc("startStorageFileUpload", { filename, size });
@@ -840,7 +842,7 @@
         const { alreadyUploadedBytes: offset, dataChannel } = result;
         if (!Number.isSafeInteger(offset) || offset < 0 || offset >= size ||
             !/^upload_[a-z0-9-]{1,80}$/i.test(dataChannel))
-          throw Error("No se puede reanudar esta imagen. Prueba con otro nombre.");
+          throw Error(tr("No se puede reanudar esta imagen. Prueba con otro nombre."));
         const channel = this.link.pc.createDataChannel(dataChannel);
         await new Promise((resolve, reject) => {
           let sent = offset, received = offset, busy = false, done = false, timer;
@@ -856,7 +858,7 @@
           task.abort = finish;
           const refresh = () => {
             clearTimeout(timer);
-            timer = setTimeout(() => finish(Error("JetKVM no confirma la subida.")), 45000);
+            timer = setTimeout(() => finish(Error(tr("JetKVM no confirma la subida."))), 45000);
           };
           // Read one small slice at a time. Keep enough space in the SCTP
           // queue for interactive keyboard and pointer traffic.
@@ -868,7 +870,7 @@
                 const end = Math.min(size, sent + 16384);
                 const bytes = await file.slice(sent, end).arrayBuffer();
                 if (done) return;
-                if (bytes.byteLength !== end - sent) throw Error("No se pudo leer la imagen.");
+                if (bytes.byteLength !== end - sent) throw Error(tr("No se pudo leer la imagen."));
                 channel.send(bytes);
                 sent = end;
               }
@@ -888,10 +890,10 @@
             if (n < size) onProgress?.(n, size);
             else finish();
           };
-          channel.onerror = () => finish(Error("No se pudo subir la imagen a JetKVM."));
+          channel.onerror = () => finish(Error(tr("No se pudo subir la imagen a JetKVM.")));
           // Certain firmware revisions close before sending the last ACK.
           // Always verify the final name and byte count through listStorageFiles.
-          channel.onclose = () => finish(sent < size ? Error("Subida interrumpida.") : null);
+          channel.onclose = () => finish(sent < size ? Error(tr("Subida interrumpida.")) : null);
           refresh();
           onProgress?.(offset, size);
         });
@@ -906,7 +908,7 @@
             return filename;
           }
         }
-        throw Error("JetKVM no ha confirmado el archivo completo.");
+        throw Error(tr("JetKVM no ha confirmado el archivo completo."));
       } finally {
         if (this.uploading === task) this.uploading = null;
       }

@@ -4,6 +4,7 @@
  */
 (function (host) {
   "use strict";
+  const tr = globalThis.tr || ((text, ...args) => text.replace(/\{(\d+)\}/g, (_, i) => args[i]));
   const sameSession = (session, generation) =>
     online && !demo && epoch === generation && call === session;
   const partialSuffix = ".incomplete";
@@ -23,19 +24,19 @@
   // Translate known failures and avoid echoing server URLs or tokens.
   function downloadError(message) {
     const text = String(message || "");
-    if (/free space|espacio/i.test(text)) return "No hay suficiente espacio libre en el KVM.";
-    if (/already exists|ya existe/i.test(text)) return "Ya existe un archivo con ese nombre.";
-    if (/in progress|en curso/i.test(text)) return "Ya hay una transferencia en curso.";
+    if (/free space|espacio/i.test(text)) return tr("No hay suficiente espacio libre en el KVM.");
+    if (/already exists|ya existe/i.test(text)) return tr("Ya existe un archivo con ese nombre.");
+    if (/in progress|en curso/i.test(text)) return tr("Ya hay una transferencia en curso.");
     if (/range|rango/i.test(text))
-      return "El servidor no admite la lectura por rangos. Prueba a descargar la imagen.";
+      return tr("El servidor no admite la lectura por rangos. Prueba a descargar la imagen.");
     if (/redirect|redirecci/i.test(text))
-      return "El servidor redirigió la descarga. Usa la dirección HTTPS final.";
-    if (/certific|TLS|x509/i.test(text)) return "El KVM no pudo verificar el certificado del servidor.";
+      return tr("El servidor redirigió la descarga. Usa la dirección HTTPS final.");
+    if (/certific|TLS|x509/i.test(text)) return tr("El KVM no pudo verificar el certificado del servidor.");
     if (/another virtual media|montad|expulsa/i.test(text))
-      return "Desconecta primero la unidad montada en el KVM.";
+      return tr("Desconecta primero la unidad montada en el KVM.");
     const code = text.match(/HTTP\s+(\d{3})/i)?.[1];
     return (code ? "HTTP " + code + ". " : "") +
-      "Comprueba que el KVM puede acceder al enlace directo y que su firmware admite esta operación.";
+      tr("Comprueba que el KVM puede acceder al enlace directo y que su firmware admite esta operación.");
   }
 
   function fileHint(value) {
@@ -48,20 +49,20 @@
 
   async function cancelDownload(session, job) {
     const generation = epoch;
-    const confirmed = await ask("Cancelar descarga", "El JetKVM descartará los datos de esta descarga.",
-      "Cancelar descarga", job.filename);
+    const confirmed = await ask(tr("Cancelar descarga"), tr("El JetKVM descartará los datos de esta descarga."),
+      tr("Cancelar descarga"), job.filename);
     if (!sameSession(session, generation) || activeView) return;
     if (!confirmed) return jetStorage();
-    if (usbBusy) throw Error("Hay otra operación USB en curso.");
+    if (usbBusy) throw Error(tr("Hay otra operación USB en curso."));
     usbBusy = true;
-    const visible = transferPanel("Descarga en JetKVM", "Comprobando la descarga…");
+    const visible = transferPanel(tr("Descarga en JetKVM"), tr("Comprobando la descarga…"));
     try {
       const current = await downloadState(session);
       if (current?.status !== "downloading" || current.filename !== job.filename ||
           current.received < job.received || (job.size && current.size !== job.size))
-        throw Error("La descarga ha cambiado o ya ha terminado.");
+        throw Error(tr("La descarga ha cambiado o ya ha terminado."));
       await session.rpc("cancelStorageDownload");
-      toast("Cancelación solicitada.");
+      toast(tr("Cancelación solicitada."));
     } finally {
       usbBusy = false;
       if (visible()) await jetStorage();
@@ -77,10 +78,10 @@
     const box = el("div", null, "featureNote");
     const name = el("b"), line = el("p"), bar = el("progress");
     line.setAttribute("aria-live", "polite");
-    bar.setAttribute("aria-label", "Descarga en JetKVM");
+    bar.setAttribute("aria-label", tr("Descarga en JetKVM"));
     let last, seen = false;
-    const cancel = btn("Cancelar descarga", () => cancelDownload(session, last), "secondary");
-    const reload = btn("Ver imágenes", jetStorage, "secondary");
+    const cancel = btn(tr("Cancelar descarga"), () => cancelDownload(session, last), "secondary");
+    const reload = btn(tr("Ver imágenes"), jetStorage, "secondary");
     box.hidden = true;
     box.append(name, line, bar, cancel, reload);
     section.append(box);
@@ -91,7 +92,7 @@
         if (!state) state = await downloadState(session);
       } catch (_) {
         if (visible() && seen) {
-          line.textContent = "No se ha podido actualizar el estado.";
+          line.textContent = tr("No se ha podido actualizar el estado.");
           bar.hidden = cancel.hidden = true;
           reload.hidden = false;
         }
@@ -102,7 +103,7 @@
       last = state;
       const loading = state.status === "downloading";
       box.hidden = false;
-      name.textContent = state.filename || "Descarga en JetKVM";
+      name.textContent = state.filename || tr("Descarga en JetKVM");
       bar.hidden = cancel.hidden = !loading;
       reload.hidden = loading;
       if (loading) {
@@ -111,71 +112,73 @@
         if (total > 0) {
           bar.max = total;
           bar.value = received || 0;
-          detail += " de " + size(total) + " · " + Math.min(100, Math.floor(bar.value * 100 / total)) + " %";
+          detail = tr("{0} de {1} · {2} %", detail, size(total), Math.min(100, Math.floor(bar.value * 100 / total)));
         } else bar.removeAttribute("value");
-        line.textContent = "Descargando · " + detail;
+        line.textContent = tr("Descargando · {0}", detail);
         setTimeout(() => poll(), 1200);
       } else {
-        line.textContent = state.status === "done" ? "Descarga completada · " + size(state.received || state.size)
-          : state.status === "cancelled" ? "Descarga cancelada."
-          : state.status === "idle" ? "No hay descargas en curso." : downloadError(state.error);
+        line.textContent = state.status === "done" ? tr("Descarga completada · {0}", size(state.received || state.size))
+          : state.status === "cancelled" ? tr("Descarga cancelada.")
+          : state.status === "idle" ? tr("No hay descargas en curso.") : downloadError(state.error);
       }
     }
     return poll(initial?.status ? initial : null);
   }
 
   function showJob(job) {
-    sheet("Descarga en JetKVM", "remote-job");
-    p("Puedes cerrar este panel. El JetKVM seguirá descargando la imagen y podrás ver el progreso en USB.");
+    sheet(tr("Descarga en JetKVM"), "remote-job");
+    p(tr("Puedes cerrar este panel. El JetKVM seguirá descargando la imagen y podrás ver el progreso en USB."));
     return jetDownloadStatus(job);
   }
+
+  class ImageError extends Error {}
 
   async function fetchImage(session, url, mode, name) {
     const generation = epoch;
     const direct = mode !== "save";
-    const kind = mode === "CDROM" ? "CD/DVD" : "disco USB";
     const warning = url.protocol === "http:" ?
-      "HTTP no cifra la conexión con el servidor. Usa solo una red y una imagen de confianza. " : "";
-    const operation = direct ? "El equipo verá un " + kind + " virtual mientras el servidor siga disponible."
-      : "El " + family() + " guardará el archivo en su almacenamiento. Después podrás montarlo desde USB.";
+      tr("HTTP no cifra la conexión con el servidor. Usa solo una red y una imagen de confianza.") + " " : "";
+    const operation = !direct ? tr("El {0} guardará el archivo en su almacenamiento. Después podrás montarlo desde USB.", family())
+      : mode === "CDROM" ? tr("El equipo verá un CD/DVD virtual mientras el servidor siga disponible.")
+      : tr("El equipo verá un disco USB virtual mientras el servidor siga disponible.");
     // The URL shown for confirmation intentionally omits query parameters.
-    const summary = url.origin + url.pathname + (url.search ? " (con parámetros)" : "");
-    const yes = await ask(direct ? "Montar desde la red" : "Descargar en " + family(),
-      warning + operation, direct ? "Montar" : "Descargar", summary + (name ? "\n" + name : ""));
+    const summary = url.origin + url.pathname + (url.search ? " " + tr("(con parámetros)") : "");
+    const yes = await ask(direct ? tr("Montar desde la red") : tr("Descargar en {0}", family()),
+      warning + operation, direct ? tr("Montar") : tr("Descargar"), summary + (name ? "\n" + name : ""));
     if (!sameSession(session, generation) || activeView) return;
     if (!yes) return editor({ url: url.href, mode, name });
-    if (usbBusy) throw Error("Hay otra operación USB en curso.");
+    if (usbBusy) throw Error(tr("Hay otra operación USB en curso."));
     const isJet = jet();
     usbBusy = true;
-    const visible = transferPanel(direct ? "Montando la imagen" : "Descarga en " + family(),
-      direct ? "Comprobando el servidor…" : "Preparando la descarga…");
+    const visible = transferPanel(direct ? tr("Montando la imagen") : tr("Descarga en {0}", family()),
+      direct ? tr("Comprobando el servidor…") : tr("Preparando la descarga…"));
     let job, error;
     try {
       if (!isJet) {
         await request("remote", { url: url.href, name });
       } else if (direct) {
         if ((await session.rpc("getVirtualMediaState"))?.mode)
-          throw Error("Desconecta primero la imagen que está montada.");
+          throw new ImageError(tr("Desconecta primero la imagen que está montada."));
         if (!sameSession(session, generation)) return;
         await session.rpc("mountWithHTTP", { url: url.href, mode });
         const mounted = await session.rpc("getVirtualMediaState");
         if (mounted?.source !== "HTTP" || mounted.mode !== mode)
-          throw Error("JetKVM no confirmó el montaje. Comprueba la unidad en USB.");
+          throw new ImageError(tr("JetKVM no confirmó el montaje. Comprueba la unidad en USB."));
       } else {
         // The firmware discards an existing partial file when a remote
         // download starts. Preserve it unless explicitly deleted by the user.
         const list = await session.rpc("listStorageFiles");
-        if (!Array.isArray(list?.files)) throw Error("No se pudo comprobar el almacenamiento.");
+        if (!Array.isArray(list?.files)) throw new ImageError(tr("No se pudo comprobar el almacenamiento."));
         if (list.files.some(f => f.filename === name || f.filename === name + partialSuffix))
-          throw Error("Ya existe una imagen completa o parcial con ese nombre. Elige otro nombre.");
+          throw new ImageError(tr("Ya existe una imagen completa o parcial con ese nombre. Elige otro nombre."));
         if (!sameSession(session, generation)) return;
         job = await session.rpc("startStorageDownload", { url: url.href, filename: name });
         if (!job?.status) job = await downloadState(session);
       }
     } catch (e) {
-      error = e.code === -32601 ? "Esta versión de JetKVM no ofrece esa operación."
-        : /^(Ya existe una imagen|JetKVM no confirmó|Desconecta primero|No se pudo comprobar)/.test(e.message)
-          ? e.message : downloadError(e.message);
+      // Native and local messages are safe to show. Raw JetKVM HTTP errors may contain signed URLs.
+      error = !isJet || e instanceof ImageError ? e.message
+        : e.code === -32601 ? tr("Esta versión de JetKVM no ofrece esa operación.") : downloadError(e.message);
     } finally { usbBusy = false; }
     if (!sameSession(session, generation)) return;
     if (error) {
@@ -185,28 +188,28 @@
     }
     if (job) {
       if (visible()) return showJob(job);
-      return toast("Consulta el estado de la descarga en USB.");
+      return toast(tr("Consulta el estado de la descarga en USB."));
     }
-    toast(direct ? "Imagen montada en el equipo." : "Archivo disponible en el Comet.");
+    toast(direct ? tr("Imagen montada en el equipo.") : tr("Archivo disponible en el Comet."));
     if (visible()) await back();
   }
 
   async function editor(previous = {}) {
-    if (usbBusy) return toast("Hay una operación USB en curso.");
-    sheet("Imagen desde URL", "remote-media");
+    if (usbBusy) return toast(tr("Hay una operación USB en curso."));
+    sheet(tr("Imagen desde URL"), "remote-media");
     if (previewOnly()) return;
     const session = call, visible = currentPanel(), isJet = jet();
     let canSave = true;
     if (isJet) {
-      const label = el("p", "Consultando el JetKVM…");
+      const label = el("p", tr("Consultando el JetKVM…"));
       section.append(label);
       let job;
       try { job = await downloadState(session); }
       catch (e) {
         if (!visible()) return;
         if (e.code !== -32601) {
-          label.textContent = "No se ha podido consultar el JetKVM.";
-          row("reload", "Volver a intentar", "", () => editor(previous));
+          label.textContent = tr("No se ha podido consultar el JetKVM.");
+          row("reload", tr("Volver a intentar"), "", () => editor(previous));
           return;
         }
         canSave = false;
@@ -215,21 +218,20 @@
       if (job?.status === "downloading") return showJob(job);
       label.remove();
     }
-    p("Usa un enlace directo de confianza al que pueda acceder el " + family() +
-      ". No incluyas contraseñas ni datos privados. El KVM hará la petición al servidor.");
-    const url = inputBox("https://servidor/imagen.iso", 4096, "url");
+    p(tr("Usa un enlace directo de confianza al que pueda acceder el {0}. No incluyas contraseñas ni datos privados. El KVM hará la petición al servidor.", family()));
+    const url = inputBox(tr("https://servidor/imagen.iso"), 4096, "url");
     url.id = "remoteUrl";
-    url.setAttribute("aria-label", "URL de la imagen");
+    url.setAttribute("aria-label", tr("URL de la imagen"));
     let mode;
     if (isJet) {
-      exclusive("Conexión directa", "jet",
-        "JetKVM puede leer la imagen por rangos HTTP sin guardarla. Mantén el servidor disponible mientras esté montada.");
-      const options = [["Montar como CD/DVD", "CDROM"], ["Montar como disco USB", "Disk"]];
-      if (canSave) options.unshift(["Descargar en JetKVM", "save"]);
-      mode = choices(options, previous.mode || (canSave ? "save" : "CDROM"), "Uso de la imagen");
+      exclusive(tr("Conexión directa"), "jet",
+        tr("JetKVM puede leer la imagen por rangos HTTP sin guardarla. Mantén el servidor disponible mientras esté montada."));
+      const options = [[tr("Montar como CD/DVD"), "CDROM"], [tr("Montar como disco USB"), "Disk"]];
+      if (canSave) options.unshift([tr("Descargar en JetKVM"), "save"]);
+      mode = choices(options, previous.mode || (canSave ? "save" : "CDROM"), tr("Uso de la imagen"));
       mode.id = "remoteMode";
     }
-    const name = inputBox("Nombre del archivo", isJet ? 244 : 255);
+    const name = inputBox(tr("Nombre del archivo"), isJet ? 244 : 255);
     name.id = "remoteName";
     const note = el("p");
     section.append(note);
@@ -240,7 +242,7 @@
       return fetchImage(session, parsed, kind, filename);
     }, "primary");
     action.id = "remoteAction";
-    section.append(action, btn("Volver al USB", back, "secondary"));
+    section.append(action, btn(tr("Volver al USB"), back, "secondary"));
     url.value = previous.url || "";
     name.value = previous.name || fileHint(url.value);
     let edited = !!previous.name;
@@ -249,10 +251,10 @@
     function update() {
       const direct = mode && mode.value !== "save";
       name.hidden = !!direct;
-      note.textContent = direct ? "Usa un servidor que admita solicitudes HTTP por rangos de bytes."
-        : isJet ? "Guarda una imagen .iso o .img y móntala después desde USB."
-        : "El archivo se guardará en el Comet. Las imágenes ISO se pueden montar como CD/DVD.";
-      action.textContent = direct ? "Montar desde la red" : "Descargar en " + family();
+      note.textContent = direct ? tr("Usa un servidor que admita solicitudes HTTP por rangos de bytes.")
+        : isJet ? tr("Guarda una imagen .iso o .img y móntala después desde USB.")
+        : tr("El archivo se guardará en el Comet. Las imágenes ISO se pueden montar como CD/DVD.");
+      action.textContent = direct ? tr("Montar desde la red") : tr("Descargar en {0}", family());
     }
     if (mode) mode.onchange = update;
     update();
@@ -264,30 +266,30 @@
     const partial = filename.endsWith(partialSuffix);
     const name = partial ? filename.slice(0, -partialSuffix.length) : filename;
     const session = call, generation = epoch;
-    return row("x", partial ? "Eliminar archivo parcial" : "Eliminar imagen", name + " · " + size(bytes), async () => {
-      if (usbBusy) throw Error("Hay otra operación USB en curso.");
-      const yes = await ask(partial ? "Eliminar archivo parcial" : "Eliminar imagen",
-        "Se borrará del almacenamiento de JetKVM. Esta acción no se puede deshacer.",
-        "Eliminar", filename + " · " + size(bytes));
+    return row("x", partial ? tr("Eliminar archivo parcial") : tr("Eliminar imagen"), name + " · " + size(bytes), async () => {
+      if (usbBusy) throw Error(tr("Hay otra operación USB en curso."));
+      const yes = await ask(partial ? tr("Eliminar archivo parcial") : tr("Eliminar imagen"),
+        tr("Se borrará del almacenamiento de JetKVM. Esta acción no se puede deshacer."),
+        tr("Eliminar"), filename + " · " + size(bytes));
       if (!sameSession(session, generation) || activeView) return;
       if (!yes) return jetStorage();
-      if (usbBusy) throw Error("Hay otra operación USB en curso.");
+      if (usbBusy) throw Error(tr("Hay otra operación USB en curso."));
       usbBusy = true;
-      const visible = transferPanel("USB virtual", "Comprobando la imagen…");
+      const visible = transferPanel(tr("USB virtual"), tr("Comprobando la imagen…"));
       try {
         const [media, list] = await Promise.all([session.rpc("getVirtualMediaState"), session.rpc("listStorageFiles")]);
-        if (media?.mode) throw Error("Expulsa la unidad y desconéctala antes de borrar imágenes.");
+        if (media?.mode) throw Error(tr("Expulsa la unidad y desconéctala antes de borrar imágenes."));
         const found = list?.files?.find(f => f.filename === filename);
         if (!found || found.size !== bytes || found.createdAt !== createdAt)
-          throw Error("La imagen ha cambiado. Actualiza la lista antes de eliminarla.");
+          throw Error(tr("La imagen ha cambiado. Actualiza la lista antes de eliminarla."));
         if (partial) {
           const state = await downloadState(session);
           if (state?.status === "downloading" && state.filename === name)
-            throw Error("Cancela la descarga antes de borrar sus datos.");
+            throw Error(tr("Cancela la descarga antes de borrar sus datos."));
         }
         if (!sameSession(session, generation)) return;
         await session.rpc("deleteStorageFile", { filename });
-        toast("Archivo eliminado de JetKVM.");
+        toast(tr("Archivo eliminado de JetKVM."));
       } finally {
         usbBusy = false;
         if (visible()) await jetStorage();

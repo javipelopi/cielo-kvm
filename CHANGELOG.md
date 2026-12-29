@@ -1,5 +1,12 @@
 # Cielo KVM changes
 
+## 0.6.0 · 2026-12-29
+
+- Add English, Spanish, German and French across Android and desktop. Detect regional language preferences and save manual overrides. Switch during a session without reloading the video or changing the target keyboard layout.
+- Reorder pinned shortcuts by dragging or using the arrow controls. Keep a separate bar for each target system and restore the default order without deleting custom shortcuts.
+- Edit names and key combinations in place. Preview new shortcuts and capture them from a physical keyboard. Add punctuation and numeric keypad choices.
+- Localize app dialogs, connection errors, accessibility labels, desktop menus and Android biometric prompts. Cover language and shortcut regressions in the release tests.
+
 ## 0.5.0 · 2026-12-29
 
 - Identify the KVM before authentication. Migrate saved addresses and allow multiple named connections on each network.

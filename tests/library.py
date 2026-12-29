@@ -70,7 +70,7 @@ def route_local(route):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN") or shutil.which("chromium"),
                                  args=["--no-sandbox"])
-    p = browser.new_page(viewport={"width": 384, "height": 800})
+    p = browser.new_page(locale='es-ES', viewport={"width": 384, "height": 800})
     p.set_default_timeout(5000)
     errors = []
     p.on("pageerror", lambda err: errors.append(str(err)))

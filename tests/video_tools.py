@@ -309,7 +309,7 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN') or shutil.which('chromium'),
                                      args=['--no-sandbox'])
         for provider in ('gl', 'jet'):
-            page = browser.new_page(viewport={'width': 412, 'height': 850}, has_touch=True)
+            page = browser.new_page(locale='es-ES', viewport={'width': 412, 'height': 850}, has_touch=True)
             errors = []
             page.on('pageerror', lambda err: errors.append(str(err)))
             page.set_default_timeout(5000)

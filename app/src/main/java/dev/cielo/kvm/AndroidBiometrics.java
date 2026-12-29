@@ -1,6 +1,7 @@
 package dev.cielo.kvm;
 
 import android.app.Activity;
+import android.content.res.Resources;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.Build;
@@ -8,10 +9,13 @@ import android.os.CancellationSignal;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 
+import dev.cielo.kvm.next.R;
+
 import java.security.KeyStore;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -21,11 +25,13 @@ import javax.crypto.SecretKey;
 final class AndroidBiometrics implements PasswordVault.Device {
     private final Activity activity;
     private final BooleanSupplier foreground;
+    private final Supplier<Resources> resources;
     private volatile Prompt active;
 
-    AndroidBiometrics(Activity activity, BooleanSupplier foreground) {
+    AndroidBiometrics(Activity activity, BooleanSupplier foreground, Supplier<Resources> resources) {
         this.activity = activity;
         this.foreground = foreground;
+        this.resources = resources;
     }
 
     @Override public boolean available() {
@@ -93,11 +99,12 @@ final class AndroidBiometrics implements PasswordVault.Device {
                     return;
                 }
                 try {
+                    Resources strings = resources.get();
                     BiometricPrompt system = new BiometricPrompt.Builder(activity)
-                            .setTitle(save ? "Guardar contraseña de Cielo" : "Acceder con Cielo")
+                            .setTitle(strings.getString(save ? R.string.bio_save : R.string.bio_sign_in))
                             .setSubtitle(origin)
                             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                            .setNegativeButton(save ? "Continuar sin guardar" : "Cancelar",
+                            .setNegativeButton(strings.getString(save ? R.string.bio_skip : R.string.cancel),
                                     activity.getMainExecutor(), (dialog, which) -> prompt.cancel())
                             .build();
                     system.authenticate(new BiometricPrompt.CryptoObject(cipher),

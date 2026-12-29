@@ -5,13 +5,14 @@
  */
 (function (root) {
   "use strict";
+  const tr = globalThis.tr || (text => text);
 
   function encode(description) {
     return btoa(JSON.stringify({ type: description.type, sdp: description.sdp }));
   }
   function decode(message) {
     const desc = JSON.parse(atob(message.sdp));
-    if (desc.type !== message.type || typeof desc.sdp !== "string") throw Error("Invalid SDP");
+    if (desc.type !== message.type || typeof desc.sdp !== "string") throw Error(tr("Descripción SDP no válida."));
     return desc;
   }
 
@@ -199,16 +200,16 @@
           }
           this.local = stream;
           this.track = stream.getTracks().find((t) => t.kind === this.kind && t.readyState === "live");
-          if (!this.track) throw Error("Missing track");
+          if (!this.track) throw Error(tr("Falta una pista multimedia."));
           if (this.screen && !this.opts.device) {
             const facing = this.track.getSettings().facingMode;
             if (facing && facing !== this.opts.facing) {
-              this.error("No se encontró esa cámara. Selecciona un objetivo en Cámara y calidad.");
+              this.error(tr("No se encontró esa cámara. Selecciona un objetivo en Cámara y calidad."));
               return;
             }
           }
           this.track.onended = () =>
-            this.error(this.screen ? "La cámara se ha detenido." : "El micrófono se ha detenido.");
+            this.error(this.screen ? tr("La cámara se ha detenido.") : tr("El micrófono se ha detenido."));
           if (this.screen) this.feed = root.cameraFeed(stream, this.opts);
           this.outStream = this.feed?.output || stream;
           this.outTrack = this.outStream.getTracks()[0];
@@ -221,9 +222,9 @@
         } catch (err) {
           this.error(
             this.screen
-              ? (this.opts.device ? "Cámara no disponible. Elige otra en Ajustes → Cámara y calidad."
-                 : "No se pudo abrir la cámara. Revisa el permiso y si otra app la usa.")
-              : "No se pudo abrir el micrófono. Revisa el permiso y el dispositivo de audio.",
+              ? (this.opts.device ? tr("Cámara no disponible. Elige otra en Ajustes → Cámara y calidad.")
+                 : tr("No se pudo abrir la cámara. Revisa el permiso y si otra app la usa."))
+              : tr("No se pudo abrir el micrófono. Revisa el permiso y el dispositivo de audio."),
           );
           return;
         }
@@ -231,7 +232,7 @@
       if (this.closed) return;
       try {
         this.timeout = setTimeout(
-          () => this.error("No responde el vídeo o el audio del Comet. Comprueba WebRTC (FEC) y la red."),
+          () => this.error(tr("No responde el vídeo o el audio del Comet. Comprueba WebRTC (FEC) y la red.")),
           17500,
         );
         const ws = (this.ws = new root.CieloSocket("/pion/ws"));
@@ -248,9 +249,9 @@
             };
             if (this.screen) Object.assign(config, { flexfecLevel: 20, orientation: 0, camera: this.send });
             this.write(config);
-            this.offer().catch(() => this.error("No se pudo negociar WebRTC (FEC) con el Comet."));
+            this.offer().catch(() => this.error(tr("No se pudo negociar WebRTC (FEC) con el Comet.")));
           } catch (e) {
-            this.error("No se pudo iniciar la sesión multimedia.");
+            this.error(tr("No se pudo iniciar la sesión multimedia."));
           }
         };
         ws.onmessage = (event) => {
@@ -258,14 +259,14 @@
             .then(() => this.handle(event.data))
             .catch(() =>
               this.error(
-                "El Comet no aceptó la sesión multimedia. Revisa el firmware y los dispositivos USB.",
+                tr("El Comet no aceptó la sesión multimedia. Revisa el firmware y los dispositivos USB."),
               ),
             );
         };
         ws.onerror = ws.onclose = () =>
-          this.error("Se ha interrumpido la conexión multimedia con el Comet.");
+          this.error(tr("Se ha interrumpido la conexión multimedia con el Comet."));
       } catch (err) {
-        this.error("No se pudo conectar al servicio WebRTC (FEC) del Comet.");
+        this.error(tr("No se pudo conectar al servicio WebRTC (FEC) del Comet."));
       }
     }
     write(object) {
@@ -303,7 +304,7 @@
         this.element.srcObject = stream;
         event.track.onended = () => {
           if (this.valid(pc) && this.element.srcObject === stream)
-            this.error("El Comet ha finalizado la transmisión.");
+            this.error(tr("El Comet ha finalizado la transmisión."));
         };
         this.element
           .play()
@@ -314,7 +315,7 @@
           })
           .catch(() => {
             if (this.valid(pc) && this.element.srcObject === stream)
-              this.error("Android no ha podido reproducir el contenido remoto.");
+              this.error(tr("Android no ha podido reproducir el contenido remoto."));
           });
       };
       pc.onconnectionstatechange = () => {
@@ -322,11 +323,11 @@
         clearTimeout(this.offline);
         this.connected = pc.connectionState === "connected";
         if (pc.connectionState === "failed" || pc.connectionState === "closed") {
-          this.error("Se ha perdido el enlace WebRTC con el Comet.");
+          this.error(tr("Se ha perdido el enlace WebRTC con el Comet."));
           return;
         }
         if (pc.connectionState === "disconnected") {
-          this.offline = setTimeout(() => this.error("La sesión multimedia ha perdido la conexión."), 4500);
+          this.offline = setTimeout(() => this.error(tr("La sesión multimedia ha perdido la conexión.")), 4500);
         }
         this.report();
       };
@@ -379,7 +380,7 @@
         } else await pc.addIceCandidate(c).catch(() => {});
         return;
       }
-      if (msg.type === "error") throw Error("Remote negotiation failure");
+      if (msg.type === "error") throw Error(tr("Falló la negociación remota."));
       if (msg.type !== "offer" && msg.type !== "answer") return;
       const offer = msg.type === "offer";
       if (offer) pc = this.newPC(); // Compatibility with server-initiated negotiation.
@@ -399,8 +400,8 @@
       if (this.send && !["sendonly", "sendrecv"].includes(this.sender?.currentDirection)) {
         this.error(
           this.screen
-            ? "El Comet no aceptó la cámara. Activa Camera en USB Devices."
-            : "El Comet no aceptó el micrófono. Activa Microphone en USB Devices.",
+            ? tr("El Comet no aceptó la cámara. Activa Camera en USB Devices.")
+            : tr("El Comet no aceptó el micrófono. Activa Microphone en USB Devices."),
         );
         return;
       }
@@ -436,13 +437,13 @@
         this.local = stream;
         this.track = stream.getVideoTracks()[0];
         const side = this.track.getSettings().facingMode;
-        if (!next.device && side && side !== next.facing) throw Error("Lens unavailable");
-        this.track.onended = () => this.error("La cámara se ha detenido.");
+        if (!next.device && side && side !== next.facing) throw Error(tr("Objetivo no disponible."));
+        this.track.onended = () => this.error(tr("La cámara se ha detenido."));
         this.feed.source(stream, next);
         this.report();
       } catch (_) {
         if (!this.closed && this.opts === next)
-          this.error("No se pudo cambiar de cámara. Selecciona otra en Ajustes.");
+          this.error(tr("No se pudo cambiar de cámara. Selecciona otra en Ajustes."));
       }
     }
     stop() {

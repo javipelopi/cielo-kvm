@@ -22,6 +22,36 @@ VERSION = json.loads((HERE / "package.json").read_text())["version"]
 ASSETS = PROJECT / "app" / "src" / "main" / "assets"
 DESKTOP_FILES = ("package.json", "main.cjs", "preload.cjs", "net.cjs", "desktop.js", "desktop.css", "icon.png")
 ASSET_TYPES = {".html", ".css", ".js", ".svg", ".png", ".woff2"}
+# macOS controls the language of its own permission prompts. Localize them
+# before signing, with English fallback for other system languages.
+PERMISSIONS = {
+    "en": {
+        "NSCameraUsageDescription": "Send video from the camera you choose to the computer connected to the KVM.",
+        "NSMicrophoneUsageDescription": "Send your voice to the computer connected to the KVM.",
+        "NSLocalNetworkUsageDescription": "Connect to your KVM on your private network or through Tailscale.",
+    },
+    "es": {
+        "NSCameraUsageDescription": "Envía la cámara que elijas al equipo conectado al KVM.",
+        "NSMicrophoneUsageDescription": "Envía tu voz al equipo conectado al KVM.",
+        "NSLocalNetworkUsageDescription": "Conecta con tu KVM en la red privada o mediante Tailscale.",
+    },
+    "de": {
+        "NSCameraUsageDescription": "Sende das Bild der ausgewählten Kamera an den mit dem KVM verbundenen Computer.",
+        "NSMicrophoneUsageDescription": "Übertrage deine Stimme an den mit dem KVM verbundenen Computer.",
+        "NSLocalNetworkUsageDescription": "Verbinde dich über dein privates Netzwerk oder Tailscale mit deinem KVM.",
+    },
+    "fr": {
+        "NSCameraUsageDescription": "Envoyez la vidéo de la caméra de votre choix à l’ordinateur connecté au KVM.",
+        "NSMicrophoneUsageDescription": "Transmettez votre voix à l’ordinateur connecté au KVM.",
+        "NSLocalNetworkUsageDescription": "Connectez-vous à votre KVM sur votre réseau privé ou via Tailscale.",
+    },
+}
+
+
+def permission_strings(descriptions):
+    return "".join(f'"{key}" = "{text}";\n' for key, text in descriptions.items()).encode("utf-16")
+
+
 ELECTRON = "45.8.2"
 # electron/electron, releases/download/v45.8.2/SHASUMS256.txt
 ARCHIVES = {
@@ -94,6 +124,10 @@ def verify_client(archive, target):
             if info.get("CFBundleShortVersionString") != VERSION:
                 raise ValueError("The macOS bundle version does not match the package version.")
             contents = NAME + ".app/Contents/"
+            for lang, descriptions in PERMISSIONS.items():
+                strings = z.read(contents + "Resources/" + lang + ".lproj/InfoPlist.strings")
+                if strings != permission_strings(descriptions):
+                    raise ValueError(f"Incorrect macOS permission messages for {lang}")
             z.getinfo(contents + "_CodeSignature/CodeResources")
             current = z.getinfo(contents + "Frameworks/Electron Framework.framework/Versions/Current")
             if not stat.S_ISLNK(current.external_attr >> 16):
@@ -129,15 +163,19 @@ def rewrite_bundle(bundle, identifier, main=False):
     if main:
         metadata.update(
             CFBundleIconFile="cielo.icns",
+            CFBundleDevelopmentRegion="en",
+            CFBundleLocalizations=list(PERMISSIONS),
             LSApplicationCategoryType="public.app-category.utilities",
-            NSCameraUsageDescription="Envía la cámara que elijas al equipo conectado al KVM.",
-            NSMicrophoneUsageDescription="Envía tu voz al equipo conectado al KVM.",
-            NSLocalNetworkUsageDescription="Conecta con tu KVM en la red privada o mediante Tailscale.",
+            **PERMISSIONS["en"],
         )
         for key in ("ElectronAsarIntegrity", "NSBluetoothAlwaysUsageDescription",
                     "NSBluetoothPeripheralUsageDescription", "NSAudioCaptureUsageDescription"):
             metadata.pop(key, None)
         resources = contents / "Resources"
+        for lang, descriptions in PERMISSIONS.items():
+            localized = resources / (lang + ".lproj")
+            localized.mkdir(exist_ok=True)
+            (localized / "InfoPlist.strings").write_bytes(permission_strings(descriptions))
         (resources / "electron.icns").unlink()
         shutil.copy2(HERE / "icon.icns", resources / "cielo.icns")
         for license_file in ("LICENSE", "LICENSES.chromium.html"):

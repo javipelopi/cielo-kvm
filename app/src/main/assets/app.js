@@ -18,7 +18,7 @@ function deviceFeatures() {
 }
 const samsung = !desktopClient && deviceFeatures().samsung === true;
 const spen = () => samsung && deviceFeatures().spen === true;
-const localDevice = desktopClient ? ({darwin:"Mac",win32:"PC",linux:"PC"}[window.CieloPlatform] || "equipo") : samsung ? "Galaxy" : "móvil";
+const localDevice = () => desktopClient ? ({darwin:"Mac",win32:"PC",linux:"PC"}[window.CieloPlatform] || tr("equipo")) : samsung ? "Galaxy" : tr("móvil");
 let windows = false, android = false, targetOS = "mac";
 const appleTarget = () => targetOS === "mac" || targetOS === "ipad";
 const titles = {mac:"Mac",win:"Windows",android:"Android",linux:"Linux",ipad:"iPad",bios:"BIOS"};
@@ -121,7 +121,7 @@ $("close").onclick = dismiss;
 $("shade").onclick = (e) => {
   if (e.target === $("shade")) dismiss();
 };
-function ask(title, text, ok = "Continuar", code = "") {
+function ask(title, text, ok = tr("Continuar"), code = "") {
   return new Promise((resolve) => {
     sheet(title);
     p(text);
@@ -137,7 +137,7 @@ function ask(title, text, ok = "Continuar", code = "") {
         },
         "primary",
       ),
-      btn("Cancelar", dismiss, "secondary"),
+      btn(tr("Cancelar"), dismiss, "secondary"),
     );
   });
 }
@@ -155,38 +155,41 @@ function changeNet(n, draft = "") {
     b.classList.toggle("chosen", b.dataset.provider === mode);
     b.setAttribute("aria-pressed", String(b.dataset.provider === mode));
   }
-  $("family").textContent = auto() ? "DETECCIÓN AUTOMÁTICA" : jet() ? "JETKVM   /   LOCAL" : "GLKVM   /   COMET PRO";
-  q('label[for="host"]').textContent = auto() ? "Dirección del KVM" : jet() ? "Dirección del JetKVM" : "Dirección del Comet";
-  $("pass").placeholder = auto() ? "Contraseña local, si la hay" : jet() ? "Si has configurado una clave local" : "Contraseña del Comet";
   const profile = profiles[profileKey()];
   pickedOS = false;
   selectOS(get("os." + profileKey(), get("os", "mac")), false);
-  $("host").placeholder = n === "lan" ? auto() ? "IP o nombre local del KVM" : jet() ? "jetkvm.local o http://192.168.1.21" : "192.168.1.20 o glkvm.local" : "100.x.x.x o nombre MagicDNS";
   $("host").value = draft || profile?.host || "";
   $("pass").value = "";
   $("pass").type = "password";
   currentUser = matchingItem($("host").value)?.user || "admin";
   $("editUser").hidden = !auto() && jet();
-  $("editUser").textContent = auto() && currentUser === "admin" ? "Usuario Comet" : currentUser;
+  homeLabels();
   updateTransport();
+}
+function homeLabels() {
+  $("family").textContent = auto() ? tr("DETECCIÓN AUTOMÁTICA") : jet() ? tr("JETKVM   /   LOCAL") : "GLKVM   /   COMET PRO";
+  q('label[for="host"]').textContent = auto() ? tr("Dirección del KVM") : jet() ? tr("Dirección del JetKVM") : tr("Dirección del Comet");
+  $("host").placeholder = net === "lan" ? auto() ? tr("IP o nombre local del KVM") : jet() ? tr("jetkvm.local o http://192.168.1.21") : tr("192.168.1.20 o glkvm.local") : tr("100.x.x.x o nombre MagicDNS");
+  $("showPass").setAttribute("aria-label", $("pass").type === "password" ? tr("Ver contraseña") : tr("Ocultar contraseña"));
+  $("editUser").textContent = auto() && currentUser === "admin" ? tr("Usuario Comet") : currentUser;
 }
 document.querySelectorAll("[data-net]").forEach((b) => b.onclick = () => {
   if (!busy && !online && net !== b.dataset.net) changeNet(b.dataset.net);
 });
-function updateTransport() {
+function updateTransport(keepSelection = false) {
   const host = $("host").value.trim();
   const http = /^http:\/\//i.test(host);
-  $("transport").textContent = http ? "HTTP sin cifrar · solo JetKVM" :
-    auto() ? "HTTPS · Detección al conectar" : jet() ? "HTTPS por defecto · usa http:// si es necesario" : "Conexión directa por HTTPS";
+  $("transport").textContent = http ? tr("HTTP sin cifrar · solo JetKVM") :
+    auto() ? tr("HTTPS · Detección al conectar") : jet() ? tr("HTTPS por defecto · usa http:// si es necesario") : tr("Conexión directa por HTTPS");
   $("transport").classList.toggle("warn", http);
-  $("remember").checked = false;
+  if (!keepSelection) $("remember").checked = false;
   updateLibrary();
   $("connectMsg").hidden = true;
 }
 $("host").oninput = () => {
   $("pass").value = "";
   currentUser = matchingItem($("host").value)?.user || "admin";
-  $("editUser").textContent = auto() && currentUser === "admin" ? "Usuario Comet" : currentUser;
+  $("editUser").textContent = auto() && currentUser === "admin" ? tr("Usuario Comet") : currentUser;
   updateTransport();
 };
 $("compat").onclick = compatibility;
@@ -201,8 +204,8 @@ document.querySelectorAll("[data-provider]").forEach((b) => b.onclick = () => {
 $("library").onclick = () => { if (!busy && !online) showLibrary(); };
 $("editUser").onclick = () => {
   if (busy) return;
-  sheet("Usuario del Comet");
-  p("Usa el usuario local del KVM. El valor habitual es admin.");
+  sheet(tr("Usuario del Comet"));
+  p(tr("Usa el usuario local del KVM. El valor habitual es admin."));
   const box = el("div", null, "field"),
     input = el("input");
   input.value = currentUser;
@@ -212,7 +215,7 @@ $("editUser").onclick = () => {
   section.append(
     box,
     btn(
-      "Guardar",
+      tr("Guardar"),
       () => {
         currentUser = input.value.trim() || "admin";
         $("editUser").textContent = currentUser;
@@ -224,6 +227,7 @@ $("editUser").onclick = () => {
 };
 $("showPass").onclick = () => {
   $("pass").type = $("pass").type === "text" ? "password" : "text";
+  homeLabels();
 };
 function status(title) {
   $("join").firstElementChild.textContent = title;
@@ -238,25 +242,24 @@ $("connect").onsubmit = async (e) => {
   $("connectMsg").hidden = true;
   for (const t of ["join", "practice", "host", "pass","remember","library"]) $(t).disabled = true;
   $("pass").type = "password";
+  homeLabels();
   try {
     const allowHttp = (auto() || jet()) && /^http:\/\//i.test(host);
-    if (allowHttp && !await ask("JetKVM sin HTTPS",
-      "HTTP no cifra ni la contraseña ni los controles. Usa la dirección de Tailscale de tu JetKVM o una red local de confianza. Comprueba la dirección antes de seguir.",
-      "Conectar por HTTP", host)) return;
-    status(auto() ? "Detectando KVM…" : "Verificando " + family() + "…");
+    if (allowHttp && !await ask(tr("JetKVM sin HTTPS"),
+      tr("HTTP no cifra ni la contraseña ni los controles. Usa la dirección de Tailscale de tu JetKVM o una red local de confianza. Comprueba la dirección antes de seguir."),
+      tr("Conectar por HTTP"), host)) return;
+    status(auto() ? tr("Detectando KVM…") : tr("Verificando {0}…", family()));
     const params = { host, provider:mode, allowHttp };
     let check = await request("probe", params);
     const detected = auto() ? check.provider : mode;
     if (!["jet", "gl"].includes(detected) || (allowHttp && detected !== "jet"))
-      throw Error("No se reconoce este KVM. Comprueba la dirección o elige el modelo.");
+      throw Error(tr("No se reconoce este KVM. Comprueba la dirección o elige el modelo."));
     const model = detected === "jet" ? "JetKVM" : "Comet";
     if (check.verify) {
       const yes = await ask(
-        "Verificar equipo",
-        "Comprueba esta huella SHA-256 con el certificado de " +
-          check.host +
-          " desde un dispositivo de confianza. Cielo bloqueará cualquier cambio.",
-        "Confiar en " + model,
+        tr("Verificar equipo"),
+        tr("Comprueba esta huella SHA-256 con el certificado de {0} desde un dispositivo de confianza. Cielo bloqueará cualquier cambio.", check.host),
+        tr("Confiar en {0}", model),
         check.verify.match(/.{1,4}/g).join(" "),
       );
       if (!yes) {
@@ -264,17 +267,17 @@ $("connect").onsubmit = async (e) => {
         return;
       }
       check = await request("probe", { ...params, pin: check.verify });
-      if (auto() && check.provider !== detected) throw Error("El modelo ha cambiado. Comprueba la dirección y vuelve a conectar.");
+      if (auto() && check.provider !== detected) throw Error(tr("El modelo ha cambiado. Comprueba la dirección y vuelve a conectar."));
     }
-    if (!check.ok) throw Error("No se pudo verificar la identidad del equipo.");
-    status("Conectando a " + model + "…");
+    if (!check.ok) throw Error(tr("No se pudo verificar la identidad del equipo."));
+    status(tr("Conectando a {0}…", model));
     const account = detected === "gl" ? user : "";
     const biometric = canUnlock() && !allowHttp;
     const remember = biometric && $("remember").checked && !!$("pass").value;
     let unlock = false;
     if (biometric && !$("pass").value) {
       unlock = (await request("credential", {action:"status",user:account})).saved === true;
-      if (unlock) status("Confirma tu identidad…");
+      if (unlock) status(tr("Confirma tu identidad…"));
     }
     const login = unlock ? {user:account, usePassword:true} : {user:account,pass:$("pass").value};
     if (remember) login.savePassword = true;
@@ -282,12 +285,12 @@ $("connect").onsubmit = async (e) => {
     $("pass").value = "";
     const deadline = Date.now() + 90000;
     while (r.pending) {
-      if (Date.now() > deadline) throw Error("La autorización ha caducado.");
-      status("Confirma en el Comet…");
+      if (Date.now() > deadline) throw Error(tr("La autorización ha caducado."));
+      status(tr("Confirma en el Comet…"));
       await sleep(1750);
       r = await request("complete");
     }
-    if (!r.ok) throw Error("Sesión rechazada.");
+    if (!r.ok) throw Error(tr("Sesión rechazada."));
     provider = detected;
     save("provider", provider);
     save("lastProvider." + net, provider);
@@ -300,7 +303,7 @@ $("connect").onsubmit = async (e) => {
     $("remember").checked = false;
     saveItem(host,detected,user,undefined,biometric && (unlock || r.saved === true || (!remember && previous?.unlock === true)));
     start(false);
-    if (remember && !r.saved) toast("Sesión iniciada. La contraseña no se ha guardado.");
+    if (remember && !r.saved) toast(tr("Sesión iniciada. La contraseña no se ha guardado."));
   } catch (err) {
     $("pass").value = "";
     $("connectMsg").textContent = err.message;
@@ -308,7 +311,7 @@ $("connect").onsubmit = async (e) => {
     post("disconnect");
   } finally {
     busy = false;
-    status("Conectar");
+    status(tr("Conectar"));
     for (const t of ["join", "practice", "host", "pass","remember","library"]) $(t).disabled = false;
   }
 };
@@ -316,23 +319,23 @@ $("practice").onclick = () => {
   if (!busy) start(true);
 };
 $("help").onclick = () => {
-  sheet(auto() ? "Conectar al KVM" : "Conectar a " + family());
-  heading("1 · Red local o Tailscale");
-  p("Usa la dirección del KVM en tu red. Desde fuera, conecta Tailscale en este dispositivo y usa la IP 100.x o el nombre MagicDNS del KVM. Si usas una ruta de subred, comprueba que también llegue el vídeo WebRTC.");
-  heading("2 · Prepara el KVM");
-  if (auto()) p("Escribe la dirección y pulsa Conectar. Cielo identifica el KVM antes de enviar la contraseña. Si no lo reconoce, elige Comet o JetKVM manualmente.");
-  if (auto() || jet()) p("Completa la configuración inicial en la consola local de JetKVM. Si tu firmware solo sirve HTTP, escribe http:// delante de su dirección. Evita redes públicas.");
-  if (auto() || !jet()) p("En Comet Pro con firmware 1.10.0 o posterior, selecciona WebRTC (FEC) en Session → Video → Transfer. Cielo utiliza ese modo para vídeo y reuniones.");
-  heading("3 · Acceso local");
-  p("Si usas HTTPS, verifica la huella del certificado la primera vez. Mis KVM guarda tus direcciones y perfiles. Para editar el nombre o borrar el acceso, toca ••• junto al equipo." + (canUnlock() ? " En HTTPS puedes marcar Guardar contraseña y confirmar con biometría. La próxima vez deja la clave en blanco." : " Las contraseñas no se guardan."));
-  heading("4 · " + osName() + " como destino");
-  p(android ? AndroidTarget.help.replace(" o DeX si está disponible"," o modo escritorio si está disponible") : "Conecta la salida HDMI del ordenador a la entrada del KVM y su puerto de control USB a un puerto de datos del ordenador. Selecciona el mismo idioma en ambos teclados.");
+  sheet(auto() ? tr("Conectar al KVM") : tr("Conectar a {0}", family()));
+  heading(tr("1 · Red local o Tailscale"));
+  p(tr("Usa la dirección del KVM en tu red. Desde fuera, conecta Tailscale en este dispositivo y usa la IP 100.x o el nombre MagicDNS del KVM. Si usas una ruta de subred, comprueba que también llegue el vídeo WebRTC."));
+  heading(tr("2 · Prepara el KVM"));
+  if (auto()) p(tr("Escribe la dirección y pulsa Conectar. Cielo identifica el KVM antes de enviar la contraseña. Si no lo reconoce, elige Comet o JetKVM manualmente."));
+  if (auto() || jet()) p(tr("Completa la configuración inicial en la consola local de JetKVM. Si tu firmware solo sirve HTTP, escribe http:// delante de su dirección. Evita redes públicas."));
+  if (auto() || !jet()) p(tr("En Comet Pro con firmware 1.10.0 o posterior, selecciona WebRTC (FEC) en Session → Video → Transfer. Cielo utiliza ese modo para vídeo y reuniones."));
+  heading(tr("3 · Acceso local"));
+  p(tr("Si usas HTTPS, verifica la huella del certificado la primera vez. Mis KVM guarda tus direcciones y perfiles. Para editar el nombre o borrar el acceso, toca ••• junto al equipo.") + (canUnlock() ? tr(" En HTTPS puedes marcar Guardar contraseña y confirmar con biometría. La próxima vez deja la clave en blanco.") : tr(" Las contraseñas no se guardan.")));
+  heading(tr("4 · {0} como destino", osName()));
+  p(android ? AndroidTarget.help : tr("Conecta la salida HDMI del ordenador a la entrada del KVM y su puerto de control USB a un puerto de datos del ordenador. Selecciona el mismo idioma en ambos teclados."));
   if (auto() || !jet()) {
-    heading("Reuniones con Comet");
-    p("En el equipo remoto elige UVC Camera, Comet Microphone y salida de audio HDMI. Activa los canales que necesites desde la barra de Cielo.");
+    heading(tr("Reuniones con Comet"));
+    p(tr("En el equipo remoto elige UVC Camera, Comet Microphone y salida de audio HDMI. Activa los canales que necesites desde la barra de Cielo."));
   }
-  row("info", "Compatibilidad", "Funciones y accesorios por modelo", compatibility);
-  section.append(btn("Entendido", dismiss, "primary"));
+  row("info", tr("Compatibilidad"), tr("Funciones y accesorios por modelo"), compatibility);
+  section.append(btn(tr("Entendido"), dismiss, "primary"));
 };
 
 function sky(canvas, practice = false) {
@@ -502,80 +505,83 @@ function resumeDisplay(flags) {
   start(!!(flags & 2), !!(flags & 8));
   if (flags & 4) focusMode(true);
   refitDisplay();
-  if (flags & 16) toast("Pantalla ajustada. Cámara y micro apagados.");
+  if (flags & 16) toast(tr("Pantalla ajustada. Cámara y micro apagados."));
 }
 
-const macActions = [
-  ["Spotlight", "⌘ Espacio", "MetaLeft Space"],
-  ["Cambiar", "⌘ Tab", "MetaLeft Tab"],
-  ["Copiar", "⌘ C", "MetaLeft KeyC"],
-  ["Pegar", "⌘ V", "MetaLeft KeyV"],
-  ["Deshacer", "⌘ Z", "MetaLeft KeyZ"],
-  ["Seleccionar", "⌘ A", "MetaLeft KeyA"],
-  ["Captura", "⇧⌘ 4", "ShiftLeft MetaLeft Digit4"],
-  ["Bloquear", "⌃⌘ Q", "ControlLeft MetaLeft KeyQ"],
-  ["Cerrar", "⌘ W", "MetaLeft KeyW"],
-  ["Buscar", "⌘ F", "MetaLeft KeyF"],
-  ["Cortar", "⌘ X", "MetaLeft KeyX"],
-  ["Rehacer", "⇧⌘ Z", "ShiftLeft MetaLeft KeyZ"],
-  ["Guardar", "⌘ S", "MetaLeft KeyS"],
-  ["Pestaña", "⌘ T", "MetaLeft KeyT"],
-  ["Forzar salida", "⌥⌘ Esc", "AltLeft MetaLeft Escape"],
-  ["Escritorios", "⌃ ↑", "ControlLeft ArrowUp"],
-  ["Anterior", "⌃ ←", "ControlLeft ArrowLeft"],
-  ["Siguiente", "⌃ →", "ControlLeft ArrowRight"],
-  ["Escape", "Esc", "Escape"],
-  ["Intro", "↵", "Enter"],
-  ["Pantalla completa", "⌃⌘ F", "ControlLeft MetaLeft KeyF"],
-];
-const winActions = [
-  ["Inicio", "Win", "MetaLeft"],
-  ["Cambiar", "Alt Tab", "AltLeft Tab"],
-  ["Copiar", "Ctrl C", "ControlLeft KeyC"],
-  ["Pegar", "Ctrl V", "ControlLeft KeyV"],
-  ["Deshacer", "Ctrl Z", "ControlLeft KeyZ"],
-  ["Seleccionar", "Ctrl A", "ControlLeft KeyA"],
-  ["Recorte", "Win ⇧ S", "MetaLeft ShiftLeft KeyS"],
-  ["Bloquear", "Win L", "MetaLeft KeyL"],
-  ["Cerrar ventana", "Alt F4", "AltLeft F4"],
-  ["Buscar", "Ctrl F", "ControlLeft KeyF"],
-  ["Cortar", "Ctrl X", "ControlLeft KeyX"],
-  ["Rehacer", "Ctrl Y", "ControlLeft KeyY"],
-  ["Guardar", "Ctrl S", "ControlLeft KeyS"],
-  ["Pestaña", "Ctrl T", "ControlLeft KeyT"],
-  ["Administrador de tareas", "Ctrl ⇧ Esc", "ControlLeft ShiftLeft Escape"],
-  ["Explorador", "Win E", "MetaLeft KeyE"],
-  ["Escritorio", "Win D", "MetaLeft KeyD"],
-  ["Ejecutar", "Win R", "MetaLeft KeyR"],
-  ["Seguridad", "Ctrl Alt Supr", "ControlLeft AltLeft Delete"],
-  ["Ajustar a la izquierda", "Win ←", "MetaLeft ArrowLeft"],
-  ["Ajustar a la derecha", "Win →", "MetaLeft ArrowRight"],
-  ["Vista de tareas", "Win Tab", "MetaLeft Tab"],
-  ["Pantalla completa", "F11", "F11"],
-];
-const extraProfiles = {
-  linux: [
-    ["Actividades","Super","MetaLeft"], ["Cambiar","Alt Tab","AltLeft Tab"],
-    ["Copiar","Ctrl C","ControlLeft KeyC"], ["Pegar","Ctrl V","ControlLeft KeyV"],
-    ["Terminal","Ctrl Alt T","ControlLeft AltLeft KeyT"], ["Buscar","Ctrl F","ControlLeft KeyF"],
-    ["Bloquear","Super L","MetaLeft KeyL"], ["Cerrar","Alt F4","AltLeft F4"],
-    ["Pegar en terminal","Ctrl ⇧ V","ControlLeft ShiftLeft KeyV"], ["Escritorio","Super D","MetaLeft KeyD"],
-    ["Pantalla completa","F11","F11"], ["Deshacer","Ctrl Z","ControlLeft KeyZ"],
-  ],
-  ipad: [
-    ["Inicio","⌘ H","MetaLeft KeyH"], ["Buscar","⌘ Espacio","MetaLeft Space"],
-    ["Cambiar","⌘ Tab","MetaLeft Tab"], ["Copiar","⌘ C","MetaLeft KeyC"],
-    ["Pegar","⌘ V","MetaLeft KeyV"], ["Seleccionar","⌘ A","MetaLeft KeyA"],
-    ["Deshacer","⌘ Z","MetaLeft KeyZ"], ["Captura","⇧⌘ 3","ShiftLeft MetaLeft Digit3"],
-    ["Rehacer","⇧⌘ Z","ShiftLeft MetaLeft KeyZ"], ["Buscar en página","⌘ F","MetaLeft KeyF"],
-  ],
-  bios: [
-    ["Supr","Del","Delete"], ["Configurar","F2","F2"], ["Arranque","F12","F12"],
-    ["Salir","Esc","Escape"], ["Intro","↵","Enter"], ["Guardar","F10","F10"],
-    ["Arriba","↑","ArrowUp"], ["Abajo","↓","ArrowDown"], ["Izquierda","←","ArrowLeft"],
-    ["Derecha","→","ArrowRight"], ["Avanzar","Tab","Tab"], ["Ayuda","F1","F1"],
-  ],
-};
+function systemShortcuts() {
+  const macActions = [
+    ["Spotlight", tr("⌘ Espacio"), "MetaLeft Space"],
+    [tr("Cambiar"), "⌘ Tab", "MetaLeft Tab"],
+    [tr("Copiar"), "⌘ C", "MetaLeft KeyC"],
+    [tr("Pegar"), "⌘ V", "MetaLeft KeyV"],
+    [tr("Deshacer"), "⌘ Z", "MetaLeft KeyZ"],
+    [tr("Seleccionar"), "⌘ A", "MetaLeft KeyA"],
+    [tr("Captura"), "⇧⌘ 4", "ShiftLeft MetaLeft Digit4"],
+    [tr("Bloquear"), "⌃⌘ Q", "ControlLeft MetaLeft KeyQ"],
+    [tr("Cerrar"), "⌘ W", "MetaLeft KeyW"],
+    [tr("Buscar"), "⌘ F", "MetaLeft KeyF"],
+    [tr("Cortar"), "⌘ X", "MetaLeft KeyX"],
+    [tr("Rehacer"), "⇧⌘ Z", "ShiftLeft MetaLeft KeyZ"],
+    [tr("Guardar"), "⌘ S", "MetaLeft KeyS"],
+    [tr("Pestaña"), "⌘ T", "MetaLeft KeyT"],
+    [tr("Forzar salida"), "⌥⌘ Esc", "AltLeft MetaLeft Escape"],
+    [tr("Escritorios"), "⌃ ↑", "ControlLeft ArrowUp"],
+    [tr("Anterior"), "⌃ ←", "ControlLeft ArrowLeft"],
+    [tr("Siguiente"), "⌃ →", "ControlLeft ArrowRight"],
+    ["Escape", "Esc", "Escape"],
+    [tr("Intro"), "↵", "Enter"],
+    [tr("Pantalla completa"), "⌃⌘ F", "ControlLeft MetaLeft KeyF"],
+  ];
+  const winActions = [
+    [tr("Menú Inicio"), "Win", "MetaLeft"],
+    [tr("Cambiar"), "Alt Tab", "AltLeft Tab"],
+    [tr("Copiar"), "Ctrl C", "ControlLeft KeyC"],
+    [tr("Pegar"), "Ctrl V", "ControlLeft KeyV"],
+    [tr("Deshacer"), "Ctrl Z", "ControlLeft KeyZ"],
+    [tr("Seleccionar"), "Ctrl A", "ControlLeft KeyA"],
+    [tr("Recorte"), "Win ⇧ S", "MetaLeft ShiftLeft KeyS"],
+    [tr("Bloquear"), "Win L", "MetaLeft KeyL"],
+    [tr("Cerrar ventana"), "Alt F4", "AltLeft F4"],
+    [tr("Buscar"), "Ctrl F", "ControlLeft KeyF"],
+    [tr("Cortar"), "Ctrl X", "ControlLeft KeyX"],
+    [tr("Rehacer"), "Ctrl Y", "ControlLeft KeyY"],
+    [tr("Guardar"), "Ctrl S", "ControlLeft KeyS"],
+    [tr("Pestaña"), "Ctrl T", "ControlLeft KeyT"],
+    [tr("Administrador de tareas"), "Ctrl ⇧ Esc", "ControlLeft ShiftLeft Escape"],
+    [tr("Explorador"), "Win E", "MetaLeft KeyE"],
+    [tr("Escritorio"), "Win D", "MetaLeft KeyD"],
+    [tr("Ejecutar"), "Win R", "MetaLeft KeyR"],
+    [tr("Seguridad"), tr("Ctrl Alt Supr"), "ControlLeft AltLeft Delete"],
+    [tr("Ajustar a la izquierda"), "Win ←", "MetaLeft ArrowLeft"],
+    [tr("Ajustar a la derecha"), "Win →", "MetaLeft ArrowRight"],
+    [tr("Vista de tareas"), "Win Tab", "MetaLeft Tab"],
+    [tr("Pantalla completa"), "F11", "F11"],
+  ];
+  const extraProfiles = {
+    linux: [
+      [tr("Actividades"),"Super","MetaLeft"], [tr("Cambiar"),"Alt Tab","AltLeft Tab"],
+      [tr("Copiar"),"Ctrl C","ControlLeft KeyC"], [tr("Pegar"),"Ctrl V","ControlLeft KeyV"],
+      ["Terminal","Ctrl Alt T","ControlLeft AltLeft KeyT"], [tr("Buscar"),"Ctrl F","ControlLeft KeyF"],
+      [tr("Bloquear"),"Super L","MetaLeft KeyL"], [tr("Cerrar"),"Alt F4","AltLeft F4"],
+      [tr("Pegar en terminal"),"Ctrl ⇧ V","ControlLeft ShiftLeft KeyV"], [tr("Escritorio"),"Super D","MetaLeft KeyD"],
+      [tr("Pantalla completa"),"F11","F11"], [tr("Deshacer"),"Ctrl Z","ControlLeft KeyZ"],
+    ],
+    ipad: [
+      [tr("Pantalla de inicio"),"⌘ H","MetaLeft KeyH"], [tr("Buscar"),tr("⌘ Espacio"),"MetaLeft Space"],
+      [tr("Cambiar"),"⌘ Tab","MetaLeft Tab"], [tr("Copiar"),"⌘ C","MetaLeft KeyC"],
+      [tr("Pegar"),"⌘ V","MetaLeft KeyV"], [tr("Seleccionar"),"⌘ A","MetaLeft KeyA"],
+      [tr("Deshacer"),"⌘ Z","MetaLeft KeyZ"], [tr("Captura"),"⇧⌘ 3","ShiftLeft MetaLeft Digit3"],
+      [tr("Rehacer"),"⇧⌘ Z","ShiftLeft MetaLeft KeyZ"], [tr("Buscar en página"),"⌘ F","MetaLeft KeyF"],
+    ],
+    bios: [
+      [tr("Supr"),"Del","Delete"], [tr("Configurar"),"F2","F2"], [tr("Arranque"),"F12","F12"],
+      [tr("Salir"),"Esc","Escape"], [tr("Intro"),"↵","Enter"], [tr("Guardar"),"F10","F10"],
+      [tr("Arriba"),"↑","ArrowUp"], [tr("Abajo"),"↓","ArrowDown"], [tr("Izquierda"),"←","ArrowLeft"],
+      [tr("Derecha"),"→","ArrowRight"], [tr("Avanzar"),"Tab","Tab"], [tr("Ayuda"),"F1","F1"],
+    ],
+  };
+  return extraProfiles[targetOS] || (android ? AndroidTarget.actions : windows ? winActions : macActions);
+}
 let actions, favorites;
 function platformPicker(container) {
   const common = ["mac","win","android"];
@@ -592,19 +598,19 @@ function platformPicker(container) {
     }, chosen ? "chosen" : "");
     b.dataset.os = os;
     b.setAttribute("aria-pressed", String(chosen));
-    if (os === "more") b.setAttribute("aria-label","Más sistemas de destino");
+    if (os === "more") b.setAttribute("aria-label",tr("Más sistemas de destino"));
     return b;
   }));
 }
 function chooseTarget() {
-  sheet("Equipo que controlas","targets");
+  sheet(tr("Equipo que controlas"),"targets");
   const picker = el("div",null,"switch os targets");
   platformPicker(picker);
   section.append(picker);
-  p("Cada perfil guarda el idioma del teclado, los favoritos y las combinaciones que crees. Los atajos dependen del sistema remoto, del escritorio Linux o del fabricante de la placa.");
-  row("monitor", "Cómo conectar un Android", "HDMI y datos USB", androidHelp);
+  p(tr("Cada perfil guarda el idioma del teclado, los favoritos y las combinaciones que crees. Los atajos dependen del sistema remoto, del escritorio Linux o del fabricante de la placa."));
+  row("monitor", tr("Cómo conectar un Android"), tr("HDMI y datos USB"), androidHelp);
 }
-function selectOS(value, persist) {
+function selectOS(value, persist, silent = false) {
   keys?.releaseAll();
   targetOS = Object.hasOwn(titles,value) ? value : "mac";
   windows = value === "win";
@@ -616,23 +622,82 @@ function selectOS(value, persist) {
     save("os", value);
     if (online && !demo) saveItem(profiles[profileKey()].host,provider,currentUser);
   }
-  actions = [...(extraProfiles[targetOS] || (android ? AndroidTarget.actions : windows ? winActions : macActions)), ...personalActions()];
-  favorites = get(shortcutKey(), extraProfiles[targetOS] ? [0,1,2,3,4,5,6] : android ? AndroidTarget.favorites : windows ? [0,1,2,3,15,6,18] : [0,1,2,3,4,6,7])
-    .filter(i => Number.isInteger(i) && actions[i]);
+  actions = [...systemShortcuts(), ...displayPersonalActions()];
+  favorites = loadFavorites();
   $("device").textContent = windows ? "PC" : titles[targetOS];
   $("device").parentElement.classList.toggle("longTitle", ["android","linux"].includes(targetOS));
   $("keyOS").textContent = osName() + " ⇄";
-  $("quickLaunch").setAttribute("aria-label", "Atajos de " + osName());
+  $("quickLaunch").setAttribute("aria-label", tr("Atajos de {0}", osName()));
+  $("quickLaunch").title = $("quickLaunch").getAttribute("aria-label");
   platformPicker($("platform"));
   if (online) {
     shortcuts();
     drawKeys();
     update();
     sync();
-    toast("Teclado y atajos de " + osName());
+    if (!silent) toast(tr("Teclado y atajos de {0}", osName()));
   }
 }
 $("keyOS").onclick = () => windows ? selectOS("mac", true) : chooseTarget();
+// Capture only initial markup, before connection data or user-created names exist.
+const staticLabels = Array.from(document.querySelectorAll("[data-translate]"), node =>
+  [node, node.textContent]);
+const staticAttributes = ["aria-label", "title"].flatMap(attr =>
+  Array.from(document.querySelectorAll("[" + attr + "]"), node =>
+    [node, attr, node.getAttribute(attr)]));
+function translateMarkup() {
+  document.documentElement.lang = CieloI18n.language;
+  for (const [node, source] of staticLabels) node.textContent = tr(source);
+  for (const [node, attr, source] of staticAttributes) node.setAttribute(attr, tr(source));
+  for (const id of ["language","help","fit","expand","exit"])
+    $(id).title = $(id).getAttribute("aria-label");
+}
+function applyLanguage() {
+  translateMarkup();
+  syncNativeLanguage();
+  homeLabels();
+  updateTransport(true);
+  selectOS(targetOS, false, true);
+  $("toast").hidden = true;
+  if (online) {
+    renderTools();
+    if (demo) {
+      $("target").textContent = tr("Prueba · ") + family();
+      practiceLabels();
+    }
+  }
+}
+function languagePicker() {
+  if (busy) return;
+  sheet(tr("Idioma de la interfaz"), "languages");
+  const {names, systemLanguage, preference} = CieloI18n;
+  const choose = (code) => {
+    if (!CieloI18n.choose(code)) return toast(tr("No se pudo guardar el idioma en este dispositivo."));
+    applyLanguage();
+    if (online) settings();
+    else {
+      dismiss();
+      $("language").focus({preventScroll:true});
+    }
+  };
+  const item = (code, label, detail) => {
+    const selected = code === preference;
+    const button = btn("", () => choose(code), "item localeOption", selected ? "check" : "");
+    const text = el("div", label, "grow");
+    if (code !== "auto") text.lang = code;
+    if (detail) text.append(el("div", detail, "sub"));
+    button.dataset.language = code;
+    button.setAttribute("aria-pressed", String(selected));
+    button.append(text);
+    section.append(button);
+  };
+  item("auto", tr("Usar el idioma del sistema"), names[systemLanguage()]);
+  for (const [code, name] of Object.entries(names)) item(code, name);
+  p(tr("La distribución del teclado remoto se ajusta por separado."));
+  section.querySelector("[aria-pressed=true]").focus({preventScroll:true});
+}
+$("language").onclick = languagePicker;
+translateMarkup();
 changeNet(net);
 function shortcuts() {
   $("quick").replaceChildren(
@@ -644,10 +709,11 @@ function shortcuts() {
     }),
     btn("", editShortcuts, "", "edit"),
   );
-  $("quick").lastElementChild.setAttribute("aria-label", "Editar atajos");
+  $("quick").lastElementChild.setAttribute("aria-label", tr("Editar atajos"));
+  $("quick").lastElementChild.title = tr("Editar atajos");
 }
 $("quickLaunch").onclick = () => {
-  sheet("Atajos de " + osName());
+  sheet(tr("Atajos de {0}", osName()));
   const list = el("div", null, "wrap");
   section.append(list);
   for (const index of favorites) {
@@ -663,40 +729,15 @@ $("quickLaunch").onclick = () => {
       ),
     );
   }
-  row("edit", "Editar atajos", "", editShortcuts);
+  row("edit", tr("Editar atajos"), "", editShortcuts);
 };
 function sendShortcut(codes) {
   if (!demo && (!actual.video || hid.status() !== "ready")) {
-    toast("Espera a que haya imagen y control.");
+    toast(tr("Espera a que haya imagen y control."));
     return;
   }
   post("vibrate");
-  if (!keys.combo(codes.split(" "))) toast("No se ha podido enviar el atajo.");
-}
-function editShortcuts() {
-  sheet("Atajos de " + osName());
-  p(
-    "Actívalos en el orden en que quieras verlos. Si el sistema local reserva una combinación, envíala desde esta barra.",
-  );
-  const wrap = el("div", null, "wrap");
-  actions.forEach(([name, hint], i) => {
-    const b = btn(
-      name + "  " + hint,
-      () => {
-        if (favorites.includes(i)) favorites = favorites.filter((v) => v !== i);
-        else favorites.push(i);
-        save(shortcutKey(), favorites);
-        b.classList.toggle("on", favorites.includes(i));
-        shortcuts();
-      },
-      "chip" + (favorites.includes(i) ? " on" : ""),
-    );
-    wrap.append(b);
-  });
-  section.append(wrap);
-  row("plus", "Crear combinación", "Elige teclas y modificadores", shortcutBuilder);
-  if (personalActions().length) row("trash", "Eliminar combinaciones propias", "", manageActions);
-  section.append(btn("Listo", dismiss, "primary"));
+  if (!keys.combo(codes.split(" "))) toast(tr("No se ha podido enviar el atajo."));
 }
 function drawKeys() {
   if (!keys || $("keys").hidden) return;
@@ -708,10 +749,12 @@ function drawKeys() {
           keys.releaseAll();
           opts[layoutKey()] = lang;
           save("opts", opts);
+          actions = [...systemShortcuts(), ...displayPersonalActions()];
+          shortcuts();
           drawKeys();
           toast(
-            { ES: "Español ISO", CH: "Suizo alemán", US: "Inglés de EE. UU." }[lang] +
-              " · usa la misma distribución en el ordenador",
+            { ES: tr("Español ISO"), CH: tr("Suizo alemán"), US: tr("Inglés de EE. UU.") }[lang] +
+              tr(" · usa la misma distribución en el ordenador"),
           );
         },
         (opts[layoutKey()] || "ES") === lang ? "chosen" : "",
@@ -726,11 +769,11 @@ function drawKeys() {
           label,
           () => {
             if (!demo && (!actual.video || hid.status() !== "ready")) {
-              toast("Espera a que haya imagen y control.");
+              toast(tr("Espera a que haya imagen y control."));
               return;
             }
             post("vibrate");
-            if (!keys.tap(code)) toast("Sin conexión de teclado.");
+            if (!keys.tap(code)) toast(tr("Sin conexión de teclado."));
           },
           "key" + (keys.active(code) ? " on" : ""),
         );
@@ -753,6 +796,7 @@ function keyboard(show = $("keys").hidden) {
 }
 $("dismissKeys").onclick = () => keyboard(false);
 function physical(e, down) {
+  if (activeView && captureShortcutKey(e, down)) return;
   if (!online || activeView || !e.code) return;
 
   if (e.code === "Escape" && full) {
@@ -790,15 +834,18 @@ $("handle").onpointerenter = (e) => {
 };
 $("fit").onclick = () => {
   refitDisplay();
-  toast("Imagen ajustada");
+  toast(tr("Imagen ajustada"));
 };
+function practiceLabels() {
+  $("lastKey").textContent = tr("Mueve el cursor");
+  $("testHint").textContent = spen() ? tr("Prueba el ratón, el S Pen o el teclado") : tr("Prueba el ratón, el trackpad o el teclado");
+}
 function testHID() {
   const pressed = new Set();
-  $("lastKey").textContent = "Mueve el cursor";
-  $("testHint").textContent = spen() ? "Prueba el ratón, el S Pen o el teclado" : "Prueba el ratón, el trackpad o el teclado";
+  practiceLabels();
   const label = (text) => {
     $("lastKey").textContent = text;
-    $("testHint").textContent = "Prueba local · no se envía al ordenador";
+    $("testHint").textContent = tr("Prueba local · no se envía al ordenador");
   };
   return {
     status: () => "ready",
@@ -814,7 +861,7 @@ function testHID() {
             .map(
               (c) =>
                 (android ? AndroidTarget.labels : { MetaLeft: appleTarget() ? "⌘" : windows ? "Win" : "Super", ControlLeft: appleTarget() ? "⌃" : "Ctrl",
-                   ShiftLeft: "⇧", AltLeft: appleTarget() ? "⌥" : "Alt", AltRight: "AltGr", Space: "Espacio" })[c] ||
+                   ShiftLeft: "⇧", AltLeft: appleTarget() ? "⌥" : "Alt", AltRight: "AltGr", Space: tr("Espacio") })[c] ||
                 c.replace(/^(Key|Digit)/, ""),
             )
             .join(" + "),
@@ -827,11 +874,11 @@ function testHID() {
       $("cursor").style.top = (y + 32768) / 655.35 + "%";
     },
     button(b, d) {
-      if (d) label({ left: "Clic izquierdo", right: "Clic derecho", middle: "Clic central" }[b]);
+      if (d) label({ left: tr("Clic izquierdo"), right: tr("Clic derecho"), middle: tr("Clic central") }[b]);
       $("cursor").style.background = d ? "#5887ff" : "var(--mint)";
     },
     wheel(x, y) {
-      label("Scroll " + (y > 0 ? "↑" : y < 0 ? "↓" : x > 0 ? "→" : "←"));
+      label(tr("Scroll ") + (y > 0 ? "↑" : y < 0 ? "↓" : x > 0 ? "→" : "←"));
     },
   };
 }
@@ -856,7 +903,7 @@ function appEvent(type, ...args) {
     if (want.mic || want.camera) {
       want.camera = want.mic = false;
       applyMedia();
-      toast("Cámara y micro apagados al salir.");
+      toast(tr("Cámara y micro apagados al salir."));
     }
   } else if (type === "input" && online && hid && !activeView && ["move", "button", "wheel"].includes(a))
     a === "move" ? movePointer(b, c) : hid[a](b, c);
@@ -864,7 +911,7 @@ function appEvent(type, ...args) {
     $("plane").style.transform = "translate(" + b + "px," + c + "px) scale(" + a + ")";
   else if (type === "progress" && $("transfer"))
     $("transfer").textContent =
-      b > 0 ? "Transfiriendo · " + Math.round((100 * a) / b) + " %" : "Transfiriendo…";
+      b > 0 ? tr("Transfiriendo · ") + Math.round((100 * a) / b) + " %" : tr("Transfiriendo…");
 }
 
 let testFeed, sensing = false;
@@ -911,7 +958,7 @@ async function testMedia() {
     } catch (e) {
       if (now !== testGeneration) return;
       want[k] = false;
-      toast("No se ha podido acceder al dispositivo. Revisa los permisos.");
+      toast(tr("No se ha podido acceder al dispositivo. Revisa los permisos."));
     }
   }
   if (now !== testGeneration) return;
@@ -930,7 +977,7 @@ async function testMedia() {
       o.stop(ctx.currentTime + 0.34);
       o.onended = () => ctx.close();
     } catch (e) {
-      toast("No se pudo reproducir el tono.");
+      toast(tr("No se pudo reproducir el tono."));
     }
     want.speaker = false;
   }
@@ -942,7 +989,7 @@ function renderTools() {
   if (!online) return;
   senseCamera(!!want.camera);
   $("cameraTile").hidden = !!opts.noPreview || !want.camera;
-  $("flipLens").setAttribute("aria-label", desktopClient ? "Elegir cámara" : want.facing === "user" ? "Usar cámara trasera" : "Usar cámara frontal");
+  $("flipLens").setAttribute("aria-label", desktopClient ? tr("Elegir cámara") : want.facing === "user" ? tr("Usar cámara trasera") : tr("Usar cámara frontal"));
   sync();
   $("handle").classList.toggle("capture", !!(actual.mic || actual.camera || want.mic || want.camera));
   const lens = activeLens()?.getSettings().facingMode || want.facing;
@@ -952,13 +999,13 @@ function renderTools() {
     .map((k) => icon(k))
     .join("");
   const defs = [
-    ["keyboard", "Teclado", () => keyboard()],
-    ["speaker", "Audio", () => toggleMedia("speaker")],
-    ["mic", "Micro", () => toggleMedia("mic")],
-    ["camera", "Cámara", () => toggleMedia("camera")],
+    ["keyboard", tr("Teclado"), () => keyboard()],
+    ["speaker", tr("Audio"), () => toggleMedia("speaker")],
+    ["mic", tr("Micro"), () => toggleMedia("mic")],
+    ["camera", tr("Cámara"), () => toggleMedia("camera")],
     ["usb", "USB", jet() ? jetStorage : drive],
-    ["extra", "Más", toolbox],
-    ["sliders", "Ajustes", settings],
+    ["extra", tr("Más"), toolbox],
+    ["sliders", tr("Ajustes"), settings],
   ];
   $("tools").replaceChildren(
     ...defs.filter(([k]) => !jet() || demo || !jetPort[k] || typeof jetUSB?.[jetPort[k]] === "boolean").map(([k, text, fn]) => {
@@ -978,12 +1025,12 @@ function update() {
     v = $("remote"),
     ready = control === "ready";
   const state = demo
-    ? "Sin conexión al ordenador"
+    ? tr("Sin conexión al ordenador")
     : !ready
-      ? "Reconectando controles…"
+      ? tr("Reconectando controles…")
       : actual.video
         ? (net === "lan" ? "LAN" : "Tailscale") + " · " + v.videoWidth + " × " + v.videoHeight
-        : "Esperando vídeo…";
+        : tr("Esperando vídeo…");
   if ($("state").textContent !== state) {
     $("state").textContent = state;
     sync();
@@ -991,8 +1038,8 @@ function update() {
   $("indicator").style.background = demo ? "#8bbaff" : ready && actual.video ? "var(--mint)" : "#ffdc8a";
   $("loading").hidden = demo || !!actual.video;
   $("remote").style.opacity = actual.video && !demo ? "1" : "0";
-  q("#loading b").textContent = videoError ? "Reconectando vídeo" : "Conectando vídeo";
-  q("#loading span").textContent = jet() ? (videoError || "WebRTC · JetKVM") : videoError ? "Comprueba WebRTC (FEC) en Ajustes" : "WebRTC · FEC";
+  q("#loading b").textContent = videoError ? tr("Reconectando vídeo") : tr("Conectando vídeo");
+  q("#loading span").textContent = jet() ? (videoError || "WebRTC · JetKVM") : videoError ? tr("Comprueba WebRTC (FEC) en Ajustes") : "WebRTC · FEC";
 }
 setInterval(update, 600);
 function startConference() {
@@ -1023,28 +1070,28 @@ function startConference() {
 function applyMedia() {
   renderTools();
   if (demo) return testMedia();
-  return call.configure({ ...want }).catch((e) => toast("No se pudo iniciar el canal multimedia."));
+  return call.configure({ ...want }).catch((e) => toast(tr("No se pudo iniciar el canal multimedia.")));
 }
 async function enableDevice(k) {
   if (otg[k] !== false) return true;
   const name = {
-    enable_camera: "la webcam",
-    enable_mic: "el micrófono",
-    start_flash: "el USB virtual",
-    start_cdrom: "el lector ISO",
+    enable_camera: tr("la webcam"),
+    enable_mic: tr("el micrófono"),
+    start_flash: tr("el USB virtual"),
+    start_cdrom: tr("el lector ISO"),
   }[k];
   if (
     !(await ask(
-      "Activar " + name,
-      "El Comet tendrá que reconectar sus dispositivos USB. El ratón y el teclado pueden dejar de responder unos segundos. Expulsa antes las unidades en uso.",
-      "Activar",
+      tr("Activar {0}", name),
+      tr("El Comet tendrá que reconectar sus dispositivos USB. El ratón y el teclado pueden dejar de responder unos segundos. Expulsa antes las unidades en uso."),
+      tr("Activar"),
     ))
   )
     return false;
-  toast("Actualizando los dispositivos USB…");
+  toast(tr("Actualizando los dispositivos USB…"));
   await request("enable", { key: k });
   otg = await request("otg");
-  if (!otg[k]) throw Error("Revisa los recursos USB disponibles en el Comet.");
+  if (!otg[k]) throw Error(tr("Revisa los recursos USB disponibles en el Comet."));
   return true;
 }
 async function toggleMedia(k) {
@@ -1074,7 +1121,7 @@ function start(test, listen = false) {
   $("session").hidden = false;
   $("pad").hidden = !test;
   $("remote").hidden = test;
-  $("target").textContent = test ? "Prueba · " + family() : jet() ? "JetKVM" : "Comet Pro";
+  $("target").textContent = test ? tr("Prueba · ") + family() : jet() ? "JetKVM" : "Comet Pro";
   $("state").textContent = "";
   $("plane").style.transform = "";
   post("active");
@@ -1104,15 +1151,15 @@ function start(test, listen = false) {
 }
 async function exit() {
   if (usbBusy || writingText || changingEDID) {
-    toast("Espera a que termine la transferencia.");
+    toast(tr("Espera a que termine la transferencia."));
     return;
   }
   if (
     !demo &&
     !(await ask(
-      "Cerrar conexión",
-      "Se apagarán el micrófono y la cámara. Las unidades montadas seguirán conectadas al ordenador.",
-      "Cerrar sesión",
+      tr("Cerrar conexión"),
+      tr("Se apagarán el micrófono y la cámara. Las unidades montadas seguirán conectadas al ordenador."),
+      tr("Cerrar sesión"),
     ))
   )
     return;
@@ -1179,16 +1226,16 @@ $("flipLens").onclick = async () => {
     }
   } finally { button.disabled = false; }
 };
-const qualityNames = { eco: "Ahorro", auto: "Auto", hd: "Full HD" };
+const qualityNames = { get eco() { return tr("Ahorro"); }, auto: "Auto", hd: "Full HD" };
 function cameraChoice() {
   return [want.facing, want.device, want.quality].join("/");
 }
 function cameraLabel() {
-  return want.device ? (opts.lensName || "Cámara elegida") : desktopClient ? "Automática" : want.facing === "user" ? "Frontal" : "Trasera";
+  return want.device ? (opts.lensName || tr("Cámara elegida")) : desktopClient ? tr("Automática") : want.facing === "user" ? tr("Frontal") : tr("Trasera");
 }
 let cameraView = 0, sample;
 async function cameraSettings() {
-  sheet("Cámara y calidad", "camera");
+  sheet(tr("Cámara y calidad"), "camera");
   const generation = ++cameraView;
   const visible = () => activeView === "camera" && generation === cameraView && online;
   const select = async (options) => {
@@ -1204,27 +1251,27 @@ async function cameraSettings() {
     quality.append(b);
   }
   section.append(quality);
-  p(jet() ? "La cámara usa MJPEG. La calidad seleccionada adapta la compresión. El equipo remoto negocia la resolución de la webcam USB." : {
-    eco: "640 × 480 a 24 fps. WebRTC intenta limitar la cámara a 850 kb/s.",
-    auto: "960 × 720 a 30 fps. Formato 4∶3 para el Comet. WebRTC adapta el envío a la red.",
-    hd: "1920 × 1080 a 30 fps. Mayor consumo de datos. El Comet puede recortar o reducir la imagen.",
+  p(jet() ? tr("La cámara usa MJPEG. La calidad seleccionada adapta la compresión. El equipo remoto negocia la resolución de la webcam USB.") : {
+    eco: tr("640 × 480 a 24 fps. WebRTC intenta limitar la cámara a 850 kb/s."),
+    auto: tr("960 × 720 a 30 fps. Formato 4∶3 para el Comet. WebRTC adapta el envío a la red."),
+    hd: tr("1920 × 1080 a 30 fps. Mayor consumo de datos. El Comet puede recortar o reducir la imagen."),
   }[want.quality]);
   const metrics = el("div", null, "cameraStats");
   metrics.id = "cameraStats";
   section.append(metrics);
   reportCamera();
-  row("switch", "Girar imagen 90°", opts.trim ? "Corrección · " + opts.trim*90 + "°" : "Giro automático", () => {
+  row("switch", tr("Girar imagen 90°"), opts.trim ? tr("Corrección · ") + opts.trim*90 + "°" : tr("Giro automático"), () => {
     opts.trim = ((opts.trim || 0) + 1) % 4;
     cameraTrim(opts.trim);
     save("opts", opts);
     cameraSettings();
   });
-  heading("Cámara del " + localDevice);
+  heading(tr("Cámara del {0}", localDevice()));
   const choose = (facing, device = "", lensName = "") => select({facing, device, lensName});
-  for (const [side, name] of desktopClient ? [["user","Predeterminada"]] : [["user", "Frontal"], ["environment", "Trasera"]]) {
-    row("camera", name, "Automática", () => choose(side), !want.device && want.facing === side).dataset.side = side;
+  for (const [side, name] of desktopClient ? [["user",tr("Predeterminada")]] : [["user", tr("Frontal")], ["environment", tr("Trasera")]]) {
+    row("camera", name, tr("Automática"), () => choose(side), !want.device && want.facing === side).dataset.side = side;
   }
-  if (want.camera && !desktopClient) p("Usa las flechas de la vista previa para cambiar de cámara. Cambiar la calidad puede interrumpir el vídeo unos segundos.");
+  if (want.camera && !desktopClient) p(tr("Usa las flechas de la vista previa para cambiar de cámara. Cambiar la calidad puede interrumpir el vídeo unos segundos."));
   const list = el("div");
   section.append(list);
   async function detect(ask) {
@@ -1238,7 +1285,7 @@ async function cameraSettings() {
       devices = (await navigator.mediaDevices.enumerateDevices())
         .filter(d => d.kind === "videoinput" && d.deviceId && d.label);
     } catch (_) {
-      if (visible()) toast("No se han podido consultar las cámaras. Comprueba el permiso.");
+      if (visible()) toast(tr("No se han podido consultar las cámaras. Comprueba el permiso."));
     } finally {
       temporary?.getTracks().forEach(t => t.stop());
     }
@@ -1251,13 +1298,13 @@ async function cameraSettings() {
       list.append(b);
     }
     if (!devices.length && !ask && !want.camera) {
-      list.append(btn("Detectar cámaras", async b => { b.disabled = true; await detect(true); }, "secondary"),
-        el("p","Abre la cámara brevemente para leer los nombres. El vídeo de detección se queda en el " + localDevice + "."));
+      list.append(btn(tr("Detectar cámaras"), async b => { b.disabled = true; await detect(true); }, "secondary"),
+        el("p",tr("Abre la cámara brevemente para leer los nombres. El vídeo de detección se queda en el {0}.", localDevice())));
     } else {
-      list.append(el("p", desktopClient ? "Aparecen las cámaras que comparte el sistema." : "Solo aparecen los objetivos que Android comparte con WebView. Algunos se agrupan en una cámara."));
+      list.append(el("p", desktopClient ? tr("Aparecen las cámaras que comparte el sistema.") : tr("Solo aparecen los objetivos que Android comparte con WebView. Algunos se agrupan en una cámara.")));
     }
     if (want.device && !devices.some(d => d.deviceId === want.device))
-      list.append(el("p","No se encuentra la cámara guardada. Elige otra cámara."));
+      list.append(el("p",tr("No se encuentra la cámara guardada. Elige otra cámara.")));
   }
   await detect(false);
 }
@@ -1266,23 +1313,23 @@ async function reportCamera() {
   if (!box) return;
   const track = activeLens();
   if (!track || track.readyState !== "live") {
-    box.textContent = "Cámara apagada · " + cameraLabel();
+    box.textContent = tr("Cámara apagada · ") + cameraLabel();
     return;
   }
   const t = track.getSettings();
-  const summary = ["Captura local · " + (t.width ? t.width + " × " + t.height : "activa")];
-  if (demo) summary.push("Prueba local · sin envío");
+  const summary = [tr("Captura local · ") + (t.width ? t.width + " × " + t.height : tr("activa"))];
+  if (demo) summary.push(tr("Prueba local · sin envío"));
   else if (jet()) {
     const stats = call?.cameraStats;
-    summary.push(stats ? "JetKVM · MJPEG · " + stats.width+" × "+stats.height+" · "+Math.round(stats.fps || 0)+" fps" : "Esperando que el equipo abra la cámara");
+    summary.push(stats ? "JetKVM · MJPEG · " + stats.width+" × "+stats.height+" · "+Math.round(stats.fps || 0)+" fps" : tr("Esperando que el equipo abra la cámara"));
   } else {
     const pc = call?.peers.video?.pc;
-    let output = "Esperando datos de envío…";
+    let output = tr("Esperando datos de envío…");
     try {
       const stats = await pc.getStats();
       stats.forEach(r => {
         if (r.type !== "outbound-rtp" || r.kind !== "video" || !r.bytesSent) return;
-        const parts = ["Envío al Comet"];
+        const parts = [tr("Envío al Comet")];
         const codec = stats.get(r.codecId)?.mimeType?.split("/")[1];
         if (codec) parts.push(codec);
         if (r.frameWidth && r.frameHeight) parts.push(r.frameWidth + " × " + r.frameHeight);
@@ -1300,48 +1347,49 @@ async function reportCamera() {
 setInterval(reportCamera, 1500);
 
 function settings() {
-  sheet("Ajustes", "settings");
-  row("fit", "Reajustar pantalla", samsung ? "Reajustar al pasar de DeX al móvil o al monitor" : "Volver a encajar el vídeo en la ventana", () => {
+  sheet(tr("Ajustes"), "settings");
+  row("fit", tr("Reajustar pantalla"), samsung ? tr("Reajustar al pasar de DeX al móvil o al monitor") : tr("Volver a encajar el vídeo en la ventana"), () => {
     dismiss();
     post("refreshDisplay");
   }).id = "refreshDisplay";
-  if (!demo) row("mouse","Alinear el ratón","Corregir desfase de posición y escala",pointerPanel).id="alignPointer";
-  row("extra", "Herramientas de " + family(), "Vídeo, encendido, texto y consola", toolbox);
+  if (!demo) row("mouse",tr("Alinear el ratón"),tr("Corregir desfase de posición y escala"),pointerPanel).id="alignPointer";
+  row("extra", tr("Herramientas de {0}", family()), tr("Vídeo, encendido, texto y consola"), toolbox);
   const item = !demo && matchingItem(profiles[profileKey()]?.host);
-  if (item?.unlock && !desktopClient) row("lock","Borrar contraseña guardada","Conservar este KVM en la lista",async ()=>{
+  if (item?.unlock && !desktopClient) row("lock",tr("Borrar contraseña guardada"),tr("Conservar este KVM en la lista"),async ()=>{
     const id=epoch;
-    if (!await ask("Borrar contraseña","Se pedirá de nuevo al conectar. Se conservan el equipo y sus perfiles.","Borrar") || id!==epoch) return;
+    if (!await ask(tr("Borrar contraseña"),tr("Se pedirá de nuevo al conectar. Se conservan el equipo y sus perfiles."),tr("Borrar")) || id!==epoch) return;
     await request("credential",{action:"clear",user:jet() ? "" : currentUser});
     if (id!==epoch) return;
     saveItem(item.host,provider,currentUser,item.name,false);
-    toast("Contraseña eliminada.");
+    toast(tr("Contraseña eliminada."));
   });
-  heading("Equipo que controlas");
+  row("globe", tr("Idioma de la interfaz"), CieloI18n.names[CieloI18n.language], languagePicker).id = "languageSettings";
+  heading(tr("Equipo que controlas"));
   const picker = el("div", null, "switch os targets");
   platformPicker(picker);
   section.append(picker);
-  row("edit", "Atajos de " + osName(), favorites.length + " acciones rápidas", editShortcuts);
-  if (android) row("info", "Conectar un Android", "HDMI y control por USB", androidHelp);
-  if (spen()) row("mouse", "Clic derecho con el S Pen", "Mantén la punta quieta sobre la pantalla", () => toggle("noPenHold"), !opts.noPenHold);
+  row("edit", tr("Atajos de {0}", osName()), favorites.length === 1 ? tr("1 acción rápida") : tr("{0} acciones rápidas", favorites.length), editShortcuts);
+  if (android) row("info", tr("Conectar un Android"), tr("HDMI y control por USB"), androidHelp);
+  if (spen()) row("mouse", tr("Clic derecho con el S Pen"), tr("Mantén la punta quieta sobre la pantalla"), () => toggle("noPenHold"), !opts.noPenHold);
   if (!desktopClient) row(
     "mouse",
-    opts.pad ? "Dedo como trackpad" : "Toque directo",
-    opts.pad ? "Desliza para mover. Toca para hacer clic." : "El cursor va al punto que tocas.",
+    opts.pad ? tr("Dedo como trackpad") : tr("Toque directo"),
+    opts.pad ? tr("Desliza para mover. Toca para hacer clic.") : tr("El cursor va al punto que tocas."),
     () => toggle("pad"),
   );
-  row("sliders", "Invertir la rueda", "Solo para el ratón físico", () => toggle("reverse"), opts.reverse);
-  if (targetOS === "mac") row("keyboard", "Usar Ctrl como ⌘", "En el teclado físico", () => toggle("ctrl"), opts.ctrl);
+  row("sliders", tr("Invertir la rueda"), tr("Solo para el ratón físico"), () => toggle("reverse"), opts.reverse);
+  if (targetOS === "mac") row("keyboard", tr("Usar Ctrl como ⌘"), tr("En el teclado físico"), () => toggle("ctrl"), opts.ctrl);
 
   if (jet()) {
-    if (!demo) row("activity", "Diagnóstico", "Vídeo, WebRTC y USB", jetDiagnostics);
+    if (!demo) row("activity", tr("Diagnóstico"), tr("Vídeo, WebRTC y USB"), jetDiagnostics);
   }
   if (!jet() || demo || typeof jetUSB?.camera === "boolean") {
-  heading("Videoconferencia");
-  row("camera", "Cámara y calidad", cameraLabel() + " · " + qualityNames[want.quality], cameraSettings).id = "cameraSettings";
+  heading(tr("Videoconferencia"));
+  row("camera", tr("Cámara y calidad"), cameraLabel() + " · " + qualityNames[want.quality], cameraSettings).id = "cameraSettings";
   row(
     "eye",
-    "Vista previa de tu cámara",
-    "Local, en la esquina inferior derecha",
+    tr("Vista previa de tu cámara"),
+    tr("Local, en la esquina inferior derecha"),
     () => {
       opts.noPreview = !opts.noPreview;
       save("opts", opts);
@@ -1351,10 +1399,10 @@ function settings() {
     !opts.noPreview,
   );
   }
-  if (!desktopClient) row("help", spen() ? "Gestos y S Pen" : "Gestos y ratón", "Zoom, arrastre y clic derecho", gestures);
+  if (!desktopClient) row("help", spen() ? tr("Gestos y S Pen") : tr("Gestos y ratón"), tr("Zoom, arrastre y clic derecho"), gestures);
   if (!demo && !jet()) {
-    row("activity", "Diagnóstico", "Vídeo, sonido y USB", diagnostics);
-    row("reload", "Reiniciar vídeo y audio", "Apaga la cámara y el micrófono", () => {
+    row("activity", tr("Diagnóstico"), tr("Vídeo, sonido y USB"), diagnostics);
+    row("reload", tr("Reiniciar vídeo y audio"), tr("Apaga la cámara y el micrófono"), () => {
       dismiss();
       call.stop();
       want.mic = want.camera = false;
@@ -1368,42 +1416,42 @@ function settings() {
   }
 }
 function gestures() {
-  sheet("Control remoto");
-  heading("Dedo");
+  sheet(tr("Control remoto"));
+  heading(tr("Dedo"));
   p(
-    "Toca para hacer clic. Mantén pulsado para el menú contextual. Para arrastrar, toca dos veces y desliza sin levantar el dedo tras el segundo toque.",
+    tr("Toca para hacer clic. Mantén pulsado para el menú contextual. Para arrastrar, toca dos veces y desliza sin levantar el dedo tras el segundo toque."),
   );
-  heading("Dos o tres dedos");
+  heading(tr("Dos o tres dedos"));
   p(
-    "Desplaza con dos dedos o pellizca para ampliar. Con tres, mueve la imagen ampliada. El botón de encuadre restablece el zoom.",
+    tr("Desplaza con dos dedos o pellizca para ampliar. Con tres, mueve la imagen ampliada. El botón de encuadre restablece el zoom."),
   );
   if (spen()) {
   heading("S Pen");
   p(
-    "Acerca la punta y pulsa y suelta el botón lateral, o mantén el botón al tocar. Si Samsung abre Air Command, mantén la punta quieta sobre la pantalla sin pulsar el botón. Puedes desactivar la pulsación larga en Ajustes.",
+    tr("Acerca la punta y pulsa y suelta el botón lateral, o mantén el botón al tocar. Si Samsung abre Air Command, mantén la punta quieta sobre la pantalla sin pulsar el botón. Puedes desactivar la pulsación larga en Ajustes."),
   );
   }
-  heading(samsung ? "DeX" : "Ratón");
+  heading(samsung ? "DeX" : tr("Ratón"));
   p(
-    "Usa el ratón directamente. La rueda y los botones se envían al ordenador. En pantalla completa, acerca el cursor al borde superior para volver a la barra.",
+    tr("Usa el ratón directamente. La rueda y los botones se envían al ordenador. En pantalla completa, acerca el cursor al borde superior para volver a la barra."),
   );
 }
 async function diagnostics() {
-  sheet("Diagnóstico", "diag");
-  p("Consultando el Comet…");
+  sheet(tr("Diagnóstico"), "diag");
+  p(tr("Consultando el Comet…"));
   const visible = currentPanel();
   const [dev,info,cap] = await Promise.all([optional(request("otg")),optional(gl("info")),optional(gl("capability"))]);
   if (!visible()) return;
   if (dev) otg = dev;
   section.replaceChildren();
-  const yn = (v) => (v === true ? "Activo" : v === false ? "Inactivo" : "Sin datos");
-  heading("Conexión");
+  const yn = (v) => (v === true ? tr("Activo") : v === false ? tr("Inactivo") : tr("Sin datos"));
+  heading(tr("Conexión"));
   p(
-    (net === "lan" ? "Red local" : "Tailscale") +
+    (net === "lan" ? tr("Red local") : "Tailscale") +
       " · " +
       profiles[profileKey()].host +
       " · " +
-      (hid.status() === "ready" ? "Controles conectados" : "Sin controles"),
+      (hid.status() === "ready" ? tr("Controles conectados") : tr("Sin controles")),
   );
   const detail = [info?.system?.kvmd?.version, cap?.capability?.cpu_model].filter(v => typeof v === "string");
   if (detail.length) p("Comet · " + detail.join(" · "));
@@ -1415,14 +1463,14 @@ async function diagnostics() {
   p(
     actual.video
       ? $("remote").videoWidth + " × " + $("remote").videoHeight
-      : videoError || "Esperando vídeo…",
+      : videoError || tr("Esperando vídeo…"),
   );
   p(
-    "Audio HDMI · " +
+    tr("Audio HDMI · ") +
       yn(actual.speaker) +
-      " · Micro · " +
+      tr(" · Micro · ") +
       yn(actual.mic) +
-      " · Cámara · " +
+      tr(" · Cámara · ") +
       yn(actual.camera),
   );
   const camStats = el("div", null, "cameraStats");
@@ -1431,10 +1479,10 @@ async function diagnostics() {
   reportCamera();
   if (dev)
     for (const [k, label] of Object.entries({
-      enable_mic: "Micrófono USB",
-      enable_camera: "Webcam USB",
-      start_flash: "Disco USB",
-      start_cdrom: "Lector ISO",
+      enable_mic: tr("Micrófono USB"),
+      enable_camera: tr("Webcam USB"),
+      start_flash: tr("Disco USB"),
+      start_cdrom: tr("Lector ISO"),
     })) {
       row(
         "usb",
@@ -1449,17 +1497,17 @@ async function diagnostics() {
         dev[k] === true,
       ).disabled = dev[k] !== false;
     }
-  else p("Comprueba los dispositivos USB en la consola del Comet.");
-  p("La cámara requiere el firmware 1.10.0 o posterior y WebRTC (FEC).");
+  else p(tr("Comprueba los dispositivos USB en la consola del Comet."));
+  p(tr("La cámara requiere el firmware 1.10.0 o posterior y WebRTC (FEC)."));
   section.append(
     btn(
-      "Preparar WebRTC (FEC)",
+      tr("Preparar WebRTC (FEC)"),
       async () => {
         if (
           await ask(
-            "Cambiar transmisión",
-            "Se desactivará WebRTC (Native) en el Comet y se reiniciará la transmisión. Otras sesiones pueden interrumpirse.",
-            "Continuar",
+            tr("Cambiar transmisión"),
+            tr("Se desactivará WebRTC (Native) en el Comet y se reiniciará la transmisión. Otras sesiones pueden interrumpirse."),
+            tr("Continuar"),
           )
         ) {
           await request("fec");
@@ -1482,22 +1530,22 @@ const size = (n) =>
         : Math.ceil(n / 1024) + " kB";
 async function drive() {
   if (demo) {
-    sheet("USB virtual");
+    sheet(tr("USB virtual"));
     p(
-      "Al conectarte, aquí podrás subir archivos al Comet y montar su almacenamiento como una unidad USB en el ordenador. También podrás montar imágenes ISO.",
+      tr("Al conectarte, aquí podrás subir archivos al Comet y montar su almacenamiento como una unidad USB en el ordenador. También podrás montar imágenes ISO."),
     );
-    heading("Para recuperar archivos");
+    heading(tr("Para recuperar archivos"));
     p(
-      "Copia los archivos a la unidad desde el ordenador, expúlsala en el ordenador y desconéctala desde Cielo. Después podrás guardarlos en el " + localDevice + ".",
+      tr("Copia los archivos a la unidad desde el ordenador, expúlsala en el ordenador y desconéctala desde Cielo. Después podrás guardarlos en el {0}.", localDevice()),
     );
     return;
   }
   if (usbBusy) {
-    toast("Hay una operación en curso.");
+    toast(tr("Hay una operación en curso."));
     return;
   }
-  sheet("USB virtual", "drive");
-  p("Leyendo el almacenamiento…");
+  sheet(tr("USB virtual"), "drive");
+  p(tr("Leyendo el almacenamiento…"));
   let state;
   try {
     state = await request("state");
@@ -1505,7 +1553,7 @@ async function drive() {
     if (activeView === "drive") {
       section.replaceChildren();
       p(e.message);
-      row("reload", "Volver a intentar", "", drive);
+      row("reload", tr("Volver a intentar"), "", drive);
     }
     return;
   }
@@ -1514,62 +1562,62 @@ async function drive() {
   const mounted = state.drive_partition?.connected,
     iso = state.drive?.connected;
   if (state.busy) {
-    p("El Comet está ocupado.");
-    row("reload", "Actualizar", "", drive);
+    p(tr("El Comet está ocupado."));
+    row("reload", tr("Actualizar"), "", drive);
     return;
   }
   if (mounted || iso) {
-    heading(mounted ? "USB conectado al ordenador" : "Imagen conectada al ordenador");
+    heading(mounted ? tr("USB conectado al ordenador") : tr("Imagen conectada al ordenador"));
     p(
-      "Expulsa la unidad en el ordenador antes de desconectarla. Las transferencias se reanudan al desmontarla.",
+      tr("Expulsa la unidad en el ordenador antes de desconectarla. Las transferencias se reanudan al desmontarla."),
     );
     section.append(
       btn(
-        "Ya la he expulsado · Desconectar",
+        tr("Ya la he expulsado · Desconectar"),
         () => changeDrive(mounted ? "eject" : "ejectDisc"),
         "primary",
       ),
     );
   } else {
     if (otg.start_flash === false)
-      row("usb", "Activar disco USB", "Permite compartir archivos con el ordenador", async () => {
+      row("usb", tr("Activar disco USB"), tr("Permite compartir archivos con el ordenador"), async () => {
         if (await enableDevice("start_flash")) drive();
       });
     const store = state.storage,
       files = Object.entries(store?.images || {});
     if (!state.online || !store) {
-      p("Almacenamiento no disponible. Revisa los dispositivos USB en Ajustes.");
+      p(tr("Almacenamiento no disponible. Revisa los dispositivos USB en Ajustes."));
       return;
     }
     const free = store.parts?.[""]?.free ?? store.free;
-    p(files.length + " archivos" + (free != null ? " · " + size(free) + " libres" : ""));
+    p((files.length === 1 ? tr("1 archivo") : tr("{0} archivos", files.length)) + (free != null ? " · " + tr("{0} libres", size(free)) : ""));
     if (otg.start_flash !== false)
-      section.append(btn("Montar USB en el ordenador", () => changeDrive("mount"), "primary", "usb"));
-    section.append(btn("Subir desde el " + localDevice, () => changeDrive("upload"), "secondary", "upload"));
-    row("download", "Imagen desde URL", "Descargar en el Comet", remoteMedia);
-    if (files.length) heading("Archivos del Comet");
+      section.append(btn(tr("Montar USB en el ordenador"), () => changeDrive("mount"), "primary", "usb"));
+    section.append(btn(tr("Subir desde el {0}", localDevice()), () => changeDrive("upload"), "secondary", "upload"));
+    row("download", tr("Imagen desde URL"), tr("Descargar en el Comet"), remoteMedia);
+    if (files.length) heading(tr("Archivos del Comet"));
     for (const [name, file] of files) {
       row(
         "download",
         name,
-        file.complete === false ? "Incompleto" : size(file.size) + " · Guardar en " + (desktopClient ? localDevice : "Android"),
+        file.complete === false ? tr("Incompleto") : size(file.size) + " · " + tr("Guardar en {0}", desktopClient ? localDevice() : "Android"),
         () => changeDrive("download", { name }),
       ).disabled = file.complete === false;
       if (/\.iso$/i.test(name) && file.complete !== false)
-        row("usb", "Montar como CD/DVD", "Solo lectura", async () => {
+        row("usb", tr("Montar como CD/DVD"), tr("Solo lectura"), async () => {
           if (await enableDevice("start_cdrom")) changeDrive("disc", { name });
         });
       if (/\.(img|raw|iso)$/i.test(name) && file.complete !== false)
-        row("usb", "Montar como disco USB", "Imagen de disco · Solo lectura", async () => {
+        row("usb", tr("Montar como disco USB"), tr("Imagen de disco · Solo lectura"), async () => {
           if (await enableDevice("start_cdrom")) changeDrive("disc", { name, disk: true });
         });
-      row("usb", "Eliminar del Comet", name, async () => {
-        if (await confirmed("Eliminar archivo", "Se borrará " + name + " del almacenamiento del Comet de forma permanente.",
-            () => request("remove", {name}), "Eliminar")) await drive();
+      row("usb", tr("Eliminar del Comet"), name, async () => {
+        if (await confirmed(tr("Eliminar archivo"), tr("Se borrará {0} del almacenamiento del Comet de forma permanente.", name),
+            () => request("remove", {name}), tr("Eliminar"))) await drive();
       });
     }
   }
-  row("reload", "Actualizar", "", drive);
+  row("reload", tr("Actualizar"), "", drive);
 }
 async function changeDrive(op, args = {}) {
   if (usbBusy) return;
@@ -1577,15 +1625,15 @@ async function changeDrive(op, args = {}) {
   if (
     op === "mount" &&
     !(await ask(
-      "Compartir unidad",
-      "Todos los archivos de esta unidad estarán disponibles para lectura y escritura en el ordenador remoto.",
-      "Montar USB",
+      tr("Compartir unidad"),
+      tr("Todos los archivos de esta unidad estarán disponibles para lectura y escritura en el ordenador remoto."),
+      tr("Montar USB"),
     ))
   )
     return;
   usbBusy = true;
-  sheet("USB virtual", "transfer");
-  const msg = el("p", "Esperando al dispositivo…");
+  sheet(tr("USB virtual"), "transfer");
+  const msg = el("p", tr("Esperando al dispositivo…"));
   msg.id = "transfer";
   section.append(msg);
   try {
@@ -1601,9 +1649,9 @@ async function changeDrive(op, args = {}) {
           break;
         }
       }
-      if (!confirmed) throw Error("El Comet aún no ha confirmado el cambio. Comprueba el estado.");
+      if (!confirmed) throw Error(tr("El Comet aún no ha confirmado el cambio. Comprueba el estado."));
     }
-    toast("Operación completada");
+    toast(tr("Operación completada"));
   } catch (e) {
     toast(e.message);
   } finally {
@@ -1660,7 +1708,7 @@ async function measure() {
     const values = [];
     if (Number.isFinite(fps)) values.push(fps.toFixed(0) + " fps");
     if (Number.isFinite(latency)) values.push(latency.toFixed(0) + " ms RTT");
-    if (Number.isFinite(loss)) values.push(loss.toFixed(1) + " % perdido");
+    if (Number.isFinite(loss)) values.push(tr("{0} % perdido", loss.toFixed(1)));
     if ($("signal")) $("signal").textContent = values.join(" · ");
   } catch (_) {}
 }

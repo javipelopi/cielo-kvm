@@ -1,11 +1,6 @@
 "use strict";
 (() => {
   const quick = document.getElementById("quick");
-  const showOverflow = () => quick.classList.toggle("has-more",
-    quick.scrollWidth - quick.clientWidth - quick.scrollLeft > 1);
-  new ResizeObserver(showOverflow).observe(quick);
-  new MutationObserver(showOverflow).observe(quick, {childList: true});
-  quick.addEventListener("scroll", showOverflow);
   quick.addEventListener("wheel", event => {
     if (event.deltaX || !event.deltaY || quick.scrollWidth <= quick.clientWidth) return;
     event.preventDefault();

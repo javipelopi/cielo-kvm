@@ -21,6 +21,7 @@
           ><span>Cielo <small>KVM</small></span>
         </div>
         <div id="platform" class="switch os" role="group" aria-label="Sistema que controlas"></div>
+        <button class="round" id="language" data-i="globe" aria-label="Idioma" aria-haspopup="dialog"></button>
         <button class="round" id="help" data-i="help" aria-label="Guía de conexión"></button>
       </header>
       <div class="landing">
@@ -28,7 +29,7 @@
           <canvas id="space" aria-hidden="true"></canvas>
           <div class="heroCopy">
             <small class="eyebrow"><span class="dot"></span><span id="family">DETECCIÓN AUTOMÁTICA</span></small>
-            <h1>Tu <b id="device">Mac</b>, <span>contigo.</span></h1>
+            <h1><strong data-translate>Tu</strong> <b id="device">Mac</b>, <span data-translate>contigo.</span></h1>
           </div>
         </section>
         <section class="formBox">
@@ -43,7 +44,7 @@
                  aria-label="Comparar funciones de GLKVM y JetKVM" title="Compatibilidad"></button>
             </div>
             <div class="switch" id="net" role="group" aria-label="Red">
-              <button type="button" class="chosen" data-net="lan"><i data-i="lan"></i>Red local</button
+              <button type="button" class="chosen" data-net="lan"><i data-i="lan"></i><span data-translate>Red local</span></button
               ><button type="button" data-net="tail"><i data-i="tail"></i>Tailscale</button>
             </div>
             <div class="line">
@@ -64,7 +65,7 @@
               />
             </div>
             <div class="line">
-              <label for="pass">Contraseña</label
+              <label for="pass" data-translate>Contraseña</label
               ><button type="button" id="editUser" class="plain">admin</button>
             </div>
             <div class="field">
@@ -84,9 +85,9 @@
             </div>
             <label id="rememberLine" hidden><input type="checkbox" id="remember"/><span id="rememberText">Guardar contraseña con biometría</span></label>
             <div id="connectMsg" role="status" hidden></div>
-            <button id="join" class="primary"><span>Conectar</span><i data-i="arrow"></i></button>
+            <button id="join" class="primary"><span data-translate>Conectar</span><i data-i="arrow"></i></button>
           </form>
-          <button class="ghost" id="practice"><i data-i="pointer"></i>Probar los controles</button>
+          <button class="ghost" id="practice"><i data-i="pointer"></i><span data-translate>Probar los controles</span></button>
         </section>
       </div>
       <footer><i data-i="shield"></i><span id="transport">Conexión directa por HTTPS</span></footer>
@@ -99,7 +100,7 @@
           <div class="sub"><span class="dot" id="indicator"></span><span id="state"></span></div>
         </div>
         <div id="live"></div>
-        <button class="round" id="quickLaunch" aria-label="Atajos de Mac" data-i="keyboard"></button
+        <button class="round" id="quickLaunch" aria-haspopup="dialog" data-i="keyboard"></button
         ><button class="round" id="fit" aria-label="Restablecer zoom" data-i="fit"></button
         ><button id="expand" class="round" aria-label="Pantalla completa" data-i="expand"></button>
       </header>
@@ -113,7 +114,7 @@
               <div class="testAim" data-i="pointer"></div>
               <div id="meter" hidden></div>
               <b id="lastKey">Mueve el cursor</b
-              ><span id="testHint">Prueba el ratón o el teclado</span>
+              ><span id="testHint"></span>
             </div>
             <span id="cursor"></span>
           </div>
@@ -156,6 +157,11 @@
       </div>
     </section>
     <div id="toast" hidden role="status"></div>
+    <script src="i18n.js"></script>
+    <script src="messages-native.js"></script>
+    <script src="messages-app.js"></script>
+    <script src="messages-tools.js"></script>
+    <script src="messages-devices.js"></script>
     <script src="icons.js"></script>
     <script src="hid.js"></script>
     <script src="keys.js"></script>
@@ -168,6 +174,7 @@
     <script src="extras.js"></script>
     <script src="edid.js"></script>
     <script src="remote.js"></script>
+    <script src="shortcut-bar.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

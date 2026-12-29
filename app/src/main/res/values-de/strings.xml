@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="renderer_title">Die Video-Engine wurde beendet</string>
+    <string name="renderer_message">Die Sitzung wurde unterbrochen. Öffne Cielo erneut. Wenn das Problem weiterhin auftritt, aktualisiere Android System WebView auf diesem Gerät.</string>
+    <string name="restart">Neu starten</string>
+    <string name="quit">Beenden</string>
+    <string name="bio_save">Passwort in Cielo speichern</string>
+    <string name="bio_sign_in">Mit Cielo anmelden</string>
+    <string name="bio_skip">Ohne Speichern fortfahren</string>
+    <string name="cancel">Abbrechen</string>
+</resources>

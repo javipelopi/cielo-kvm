@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("CieloDesktop", true);
 contextBridge.exposeInMainWorld("CieloPlatform", process.platform);
 contextBridge.exposeInMainWorld("CieloNative", {
   firstId: () => 0,
+  setLanguage: value => ipcRenderer.send("app:language", value),
   post: data => ipcRenderer.send("app:request", data),
   socket: (id, route) => ipcRenderer.send("app:socket", id, route),
   drop: id => ipcRenderer.send("app:drop", id),

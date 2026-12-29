@@ -1,10 +1,16 @@
-# Cielo KVM 0.5.0 user guide
+# Cielo KVM 0.6.0 user guide
 
-Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM. The app interface is currently in Spanish. The instructions below describe the controls in English.
+Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
+
+## Choose the interface language
+
+Use the globe beside Help on the connection screen, or open **Settings → Interface language** in a session. Cielo remembers your selection on this device and applies it immediately. **Use system language** selects the first supported language from your device preferences. The choices are English, Spanish, German and French, with English as the fallback. Native system prompts and the vendor console can follow their own language settings.
+
+The UI language leaves your remote keyboard layout, shortcuts, device names and profiles unchanged. Match the virtual keyboard to the input layout of the remote machine.
 
 ## Install the client
 
-On Android 9 or later, install the APK from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest). Version 0.5.0 uses the same package ID and signing certificate as 0.4.0 and migrates saved addresses. Cielo 0.3.1 has a different package ID and can remain installed alongside Cielo KVM. When switching from 0.3.1, enter the address again and verify the certificate fingerprint.
+On Android 9 or later, install the APK from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest). Version 0.6.0 uses the same package ID and signing certificate as 0.4.0 and 0.5.0. Install over the existing app to retain local profiles. Cielo 0.3.1 has a different package ID and can remain installed alongside Cielo KVM. When switching from 0.3.1, enter the address again and verify the certificate fingerprint.
 
 On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad hoc signed packages because Apple has not notarized them. Windows may warn that the publisher is unknown.
 
@@ -74,6 +80,16 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 In the additional tools menu, open video and display settings, then the monitor EDID editor. Save the current EDID, import a 128-byte or 256-byte binary file or edit the hexadecimal text. Review the summary before applying.
 
 Changing EDID can interrupt the HDMI signal. Keep a second way to reach the target. Cielo stores the previous profile locally when it can read and validate it.
+
+## Customize the shortcut bar
+
+Choose the target OS first. Open the pencil at the end of the bar or select **Settings → Shortcuts** for the current system. Try this in **Try the controls** before connecting.
+
+- Drag a handle or use the up and down arrows. The order saves automatically for each target system on this client.
+- Select **×** to hide a shortcut. Add it back from the list below. Restoring the default bar keeps your custom shortcuts available.
+- Choose **Create shortcut**, give it a name, select modifiers and a main key, then check the preview and save. Cielo supports up to 40 custom shortcuts per target system.
+- To use a physical keyboard, activate the key capture button and press the combination. Escape cancels capture. The remote device receives no keystrokes during capture. Choose keys manually if the local system intercepts the combination.
+- Select the pencil beside a custom shortcut to rename it, change its keys or delete it. Editing preserves its position, including when hidden. Deletion requires confirmation.
 
 ## Capture video and run shortcuts
 

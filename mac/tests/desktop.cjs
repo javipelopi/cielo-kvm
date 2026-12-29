@@ -11,7 +11,7 @@ app.setPath("userData", profile);
 app.commandLine.appendSwitch("use-fake-device-for-media-stream");
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-const timer = setTimeout(() => { console.error("Se agotó el tiempo de la prueba."); app.exit(1); }, 30000);
+const timer = setTimeout(() => { console.error("Desktop smoke test timed out."); app.exit(1); }, 30000);
 const errors = [];
 app.on("quit", () => {
   clearTimeout(timer);
@@ -29,6 +29,11 @@ app.on("browser-window-created", (_event, win) => {
       assert.equal(await run("window.CieloPlatform"), process.platform);
       assert.equal(await run("typeof require"), "undefined");
       assert.equal(await run("typeof process"), "undefined");
+      for (const [lang, label] of [["en","Connect"],["de","Verbinden"],["fr","Se connecter"],["es","Conectar"]]) {
+        await run("document.getElementById('language').click()");
+        await run(`document.querySelector('[data-language="${lang}"]').click()`);
+        assert.equal(await run("document.getElementById('join').innerText"), label);
+      }
       assert.match(await run('request("probe", {host:"192.0.2.10",provider:"gl"}).catch(e=>e.message)'), /privada/);
       await run('document.getElementById("practice").click()');
       await delay(400);
@@ -52,7 +57,7 @@ app.on("browser-window-created", (_event, win) => {
         assert.deepEqual(kinds, ["audio", "video"]);
       }
       assert.deepEqual(errors, []);
-      console.log("OK · Electron · " + process.platform + " · IPC, interfaz, ratón, teclado, zoom y reajuste.");
+      console.log("OK · Electron · " + process.platform + " · IPC, language switching, pointer, keyboard, zoom and fit.");
       win.close();
     } catch (err) {
       console.error(err, errors);

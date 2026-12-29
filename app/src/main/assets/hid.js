@@ -5,6 +5,7 @@
  */
 (function (host) {
   "use strict";
+  const tr = globalThis.tr || (text => text);
   const buttons = new Set(["left", "right", "middle", "up", "down"]);
   const bounded = (n, lo, hi) => Math.max(lo, Math.min(hi, Math.round(n)));
   const ping = new Uint8Array([0]);
@@ -16,7 +17,7 @@
     // Only allow a browser fallback when this asset is actually hosted
     // alongside a trusted HTTPS console.
     if (location.protocol !== "https:" || location.hostname === "cielo.invalid")
-      throw new Error("Unavailable KVM socket");
+      throw new Error(tr("El canal de control del KVM no está disponible."));
     return new WebSocket("wss://" + location.host + path);
   }
 

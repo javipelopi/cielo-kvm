@@ -1,4 +1,4 @@
-# Developing and testing Cielo KVM 0.5.0
+# Developing and testing Cielo KVM 0.6.0
 
 For connection instructions, see the [user guide](docs/guide.md). The [compatibility guide](docs/compatibility.md) lists the features available on each KVM and client platform.
 
@@ -37,6 +37,14 @@ Open the `mac` directory and follow the [desktop development instructions](mac/R
 - `edid.js` validates EDID blocks. `remote.js` manages remote disk images. `extras.js` handles calibration by device and resolution, video clips and keystroke sequences.
 - `keys.js` and `android-target.js` manage keyboard layouts and key labels. `hid.js` implements the GLKVM control protocol. `media.js` manages Comet WebRTC audio and video and shares camera orientation handling with the JetKVM client.
 - `jet.js` configures WebRTC, RPC, HID messages, disk image uploads, audio and MJPEG camera support for JetKVM. Transfers go directly to the KVM. Cielo runs no intermediary file transfer service. The client needs direct network access to the media streams.
+
+## Interface languages
+
+The shared page loads `i18n.js` and the four `messages-*.js` catalogs before the UI modules. Use `tr()` for app-owned strings. Spanish source text maps to English, German and French, in that order. Use numbered placeholders for variable data. Keep user-defined names, HID key codes, KVM addresses, clipboard content and protocol fields out of the translation catalog.
+
+The language selector stores `uiLanguage` locally. Automatic mode tries the system languages in order, then falls back to English. The app updates its labels, shortcut hints and native bridge without reloading the page. Keep Android string resources, Electron menus and macOS permission descriptions in sync when adding a language.
+
+`tests/i18n.test.cjs` checks the catalogs and error bridge. The provider suite runs `tests/language_shortcuts.py` to verify live switching, regional preferences, shortcut capture, editing, persistence and reordering. Keep action indexes stable when changing presets. The bar uses the same per-target keys as version 0.5.0.
 
 ## Run the tests
 
@@ -93,7 +101,7 @@ Never publish a private key, a keystore or its passwords. Forks must use their o
 
 ## Validation status
 
-Version 0.5.0 built successfully. APK signature and alignment checks passed. The Node.js tests, local server tests, simulated Android input events and Chromium UI tests passed on Linux. The UI tests cover six window sizes, density and orientation changes, zoom reset, USB controls, isolation between KVM providers and capture shutdown. The desktop client launched in Electron on Linux. Desktop validation also covered the package structure. Biometric authentication used a simulated sensor.
+Version 0.6.0 built successfully. APK signature and alignment checks passed. The Node.js tests, local server tests, simulated Android input events and Chromium UI tests passed on Linux. The UI tests cover six window sizes, density and orientation changes, zoom reset, USB controls, isolation between KVM providers and capture shutdown. The desktop client launched in Electron on Linux. Desktop validation also covered the package structure. Biometric authentication used a simulated sensor.
 
 The build environment had only a loopback interface, so the GLKVM media test ran in signaling-only mode. Hardware validation remains open for end-to-end calls through a physical KVM, Samsung DeX, S Pen behavior under One UI, a live Tailscale connection and launching the client on physical Android, macOS and Windows devices.
 

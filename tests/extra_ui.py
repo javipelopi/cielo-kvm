@@ -300,6 +300,6 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN") or shutil.which("chromium"),
                                      args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
         try:
-            run(browser.new_page(viewport={"width": 390, "height": 820}))
+            run(browser.new_page(locale='es-ES', viewport={"width": 390, "height": 820}))
         finally:
             browser.close()

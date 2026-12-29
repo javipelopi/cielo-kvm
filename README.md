@@ -2,9 +2,9 @@
 
 Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
 
-**[Download 0.5.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.5.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+**[Download 0.6.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.6.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
-The app currently uses Spanish. This guide describes the controls in English.
+The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
 
 ![Cielo KVM desktop connection screen with separate KVM, target OS and network selectors](docs/desktop.png)
 
@@ -18,6 +18,7 @@ The app currently uses Spanish. This guide describes the controls in English.
 
 ## Everyday use
 
+- **Shortcut bar.** Select the pencil to move shortcuts with the handles or arrows. Create your own by choosing keys or recording a combination with a physical keyboard. Each target system remembers its own bar. [Customize shortcuts](docs/guide.md#customize-the-shortcut-bar)
 - **Saved connections.** Open the list next to the address field to name each KVM. On Android 11 or later with strong biometrics and verified HTTPS, you can save a password. Leave the password field empty to unlock it on your next visit.
 - **Pointer alignment.** If the pointers stay apart even when stationary, open Settings and start pointer calibration. Mark the remote pointer tip in two positions. Save a named profile per computer. Cielo remembers the last selection for each KVM address, target system and video resolution.
 - **Session tools.** Open the additional tools menu for text entry, video settings, virtual media, power and diagnostics. Information icons explain model-specific features. The local console opens the manufacturer's interface in your browser and requires a separate login.

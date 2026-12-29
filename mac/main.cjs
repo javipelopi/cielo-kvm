@@ -8,6 +8,12 @@ const ORIGIN = "https://cielo.invalid";
 const START = ORIGIN + "/index.html";
 const assets = fs.existsSync(path.join(__dirname, "assets"))
   ? path.join(__dirname, "assets") : path.resolve(__dirname, "../app/src/main/assets");
+const messages = require(path.join(assets, "messages-native.js"));
+let language = "en";
+function tr(text, ...args) {
+  const translated = messages[text]?.[["en", "de", "fr"].indexOf(language)] ?? text;
+  return translated.replace(/\{(\d+)\}/g, (_, index) => args[index]);
+}
 let win, link, pins, transfer = false, exiting = false;
 
 let wakeLock;
@@ -105,12 +111,15 @@ async function exportFile(current, {type, data}) {
   const cancelled = {cancelled: true};
   exporting = true;
   try {
-    const title = {png: "Captura PNG", webm: "Grabación WebM", bin: "Perfil EDID"}[type];
+    const label = {png: tr("Captura PNG"), webm: tr("Grabación WebM"), bin: tr("Perfil EDID")}[type];
+    const title = {
+      png: tr("Guardar captura PNG"), webm: tr("Guardar grabación WebM"), bin: tr("Guardar perfil EDID"),
+    }[type];
     const stamp = new Date().toISOString().slice(0, 19).replaceAll(":", "-");
     // The renderer supplies content only. All file paths come from the native picker.
     const {filePath, canceled} = await dialog.showSaveDialog(win, {
-      title: "Guardar " + title, defaultPath: "Cielo-" + stamp + "." + type,
-      filters: [{name: title, extensions: [type]}],
+      title, defaultPath: "Cielo-" + stamp + "." + type,
+      filters: [{name: label, extensions: [type]}],
     });
     if (canceled || !filePath || current !== link || exiting) return cancelled;
     const target = path.extname(filePath) ? filePath : filePath + "." + type;
@@ -123,9 +132,9 @@ async function exportFile(current, {type, data}) {
       const previous = await fs.promises.lstat(target);
       if (!previous.isFile()) throw new Failure("Selecciona un archivo normal.");
       const {response} = await dialog.showMessageBox(win, {
-        type: "warning", buttons: ["Cancelar", "Reemplazar"], defaultId: 0, cancelId: 0,
-        message: "¿Reemplazar " + path.basename(target) + "?",
-        detail: "Se perderá la versión anterior de este archivo.",
+        type: "warning", buttons: [tr("Cancelar"), tr("Reemplazar")], defaultId: 0, cancelId: 0,
+        message: tr("¿Reemplazar {0}?", path.basename(target)),
+        detail: tr("Se perderá la versión anterior de este archivo."),
       });
       if (response !== 1 || current !== link || exiting) return cancelled;
       const tmp = path.join(path.dirname(target), ".cielo-" + randomUUID() + ".part");
@@ -150,13 +159,13 @@ async function transferFile(current, a) {
     if (a.op === "remote") return await current.command(a);
     if (a.op === "upload") {
       const {filePaths, canceled} = await dialog.showOpenDialog(win, {
-        title: "Subir al USB virtual", properties: ["openFile"],
+        title: tr("Subir al USB virtual"), properties: ["openFile"],
       });
       if (canceled || !filePaths[0] || current !== link) throw new Failure("Transferencia cancelada.");
       return await current.upload(filePaths[0]);
     }
     const {filePath, canceled} = await dialog.showSaveDialog(win, {
-      title: "Guardar desde el USB virtual", defaultPath: filename(a.name),
+      title: tr("Guardar desde el USB virtual"), defaultPath: filename(a.name),
     });
     if (canceled || !filePath || current !== link) throw new Failure("Transferencia cancelada.");
     return await current.download(filePath, a.name);
@@ -202,6 +211,11 @@ async function handle(a) {
   return current.command(a);
 }
 function installBridge() {
+  ipcMain.on("app:language", (event, value) => {
+    if (!valid(event) || !["en", "es", "de", "fr"].includes(value) || value === language) return;
+    language = value;
+    menu();
+  });
   ipcMain.on("app:request", async (event, message) => {
     if (!valid(event) || typeof message !== "string") return;
     if (message.length > MAX_ENCODED + 512) {
@@ -240,19 +254,19 @@ function installBridge() {
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {label: "Cielo KVM", submenu: [
-      {label: "Acerca de Cielo KVM", role: "about"}, {type: "separator"},
-      {label: "Ocultar Cielo KVM", role: "hide"}, {label: "Mostrar todo", role: "unhide"},
-      {type: "separator"}, {label: "Salir de Cielo KVM", role: "quit"},
+      {label: tr("Acerca de Cielo KVM"), role: "about"}, {type: "separator"},
+      {label: tr("Ocultar Cielo KVM"), role: "hide"}, {label: tr("Mostrar todo"), role: "unhide"},
+      {type: "separator"}, {label: tr("Salir de Cielo KVM"), role: "quit"},
     ]},
-    {label: "Edición", submenu: [
-      {label: "Deshacer", role: "undo"}, {label: "Rehacer", role: "redo"}, {type: "separator"},
-      {label: "Cortar", role: "cut"}, {label: "Copiar", role: "copy"},
-      {label: "Pegar", role: "paste"}, {label: "Seleccionar todo", role: "selectAll"},
+    {label: tr("Edición"), submenu: [
+      {label: tr("Deshacer"), role: "undo"}, {label: tr("Rehacer"), role: "redo"}, {type: "separator"},
+      {label: tr("Cortar"), role: "cut"}, {label: tr("Copiar"), role: "copy"},
+      {label: tr("Pegar"), role: "paste"}, {label: tr("Seleccionar todo"), role: "selectAll"},
     ]},
-    {label: "Ventana", submenu: [
-      {label: "Minimizar", role: "minimize"}, {label: "Ampliar", role: "zoom"},
-      {label: "Ajustar imagen", click: () => emit("refit")},
-      {label: "Cerrar", role: "close"},
+    {label: tr("Ventana"), submenu: [
+      {label: tr("Minimizar"), role: "minimize"}, {label: tr("Ampliar"), role: "zoom"},
+      {label: tr("Ajustar imagen"), click: () => emit("refit")},
+      {label: tr("Cerrar"), role: "close"},
     ]},
   ]));
 }
@@ -260,6 +274,9 @@ app.setName("Cielo KVM");
 if (process.platform === "win32") app.setAppUserModelId("dev.cielo.kvm.next");
 app.commandLine.appendSwitch("disable-background-networking");
 app.whenReady().then(() => {
+  // The OS locale is available before the page has read the user's preference.
+  const locale = app.getLocale().split("-")[0];
+  language = ["es", "de", "fr"].includes(locale) ? locale : "en";
   pins = new Pins(path.join(app.getPath("userData"), "huellas.json"));
   localAssets();
   installBridge();
@@ -297,6 +314,6 @@ app.whenReady().then(() => {
   });
   return win.loadURL(START);
 }).catch(() => {
-  dialog.showErrorBox("Cielo KVM", "No se pudieron cargar la aplicación o las huellas guardadas en este equipo.");
+  dialog.showErrorBox("Cielo KVM", tr("No se pudieron cargar la aplicación o las huellas guardadas en este equipo."));
   app.quit();
 });

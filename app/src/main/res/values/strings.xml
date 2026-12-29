@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="renderer_title">The video engine stopped</string>
+    <string name="renderer_message">The session was interrupted. Open Cielo again. If the problem persists, update Android System WebView on this device.</string>
+    <string name="restart">Restart</string>
+    <string name="quit">Quit</string>
+    <string name="bio_save">Save password in Cielo</string>
+    <string name="bio_sign_in">Sign in with Cielo</string>
+    <string name="bio_skip">Continue without saving</string>
+    <string name="cancel">Cancel</string>
+</resources>

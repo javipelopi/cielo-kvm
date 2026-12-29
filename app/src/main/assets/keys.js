@@ -4,6 +4,7 @@
  */
 (function (host) {
   "use strict";
+  const tr = globalThis.tr || (text => text);
   const isModifier = (key) => /^(Shift|Control|Alt|Meta)(Left|Right)$/.test(key);
   const valid = (key) => typeof key === "string" && /^[a-zA-Z][a-zA-Z0-9]{0,31}$/.test(key);
 
@@ -202,7 +203,7 @@
           ...(windows
             ? [key("MetaLeft", "Win", 1.45), key("AltLeft", "Alt", 1.2)]
             : [key("AltLeft", "⌥", 1.16), key("MetaLeft", "⌘", 1.35)]),
-          key("Space", windows && iso ? "␣" : "espacio", windows && iso ? 2.1 : 4.2),
+          key("Space", windows && iso ? "␣" : tr("espacio"), windows && iso ? 2.1 : 4.2),
           ...(windows && iso ? [key("AltRight", "AltGr", 1.65)] : []),
           key("ArrowLeft", "←"),
           key("ArrowUp", "↑"),

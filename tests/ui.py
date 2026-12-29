@@ -13,7 +13,7 @@ def bridge(route):
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROME_BIN') or shutil.which('chromium'),
         args=['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'])
-    p=b.new_page(viewport={'width':412,'height':845})
+    p=b.new_page(locale='es-ES', viewport={'width':412,'height':845})
     errors=[]
     p.set_default_timeout(4500)
     p.on("pageerror",lambda e:errors.append(str(e)))

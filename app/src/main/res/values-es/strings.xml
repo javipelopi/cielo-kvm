@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="renderer_title">Se ha cerrado el motor de vídeo</string>
+    <string name="renderer_message">Se ha interrumpido la sesión. Vuelve a abrir Cielo. Si el problema persiste, actualiza Android System WebView en el dispositivo.</string>
+    <string name="restart">Reiniciar</string>
+    <string name="quit">Salir</string>
+    <string name="bio_save">Guardar contraseña de Cielo</string>
+    <string name="bio_sign_in">Acceder con Cielo</string>
+    <string name="bio_skip">Continuar sin guardar</string>
+    <string name="cancel">Cancelar</string>
+</resources>

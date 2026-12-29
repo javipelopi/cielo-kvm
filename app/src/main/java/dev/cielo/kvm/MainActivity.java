@@ -4,11 +4,15 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.*;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.net.Uri;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
 import android.widget.FrameLayout;
+
+import dev.cielo.kvm.next.R;
 
 import org.json.*;
 
@@ -29,6 +33,16 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
     private volatile boolean visible;
     private PasswordVault passwords;
     private final Runnable recheck = this::checkDisplay;
+    private String uiLanguage;
+
+    // Use the app language for our own prompts without overriding the system
+    // locale, restarting the Activity or interrupting a running session.
+    private Resources uiResources() {
+        if (uiLanguage == null) return getResources();
+        Configuration config = new Configuration(getResources().getConfiguration());
+        config.setLocale(Locale.forLanguageTag(uiLanguage));
+        return createConfigurationContext(config).getResources();
+    }
 
     private int currentDisplay() {
         Display display = root.getDisplay();
@@ -141,7 +155,7 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
         super.onCreate(b);
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         prefs = getSharedPreferences("devices", MODE_PRIVATE);
-        passwords = new PasswordVault(prefs, new AndroidBiometrics(this, () -> visible));
+        passwords = new PasswordVault(prefs, new AndroidBiometrics(this, () -> visible, this::uiResources));
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         root = new FrameLayout(this);
         root.setBackgroundColor(0xff080d17);
@@ -208,14 +222,12 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
                                 });
                         root.removeView(v);
                         v.destroy();
+                        Resources strings = uiResources();
                         new android.app.AlertDialog.Builder(MainActivity.this)
-                                .setTitle("Se ha cerrado el motor de vídeo")
-                                .setMessage(
-                                        "Se ha interrumpido la sesión. Vuelve a abrir Cielo. Si el"
-                                            + " problema persiste, actualiza Android System WebView"
-                                            + " en el dispositivo.")
-                                .setPositiveButton("Reiniciar", (dlg, k) -> recreate())
-                                .setNegativeButton("Salir", (dlg, k) -> finish())
+                                .setTitle(strings.getString(R.string.renderer_title))
+                                .setMessage(strings.getString(R.string.renderer_message))
+                                .setPositiveButton(strings.getString(R.string.restart), (dlg, k) -> recreate())
+                                .setNegativeButton(strings.getString(R.string.quit), (dlg, k) -> finish())
                                 .setCancelable(false)
                                 .show();
                         return true;
@@ -430,6 +442,13 @@ public final class MainActivity extends Activity implements ControlSurface.Sink 
         }
 
         @JavascriptInterface public int firstId() { return generation * 1000000; }
+
+        @JavascriptInterface public void setLanguage(String language) {
+            if (!Arrays.asList("en", "es", "de", "fr").contains(language)) return;
+            runOnUiThread(() -> {
+                if (!destroyed && generation == page) uiLanguage = language;
+            });
+        }
 
         @JavascriptInterface
         public void send(int id, String value, boolean binary) {

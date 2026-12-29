@@ -9,7 +9,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN') or shutil.which('chromium'),
                                  args=['--no-sandbox'])
     errors = []
-    page = browser.new_page(viewport={'width': 384, 'height': 803})
+    page = browser.new_page(locale='es-ES', viewport={'width': 384, 'height': 803})
     page.set_default_timeout(4500)
     page.on('pageerror', lambda err: errors.append(str(err)))
     page.route('**/*', lambda route: route.fulfill(path=assets/route.request.url.split('/')[-1]))
@@ -154,4 +154,6 @@ with sync_playwright() as pw:
     assert page.input_value('#host')=='glkvm.local'
     assert not errors,errors
     print("OK • hardware feature visibility, 6 targets, custom keys, provider isolation, USB, media, power & HTTP consent")
+    from language_shortcuts import exercise_editor
+    exercise_editor(browser)
     browser.close()
