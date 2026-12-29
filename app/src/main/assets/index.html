@@ -20,7 +20,6 @@
             <circle cx="37" cy="10" r="3.7" fill="#bcfff0" /></svg
           ><span>Cielo <small>KVM</small></span>
         </div>
-        <div id="platform" class="switch os" role="group" aria-label="Sistema que controlas"></div>
         <button class="round" id="language" data-i="globe" aria-label="Idioma" aria-haspopup="dialog"></button>
         <button class="round" id="help" data-i="help" aria-label="Guía de conexión"></button>
       </header>
@@ -29,61 +28,85 @@
           <canvas id="space" aria-hidden="true"></canvas>
           <div class="heroCopy">
             <small class="eyebrow"><span class="dot"></span><span id="family">DETECCIÓN AUTOMÁTICA</span></small>
-            <h1><strong data-translate>Tu</strong> <b id="device">Mac</b>, <span data-translate>contigo.</span></h1>
+            <h1><strong data-translate>Tu</strong> <b id="device">KVM</b>, <span data-translate>contigo.</span></h1>
           </div>
         </section>
         <section class="formBox">
           <form id="connect">
-            <div class="providerLine">
-              <div class="switch" id="providers" role="group" aria-label="Dispositivo KVM">
-                <button type="button" data-provider="auto" aria-label="Detectar modelo automáticamente">Auto</button>
-                <button type="button" data-provider="gl">Comet</button>
-                <button type="button" data-provider="jet">JetKVM</button>
+            <section id="addressStep">
+              <section id="recent" hidden>
+                <strong data-translate>Conexión rápida</strong>
+                <div id="recentList"></div>
+              </section>
+              <div class="line">
+                <label for="host" data-translate>Dirección del KVM</label
+                ><button id="library" type="button" class="plain">Mis KVM</button>
               </div>
-              <button class="round info" id="compat" type="button" data-i="info"
-                 aria-label="Comparar funciones de GLKVM y JetKVM" title="Compatibilidad"></button>
-            </div>
-            <div class="switch" id="net" role="group" aria-label="Red">
-              <button type="button" class="chosen" data-net="lan"><i data-i="lan"></i><span data-translate>Red local</span></button
-              ><button type="button" data-net="tail"><i data-i="tail"></i>Tailscale</button>
-            </div>
-            <div class="line">
-              <label for="host">Dirección del KVM</label
-              ><button id="library" type="button" class="plain">Mis KVM</button>
-            </div>
-            <div class="field">
-              <i data-i="monitor"></i
-              ><input
-                required
-                type="text"
-                id="host"
-                autocomplete="off"
-                autocorrect="off"
-                autocapitalize="none"
-                spellcheck="false"
-                placeholder="192.168.1.20 o glkvm.local"
-              />
-            </div>
-            <div class="line">
-              <label for="pass" data-translate>Contraseña</label
-              ><button type="button" id="editUser" class="plain">admin</button>
-            </div>
-            <div class="field">
-              <i data-i="lock"></i
-              ><input
-                type="password"
-                id="pass"
-                autocomplete="off"
-                placeholder="Contraseña del Comet"
-              /><button
-                type="button"
-                id="showPass"
-                class="plain"
-                aria-label="Ver contraseña"
-                data-i="eye"
-              ></button>
-            </div>
-            <label id="rememberLine" hidden><input type="checkbox" id="remember"/><span id="rememberText">Guardar contraseña con biometría</span></label>
+              <div class="field">
+                <i data-i="monitor"></i
+                ><input
+                  required
+                  type="text"
+                  id="host"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  placeholder="192.168.1.20 o glkvm.local"
+                />
+              </div>
+              <div id="savedHint" class="hint" hidden></div>
+              <details id="options">
+                <summary><span data-translate>Conexión</span><span id="summary"></span><i data-i="down"></i></summary>
+                <h3 data-translate>Dispositivo KVM</h3>
+                <div class="providerLine">
+                  <div class="switch" id="providers" role="group" aria-label="Dispositivo KVM">
+                    <button type="button" data-provider="auto" aria-label="Detectar modelo automáticamente">Auto</button>
+                    <button type="button" data-provider="gl">Comet</button>
+                    <button type="button" data-provider="jet">JetKVM</button>
+                  </div>
+                  <button class="round info" id="compat" type="button" data-i="info"
+                     aria-label="Qué funciones ofrece cada KVM" title="Compatibilidad"></button>
+                </div>
+                <p class="hint" id="modelHint"></p>
+                <h3 data-translate>Red</h3>
+                <div class="switch" id="net" role="group" aria-label="Red">
+                  <button type="button" class="chosen" data-net="lan"><i data-i="lan"></i><span data-translate>Red local</span></button
+                  ><button type="button" data-net="tail"><i data-i="tail"></i>Tailscale</button>
+                </div>
+                <p class="hint" data-translate>La red sirve para organizar tus accesos. Para usar Tailscale, conéctalo antes de abrir la sesión.</p>
+              </details>
+            </section>
+            <section id="authStep" hidden>
+              <div class="line">
+                <strong id="identified"></strong>
+                <button type="button" id="editConnection" class="plain" data-translate>Cambiar KVM</button>
+              </div>
+              <div id="authHost"></div>
+              <div class="line">
+                <label for="pass" data-translate>Contraseña</label
+                ><button type="button" id="editUser" class="plain">admin</button>
+              </div>
+              <div class="field">
+                <i data-i="lock"></i
+                ><input
+                  type="password"
+                  id="pass"
+                  autocomplete="off"
+                  placeholder="Contraseña del Comet"
+                /><button
+                  type="button"
+                  id="showPass"
+                  class="plain"
+                  aria-label="Ver contraseña"
+                  data-i="eye"
+                ></button>
+              </div>
+              <label id="rememberLine" hidden><input type="checkbox" id="remember"/><span id="rememberText">Guardar contraseña con biometría</span></label>
+            </section>
+            <button type="button" id="targetPicker" aria-haspopup="dialog">
+              <span data-translate>Equipo remoto</span><b id="selectedTarget"></b><i data-i="chevron"></i>
+            </button>
             <div id="connectMsg" role="status" hidden></div>
             <button id="join" class="primary"><span data-translate>Conectar</span><i data-i="arrow"></i></button>
           </form>
@@ -96,7 +119,7 @@
       <header id="bar">
         <button class="round" id="exit" aria-label="Cerrar sesión" data-i="exit"></button>
         <div class="grow">
-          <strong id="target">Comet Pro</strong>
+          <button id="target" aria-haspopup="dialog"></button>
           <div class="sub"><span class="dot" id="indicator"></span><span id="state"></span></div>
         </div>
         <div id="live"></div>
@@ -162,6 +185,7 @@
     <script src="messages-app.js"></script>
     <script src="messages-tools.js"></script>
     <script src="messages-devices.js"></script>
+    <script src="messages-connect.js"></script>
     <script src="icons.js"></script>
     <script src="hid.js"></script>
     <script src="keys.js"></script>
@@ -175,6 +199,7 @@
     <script src="edid.js"></script>
     <script src="remote.js"></script>
     <script src="shortcut-bar.js"></script>
+    <script src="connection.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

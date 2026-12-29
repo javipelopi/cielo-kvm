@@ -1,4 +1,4 @@
-"""Exercise the shared provider UI against the two independent protocol adapters."""
+"""Exercise the shared provider UI with Comet and JetKVM adapters."""
 import os
 import shutil
 from pathlib import Path
@@ -38,19 +38,34 @@ with sync_playwright() as pw:
         page.locator('#contents button').filter(has_text=label).first.click()
     def value(expr):
         return page.evaluate(expr)
+    def select_provider(model):
+        if not page.is_visible('#providers'):
+            click('#options summary')
+        click('#providers [data-provider='+model+']')
     for w,h in [(320,560),(360,740),(412,845),(840,360),(1280,800),(1920,1080)]:
         page.set_viewport_size({'width': w, 'height': h})
         assert value("document.querySelector('#home').scrollWidth<=innerWidth")
         assert value("document.querySelector('#help').getBoundingClientRect().right<=innerWidth")
     page.set_viewport_size({'width':384,'height':803})
+    assert not page.is_visible('#providers') and not page.is_visible('#pass')
+    click('#options summary')
+    assert value("document.querySelector('#providers [aria-pressed=true]').dataset.provider") == 'auto'
+    assert value("document.querySelector('#net [aria-pressed=true]').dataset.net") == 'lan'
+    for width in (320, 384):
+        page.set_viewport_size({'width':width,'height':803})
+        assert value("""[...document.querySelectorAll('#options button,#targetPicker')].every(button=>{
+          const rect=button.getBoundingClientRect();
+          return rect.left>=0 && rect.right<=innerWidth && button.scrollWidth<=button.clientWidth+1;
+        })""")
     click('#compat')
     assert page.locator('#contents .info').count()==2
     click('#contents .info')
     assert page.locator('#contents .callout').first.is_visible()
     click('#close')
     for os_id in ['linux','ipad','bios','android']:
-        click('#platform [data-os=more]')
+        click('#targetPicker')
         click('#sheet [data-os='+os_id+']')
+        click('#doneTarget')
         click('#practice')
         click('#quick button')
         assert value('targetOS') == os_id
@@ -63,6 +78,9 @@ with sync_playwright() as pw:
     page.reload()
     click('#practice')
     assert value('targetOS') == 'android'
+    click('#target')
+    assert page.get_attribute('#sheet [data-os=android]', 'aria-pressed') == 'true'
+    click('#doneTarget')
     click('#t-sliders')
     assert 'S Pen' in page.inner_text('#contents') and 'DeX' in page.inner_text('#contents')
     click('#close')
@@ -111,6 +129,12 @@ with sync_playwright() as pw:
     }""")
     page.fill('#host','glkvm.local')
     click('#join')
+    page.wait_for_selector('#pass')
+    assert value("ops.filter(a=>a.op==='probe').map(a=>a.provider)") == ['auto']
+    assert page.inner_text('#authHost') == 'glkvm.local'
+    assert page.is_visible('#editUser')
+    assert not value("ops.some(a=>a.op==='login' || 'pass' in a)")
+    click('#join')
     click('#t-extra');click('#videoTool')
     tap('Ocultar monitor local')
     tap('Cancelar')
@@ -119,17 +143,21 @@ with sync_playwright() as pw:
     assert page.locator('#contents textarea').input_value()=='<em>plain</em>'
     click('#close')
     click('#exit');click('#contents .primary')
-    click('[data-provider=jet]')
-    assert page.input_value('#host') == ''
-    assert not page.is_visible('#editUser')
+    select_provider('jet')
+    assert page.input_value('#host') == 'glkvm.local'
     page.fill('#host','http://jetkvm.local')
-    page.fill('#pass','test-not-persisted')
     value('ops.length=0')
     click('#join');tap('Cancelar')
     assert value('ops.length') == 0
     click('#join');tap('Conectar por HTTP')
-    page.wait_for_selector('#t-camera')
+    page.wait_for_selector('#pass')
+    assert not page.is_visible('#editUser')
     assert value('ops[0].provider==="jet" && ops[0].allowHttp===true')
+    assert not value("ops.some(a=>a.op==='login' || 'pass' in a)")
+    page.fill('#pass','test-not-persisted')
+    click('#join')
+    page.wait_for_selector('#t-camera')
+    assert value("ops.filter(a=>a.op==='login' && a.pass==='test-not-persisted').length===1")
     assert not value("JSON.stringify(localStorage).includes('test-not-persisted')")
     click('#t-camera')
     assert not value('want.camera')
@@ -150,8 +178,9 @@ with sync_playwright() as pw:
     click('#close')
     click('#exit');click('#contents .primary')
     assert value('window.stopped') == 1
-    click('[data-provider=gl]')
-    assert page.input_value('#host')=='glkvm.local'
+    select_provider('gl')
+    assert page.input_value('#host')=='http://jetkvm.local'
+    assert value("profiles.lan.host==='glkvm.local' && profiles['jet.lan'].host==='http://jetkvm.local'")
     assert not errors,errors
     print("OK • hardware feature visibility, 6 targets, custom keys, provider isolation, USB, media, power & HTTP consent")
     from language_shortcuts import exercise_editor

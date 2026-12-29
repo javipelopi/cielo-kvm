@@ -126,8 +126,12 @@ def import_file(page, name, data):
     chooser.set_files({'name': name, 'mimeType': 'application/octet-stream', 'buffer': data})
 
 
-def connect(page, host):
+def connect(page, host, provider):
+    page.locator('#options summary').click()
+    page.locator(f'#providers [data-provider={provider}]').click()
     page.fill('#host', host)
+    page.locator('#join').click()
+    page.wait_for_selector('#pass')
     page.locator('#join').click()
     page.wait_for_function('() => online && actual.video && $("remote").videoWidth===1280')
 
@@ -224,7 +228,7 @@ def check_editor(page, provider):
     assert page.evaluate('kvm.writes') == writes
     page.locator('#exit').click()
     action(page, 'Cerrar sesión').click()
-    connect(page, 'other.local')
+    connect(page, 'other.local', provider)
     assert page.evaluate('get(editorKey(),null)') is None
 
 
@@ -317,8 +321,7 @@ if __name__ == '__main__':
             page.add_init_script('window.CieloNative={post(){}}')
             page.goto('https://cielo.invalid/index.html')
             page.evaluate(MOCKS, [ORIGINAL, PRESET])
-            page.locator(f'#providers [data-provider={provider}]').click()
-            connect(page, provider + '.local')
+            connect(page, provider + '.local', provider)
             check_editor(page, provider)
             check_pointer(page)
             assert not errors, errors

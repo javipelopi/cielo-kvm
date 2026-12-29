@@ -201,8 +201,12 @@ def run(page):
           return {label,top:b.top,bottom:b.bottom,surface:l.y,visible,overlap};
         }""", label)
 
-    click("#platform [data-os=mac]")
+    click("#targetPicker")
+    click("#sheet [data-os=mac]")
+    click("#doneTarget")
     page.fill("#host", "glkvm.local")
+    click("#join")
+    page.wait_for_selector("#pass")
     click("#join")
     wait('()=>online && actual.video && document.getElementById("remote").readyState>=2')
     panel("Captura y grabación")

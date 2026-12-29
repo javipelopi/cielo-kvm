@@ -22,10 +22,10 @@ with sync_playwright() as pw:
     window.unit={online:true,drive_partition:{connected:false},drive:{connected:false},storage:{images:{'mac.iso':{size:1000},'a + b.txt':{size:17}}}};
     window.CieloNative={
       post(data){
-        const {op,id,host,pin}=JSON.parse(data);observed.push(op);
+        const {op,id,host,pin,provider}=JSON.parse(data);observed.push(op);
         let r={ok:true};
         if(op==='probe'&&!pin) r={verify:'b'.repeat(64),host};
-        if(op==='probe')r.provider='gl';
+        if(op==='probe' && provider==='auto')r.provider='gl';
         if(op==='state')r=unit;
         if(op==='mount'||op==='eject')unit.drive_partition.connected=op==='mount';
         if(op==='disc'||op==='ejectDisc')unit.drive.connected=op==='disc';
@@ -55,8 +55,14 @@ with sync_playwright() as pw:
         assert p.is_visible('#bar')
         click('#exit')
     p.set_viewport_size(dict(width=412,height=845))
-    click('#platform [data-os=win]')
+    click('#targetPicker')
+    click('#sheet [data-os=win]')
+    click('#sheet [data-layout=US]')
+    assert p.get_attribute('#sheet [data-layout=US]', 'aria-pressed') == 'true'
+    click('#sheet [data-layout=ES]')
+    click('#doneTarget')
     assert p.inner_text('#device')=='PC'
+    assert p.inner_text('#selectedTarget')=='Windows · ES'
     click('#practice')
     click('#quick button:has-text("Copiar")')
     assert p.inner_text('#lastKey')=='Ctrl + C'
@@ -64,6 +70,10 @@ with sync_playwright() as pw:
     assert p.inner_text('[data-code=MetaLeft]')=='Win'
     click('[data-code=AltRight]'); assert p.inner_text('[data-code=Digit2]')=='@'
     click('#keyOS')
+    click('#sheet [data-os=mac]')
+    assert p.get_attribute('#sheet [data-layout=CH]', 'aria-pressed') == 'true'
+    click('#doneTarget')
+    assert 'macOS' in p.inner_text('#target')
     assert p.inner_text('[data-code=MetaLeft]')=='⌘' and p.inner_text('[data-code=KeyY]')=='z'
     assert not p.evaluate("()=>keys.latched.size")
     click('#t-sliders')
@@ -103,14 +113,19 @@ with sync_playwright() as pw:
     assert p.evaluate("()=>[...oldCam.getTracks(),...oldMic.getTracks()].every(t=>t.readyState==='ended')")
     assert not p.is_visible('#flipLens')
     click('#exit')
+    click('#options summary')
     click('[data-net=tail]')
     p.fill('#host','100.101.102.103')
-    p.fill('#pass','fixture-password')
+    assert not p.is_visible('#pass')
     click('#join')
     p.wait_for_selector('code')
     assert p.evaluate("()=>detachDisplay()===-1")
     assert p.evaluate("()=>!observed.includes('login')")
     click('#sheet .primary')
+    p.wait_for_selector('#pass')
+    assert p.evaluate("()=>observed.filter(op=>op==='probe').length===2 && !observed.includes('login')")
+    p.fill('#pass','fixture-password')
+    click('#join')
     p.wait_for_function("()=>online && hid.status()==='ready'")
     assert p.evaluate("()=>!JSON.stringify(localStorage).includes('fixture-password')")
     state=p.evaluate("()=>{observed.length=0;want.speaker=true;return detachDisplay()}")

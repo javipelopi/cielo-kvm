@@ -6,20 +6,29 @@ Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or
 
 The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
 
-![Cielo KVM desktop connection screen with separate KVM, target OS and network selectors](docs/desktop.png)
+![Cielo KVM desktop connection screen with an address field, optional connection settings and a remote computer picker](docs/desktop.png)
+
+The connection screens below show the development version. See the [0.6.0 guide](https://github.com/javipelopi/cielo-kvm/blob/v0.6.0/docs/guide.md) for the published app.
 
 ## Quick start
 
 1. Install a [release](https://github.com/javipelopi/cielo-kvm/releases/latest) for Android, macOS, Windows or Linux. The practice button below the connection form lets you try the keyboard, pointer and camera offline.
 2. Connect the target's HDMI output and USB data port to the KVM. For Comet Pro, select **WebRTC (FEC)** in the device console. For JetKVM, finish local setup first.
-3. Choose the system you control at the top of the screen. Select Mac, Windows or Android, or open the three-dot menu for Linux, iPad or BIOS. This sets the keyboard layout and shortcuts.
-4. Choose LAN or Tailscale and enter the KVM's private address. Leave **Auto** selected to identify the device before login. If your firmware provides too little information, choose Comet or JetKVM manually.
-5. Verify the HTTPS certificate fingerprint on first use. A JetKVM that only serves HTTP requires an explicit `http://` URL and confirmation. HTTP leaves the local login and signaling traffic unencrypted.
+3. Pick a saved device in **My KVMs** or enter the KVM address. Cielo checks only that address. Open **Connection** to change Auto to Comet or JetKVM, or to change the LAN or Tailscale group.
+4. Open **Remote computer** to match the target OS and keyboard layout. For example, choose Windows and US for a Windows machine with a US keyboard, even if Cielo runs on Android. You can also select the session title to change this later.
+5. Select **Connect** and check the HTTPS fingerprint on first use. Only JetKVM can use an explicit `http://` address with confirmation. HTTP leaves login and signaling traffic unencrypted.
+6. Check the identified KVM and address, then **Sign in**. If the JetKVM allows access without a password, leave the field empty. Cielo asks for biometric confirmation when a saved Android password is available.
+
+<p>
+  <img src="docs/quick-connect.png" width="245" alt="Two recent KVMs with their model, target system and network">
+  <img src="docs/remote-computer.png" width="245" alt="Target operating system and keyboard layout">
+  <img src="docs/sign-in.png" width="245" alt="Sign in after identifying the KVM">
+</p>
 
 ## Everyday use
 
 - **Shortcut bar.** Select the pencil to move shortcuts with the handles or arrows. Create your own by choosing keys or recording a combination with a physical keyboard. Each target system remembers its own bar. [Customize shortcuts](docs/guide.md#customize-the-shortcut-bar)
-- **Saved connections.** Open the list next to the address field to name each KVM. On Android 11 or later with strong biometrics and verified HTTPS, you can save a password. Leave the password field empty to unlock it on your next visit.
+- **Saved connections.** Open the list next to the address field to name each KVM. On Android 11 or later with strong biometrics and verified HTTPS, you can save a password. Select the device to unlock it on your next visit.
 - **Pointer alignment.** If the pointers stay apart even when stationary, open Settings and start pointer calibration. Mark the remote pointer tip in two positions. Save a named profile per computer. Cielo remembers the last selection for each KVM address, target system and video resolution.
 - **Session tools.** Open the additional tools menu for text entry, video settings, virtual media, power and diagnostics. Information icons explain model-specific features. The local console opens the manufacturer's interface in your browser and requires a separate login.
 
@@ -46,6 +55,10 @@ A phone or tablet needs video output and USB host support at the same time. Use 
 ### Controls that adapt to the client
 
 The Android client distinguishes touch, mouse and pen events. Samsung DeX uses the current display geometry. S Pen options only appear on Samsung devices with pen support. If the OS intercepts a pen-button press, use the stationary long press. Desktop clients support mouse buttons, scrolling, keyboard input and trackpad zoom.
+
+## Help test Cielo
+
+Have a Comet Pro or original JetKVM? [Try a short test on your own equipment](docs/hardware-testing.md) and share what worked or where you got stuck. You can help by checking one task, such as reconnecting to a saved computer or switching between Samsung DeX and the phone. We never need your login or network access.
 
 ## Validation and feedback
 

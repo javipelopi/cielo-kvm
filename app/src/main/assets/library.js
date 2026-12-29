@@ -2,13 +2,13 @@
 // Public connection preferences only. Secrets and trust decisions belong to the native client.
 const canUnlock = () => !desktopClient && deviceFeatures().biometric === true;
 const addressKey = host => host.trim().toLowerCase().replace(/^https:\/\//, "").replace(/\/$/, "");
-const savedModel = item => item.provider === "jet" ? "JetKVM" : item.provider === "gl" ? "Comet" : tr("Auto");
+const savedModel = item => modelName(item.provider);
 const savedKey = item => (item.provider === "jet" ? "jet." : "") + item.network;
 function savedList() {
   const list = get("library", null);
   if (Array.isArray(list)) return list;
   const migrated = [];
-  for (const network of ["lan","tail"]) for (const provider of ["gl","jet"]) {
+  for (const network of ["lan","tail"]) for (const provider of providers) {
     const key = savedKey({network,provider}), old = profiles[key];
     if (old?.host) migrated.push({network, provider, host: old.host, mode:"auto",
       user: old.user || "admin", os:get("os."+key, get("os","mac")), name:""});
@@ -16,9 +16,12 @@ function savedList() {
   save("library", migrated);
   return migrated;
 }
+function savedAddress(host) {
+  return savedList().find(d => d.network === net && addressKey(d.host) === addressKey(host));
+}
 function matchingItem(host) {
-  return savedList().find(d => d.network === net && addressKey(d.host) === addressKey(host) &&
-    (auto() || d.provider === "auto" || d.provider === mode));
+  const item = savedAddress(host);
+  return auto() || item?.provider === "auto" || item?.provider === mode ? item : undefined;
 }
 function saveItem(host, resolved, user, name, unlock) {
   const old = matchingItem(host);
@@ -29,28 +32,41 @@ function saveItem(host, resolved, user, name, unlock) {
   updateLibrary();
 }
 function updateLibrary() {
-  const count = savedList().length;
+  const list = savedList(), count = list.length;
+  // A single saved device is already in the address field. With several,
+  // offer the two most recently saved or used profiles as direct actions.
+  $("recent").hidden = count < 2;
+  if (count >= 2) {
+    $("recentList").replaceChildren(...list.slice(0,2).map(item => {
+      const title = item.name || item.host;
+      const detail = [savedModel(item), titles[item.os], item.network === "tail" ? "Tailscale" : "LAN"].join(" · ");
+      const button = btn("", () => chooseItem(item, true));
+      button.append(el("b", title), el("small", detail));
+      button.title = item.host + " · " + detail;
+      button.setAttribute("aria-label", tr("Conectar a {0}", title) + " · " + detail);
+      return button;
+    }));
+  }
+
   $("library").textContent = count ? tr("Mis KVM · {0}", count) : tr("Mis KVM");
   const host = $("host").value.trim(), secure = !/^http:\/\//i.test(host);
-  const available = secure && canUnlock(), item = matchingItem(host);
+  const available = verified?.biometric && secure, item = matchingItem(host);
+  $("savedHint").hidden = !item;
+  $("savedHint").textContent = item ? [item.name || tr("Mis KVM"), savedModel(item),
+    item.unlock && canUnlock() ? tr("Biometría") : ""].filter(Boolean).join(" · ") : "";
   $("rememberLine").hidden = !available;
   if (!available) $("remember").checked = false;
-  $("pass").placeholder = available && item?.unlock ? tr("Usar biometría o escribir otra clave") :
-    auto() ? tr("Contraseña local, si la hay") : jet() ? tr("Si has configurado una clave local") : tr("Contraseña del Comet");
-  $("rememberText").textContent = item?.unlock ? tr("Actualizar la clave con biometría") : tr("Guardar contraseña con biometría");
+  $("pass").placeholder = jet() ? tr("Si has configurado una clave local") : tr("Contraseña");
+  $("rememberText").textContent = item?.unlock && item.user === (jet() ? "" : currentUser)
+    ? tr("Actualizar la clave con biometría") : tr("Guardar contraseña con biometría");
 }
 function chooseItem(item, connect) {
-  if (busy || online) return;
+  if (busy || online || verified) return;
   dismiss();
-  mode = item.mode || "auto";
-  save("providerMode",mode);
-  changeNet(item.network,item.host);
-  currentUser = item.user || "admin";
-  $("editUser").textContent = auto() && currentUser === "admin" ? tr("Usuario Comet") : currentUser;
-  selectOS(item.os, false);
-  pickedOS = true;
+  changeNet(item.network, item.host, item);
+  manualSignIn = !connect;
   if (connect) $("connect").requestSubmit();
-  else $("pass").focus();
+  else $("host").focus();
 }
 async function removeItem(item) {
   if (busy || online || !await ask(tr("Olvidar equipo"),
@@ -97,6 +113,7 @@ function editItem(item) {
     save("library",list);
     if (profiles[savedKey(current)]?.host === current.host) save("os."+savedKey(current),current.os);
     if (net === current.network && $("host").value.trim() === current.host) selectOS(current.os,false);
+    updateLibrary();
     showLibrary();
   },"primary"));
   row("monitor",tr("Abrir en el formulario"),tr("Editar la dirección o escribir otra clave"),()=>chooseItem(item,false));
@@ -106,7 +123,7 @@ function showLibrary() {
   sheet(tr("Mis KVM"),"library");
   const items=savedList(), host=$("host").value.trim();
   if (!items.length) p(tr("Después de conectar se guardan la dirección, la red y el sistema de destino en este dispositivo."));
-  if (host && !matchingItem(host)) {
+  if (host && !savedAddress(host)) {
     heading(tr("Añadir este equipo"));
     p(host);
     const name=inputBox(tr("Nombre del equipo"),48);
@@ -130,7 +147,7 @@ function showLibrary() {
   }
   if (items.length) row("plus",tr("Nuevo equipo"),tr("Escribir otra dirección"),()=>{
     dismiss();
-    $("host").value = $("pass").value = "";
+    changeNet("lan", "");
     $("host").dispatchEvent(new Event("input"));
     $("host").focus();
   });
