@@ -170,7 +170,8 @@ jobs:
           fi
   agent-permissions:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-    runs-on: windows-2025
+    # The unpacked Electron test runtime needs Linux user namespaces.
+    runs-on: ubuntu-22.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6

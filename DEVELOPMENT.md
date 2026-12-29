@@ -75,7 +75,7 @@ python3 tests/media.py
 
 ### Beta release checks
 
-The assistant suite checks both entry points, platform filtering, per-device results, malformed stored data, consent and report contents. The desktop permission test launches two real Electron windows with local synthetic video. It runs on Windows x64 in CI and also supports macOS and headless Linux x64. Install the desktop npm dependencies first. The script downloads and verifies the matching release runtime.
+The assistant suite checks both entry points, platform filtering, per-device results, malformed stored data, consent and report contents. The desktop permission test launches two real Electron windows with local synthetic video. It runs on headless Linux x64 in CI and supports local runs on macOS. The Linux runner must support unprivileged user namespaces for the Chromium sandbox. Install the desktop npm dependencies first. The script downloads and verifies the matching release runtime.
 
 - [Android emulator job](docs/emulator.md) runs an instrumentation APK on Android 14 and 16. Each emulator checks a disposable copy of the same unsigned APK the release signer receives.
 - [Resilience checks](docs/resilience.md) exercise simulated KVMs, packet drops, reconnections and concurrent input. The push release adds a four-minute sustained test. The independent endurance workflow runs for 30 minutes weekly on Mondays at 04:37 UTC and supports manual dispatch. It has no release or signing permissions.
