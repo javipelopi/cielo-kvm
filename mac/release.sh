@@ -8,11 +8,14 @@ if (( $# == 0 )); then
     exit 2
 fi
 
+options=()
 for target in "$@"; do
     case "$target" in
         macOS-arm64|macOS-x64)
-            if [[ "$(uname -s)" != Darwin || ! -x /usr/bin/codesign ]]; then
-                printf '%s\n' 'Se necesita un runner macOS para firmar los paquetes de Mac.' >&2
+            if [[ -n "${RCODESIGN:-}" && -x "$RCODESIGN" ]]; then
+                options=(--rcodesign "$RCODESIGN")
+            elif [[ "$(uname -s)" != Darwin || ! -x /usr/bin/codesign ]]; then
+                printf '%s\n' 'Configura RCODESIGN en Linux o utiliza un runner de macOS.' >&2
                 exit 2
             fi ;;
         Linux-x64|Windows-x64) ;;
@@ -35,7 +38,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm test
 # package.py checks upstream SHA-256, signed bundle structure, the executable
 # architecture, ZIP integrity, and each desktop and shared file before delivery.
-python3 package.py "$@"
+python3 package.py ${options[@]+"${options[@]}"} "$@"
 for target in "$@"; do
     archive="dist/Cielo-KVM-$version-$target.zip"
     if [[ ! -s "$archive" ]]; then

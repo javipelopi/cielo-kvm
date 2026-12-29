@@ -52,7 +52,7 @@ En un entorno sin interfaz apta para ICE, sustituye el último comando por `SIGN
 
 El flujo `.github/workflows/release.yml` se activa en main al actualizar `release/version.txt` o desde Actions con Run workflow. Las pruebas y las compilaciones se hacen con acceso de lectura. El único trabajo que publica obtiene permiso de escritura al terminar las verificaciones. Crea la etiqueta de la versión en el mismo commit y publica los cinco paquetes y sus SHA-256.
 
-Ubuntu compila Android desde las fuentes con JDK 21, Platform 36 y Build Tools 36.0.0. Otro runner Ubuntu prepara Windows y Linux. macOS firma ad hoc las dos arquitecturas. Los ZIP conservan las licencias de Electron. Actualiza el manifiesto, la versión del cliente de escritorio y `release/notes.md` junto con el número de versión.
+Ubuntu compila Android desde las fuentes con JDK 21, Platform 36 revisión 2 y Build Tools 36.0.0. El script `bash tools/android-sdk.sh "$ANDROID_HOME"` descarga las herramientas para Linux en una carpeta absoluta vacía y comprueba sus SHA-256. Dos runners de Ubuntu preparan Windows, Linux y las dos arquitecturas de macOS. Para Mac se usa rcodesign con firma ad hoc y una comprobación de arquitectura y de firma. Los ZIP conservan las licencias de Electron. Actualiza el manifiesto, la versión del cliente de escritorio y `release/notes.md` junto con el número de versión.
 
 ### Firma de Android sin clave privada en el runner
 
