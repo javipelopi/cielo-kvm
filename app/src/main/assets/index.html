@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src 'self'; media-src 'self' blob:; form-action 'none'; base-uri 'none'; frame-src 'none'"
+    />
+    <title>Cielo KVM</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="home">
+      <header class="top">
+        <div class="brand">
+          <svg viewBox="0 0 44 44" fill="none" stroke-linecap="round">
+            <path stroke="#88ecd8" stroke-width="4" d="M29 9a15 15 0 1 0 7 17" />
+            <path stroke="#89acfc" stroke-width="2.2" d="M7 23C-12 45 48 21 41 11Q39 9 36 10" />
+            <circle cx="37" cy="10" r="3.7" fill="#bcfff0" /></svg
+          ><span>Cielo <small>KVM</small></span>
+        </div>
+        <div id="platform" class="switch os" role="group" aria-label="Sistema que controlas"></div>
+        <button class="round" id="help" data-i="help" aria-label="Guía de conexión"></button>
+      </header>
+      <div class="landing">
+        <section class="hero">
+          <canvas id="space" aria-hidden="true"></canvas>
+          <div class="heroCopy">
+            <small class="eyebrow"><span class="dot"></span><span id="family">GLKVM &nbsp; / &nbsp; COMET PRO</span></small>
+            <h1>Tu <b id="device">Mac</b>, <span>contigo.</span></h1>
+          </div>
+        </section>
+        <section class="formBox">
+          <form id="connect">
+            <div class="providerLine">
+              <div class="switch" id="providers" role="group" aria-label="Dispositivo KVM">
+                <button type="button" data-provider="gl">GLKVM</button>
+                <button type="button" data-provider="jet">JetKVM</button>
+              </div>
+              <button class="round info" id="compat" type="button" data-i="info"
+                 aria-label="Comparar funciones de GLKVM y JetKVM" title="Compatibilidad"></button>
+            </div>
+            <div class="switch" id="net" role="group" aria-label="Red">
+              <button type="button" class="chosen" data-net="lan"><i data-i="lan"></i>Red local</button
+              ><button type="button" data-net="tail"><i data-i="tail"></i>Tailscale</button>
+            </div>
+            <div class="line">
+              <label for="host">Dirección del Comet</label
+              ><button id="forget" type="button" class="plain" hidden>Olvidar</button>
+            </div>
+            <div class="field">
+              <i data-i="monitor"></i
+              ><input
+                required
+                type="text"
+                id="host"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="192.168.1.20 o glkvm.local"
+              />
+            </div>
+            <div class="line">
+              <label for="pass">Contraseña</label
+              ><button type="button" id="editUser" class="plain">admin</button>
+            </div>
+            <div class="field">
+              <i data-i="lock"></i
+              ><input
+                type="password"
+                id="pass"
+                autocomplete="off"
+                placeholder="Contraseña del Comet"
+              /><button
+                type="button"
+                id="showPass"
+                class="plain"
+                aria-label="Ver contraseña"
+                data-i="eye"
+              ></button>
+            </div>
+            <div id="connectMsg" role="status" hidden></div>
+            <button id="join" class="primary"><span>Conectar</span><i data-i="arrow"></i></button>
+          </form>
+          <button class="ghost" id="practice"><i data-i="pointer"></i>Probar los controles</button>
+        </section>
+      </div>
+      <footer><i data-i="shield"></i><span id="transport">Conexión directa por HTTPS</span></footer>
+    </main>
+    <main id="session" hidden>
+      <header id="bar">
+        <button class="round" id="exit" aria-label="Cerrar sesión" data-i="exit"></button>
+        <div class="grow">
+          <strong id="target">Comet Pro</strong>
+          <div class="sub"><span class="dot" id="indicator"></span><span id="state"></span></div>
+        </div>
+        <div id="live"></div>
+        <button class="round" id="quickLaunch" aria-label="Atajos de Mac" data-i="keyboard"></button
+        ><button class="round" id="fit" aria-label="Restablecer zoom" data-i="fit"></button
+        ><button id="expand" class="round" aria-label="Pantalla completa" data-i="expand"></button>
+      </header>
+      <button id="handle" aria-label="Mostrar controles" hidden></button>
+      <section id="screen">
+        <div id="plane">
+          <video id="remote" autoplay playsinline muted></video>
+          <div id="pad" hidden>
+            <canvas id="testspace"></canvas>
+            <div class="testText">
+              <div class="testAim" data-i="pointer"></div>
+              <div id="meter" hidden></div>
+              <b id="lastKey">Mueve el cursor</b
+              ><span id="testHint">Prueba el ratón o el teclado</span>
+            </div>
+            <span id="cursor"></span>
+          </div>
+        </div>
+        <div id="loading">
+          <div class="loader"></div>
+          <b>Conectando vídeo</b><span>WebRTC · FEC</span>
+        </div>
+        <div id="cameraTile" hidden>
+          <video id="self" autoplay playsinline muted></video>
+          <button id="flipLens" aria-label="Cambiar cámara" title="Cambiar cámara">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 11a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-2m0 5v-5h5"/>
+              <circle cx="12" cy="12" r="2.1"/>
+            </svg>
+          </button>
+        </div><audio id="sound" autoplay></audio>
+      </section>
+      <section id="bottom">
+        <div id="quick"></div>
+        <section id="track" hidden aria-label="Panel de ratón relativo"></section>
+        <section id="keys" hidden>
+          <div class="keyTools">
+            <div id="layouts" class="switch"></div>
+            <button id="keyOS" class="plain grow">macOS</button
+            ><button class="plain" data-i="down" aria-label="Cerrar teclado" id="dismissKeys"></button>
+          </div>
+          <div id="rows"></div>
+        </section>
+        <nav id="tools"></nav>
+      </section>
+    </main>
+    <section id="shade" hidden>
+      <div id="sheet" role="dialog" aria-modal="true">
+        <div class="sheetTitle">
+          <h2></h2>
+          <button id="close" aria-label="Cerrar" data-i="x" class="round"></button>
+        </div>
+        <div id="contents"></div>
+      </div>
+    </section>
+    <div id="toast" hidden role="status"></div>
+    <script src="icons.js"></script>
+    <script src="hid.js"></script>
+    <script src="keys.js"></script>
+    <script src="media.js"></script>
+    <script src="bridge.js"></script>
+    <script src="android-target.js"></script>
+    <script src="jet.js"></script>
+    <script src="tools.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

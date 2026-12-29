@@ -1,0 +1,156 @@
+"""Exercise the shared provider UI against the two independent protocol adapters."""
+import os
+import shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN') or shutil.which('chromium'),
+                                 args=['--no-sandbox'])
+    errors = []
+    page = browser.new_page(viewport={'width': 384, 'height': 803})
+    page.set_default_timeout(4500)
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.route('**/*', lambda route: route.fulfill(path=assets/route.request.url.split('/')[-1]))
+    page.add_init_script("""
+    window.ops=[];window.remoteCalls=[];
+    window.CieloNative={
+      deviceFeatures(){return localStorage.getItem('hardware')||'{}'},
+      post(data){
+        const a=JSON.parse(data);
+        if (!a.id) return;
+        ops.push(a);let result={ok:true};
+        if (a.action==='params') result={privacy_enable:false};
+        if (a.action==='stream') result={params:{desired_fps:30,h264_bitrate:4000}};
+        if (a.action==='finger') result={exist:true};
+        if (a.action==='ocr') result={text:'<em>plain</em>'};
+        setTimeout(()=>receive('reply',a.id,result,''),2);
+      },
+      socket(){}, send(){}, drop(){}
+    };
+    """)
+    page.goto("https://cielo.invalid/index.html")
+    def click(selector):
+        page.locator(selector).first.click()
+    def tap(label):
+        page.locator('#contents button').filter(has_text=label).first.click()
+    def value(expr):
+        return page.evaluate(expr)
+    for w,h in [(320,560),(360,740),(412,845),(840,360),(1280,800),(1920,1080)]:
+        page.set_viewport_size({'width': w, 'height': h})
+        assert value("document.querySelector('#home').scrollWidth<=innerWidth")
+        assert value("document.querySelector('#help').getBoundingClientRect().right<=innerWidth")
+    page.set_viewport_size({'width':384,'height':803})
+    click('#compat')
+    assert page.locator('#contents .info').count()==2
+    click('#contents .info')
+    assert page.locator('#contents .callout').first.is_visible()
+    click('#close')
+    for os_id in ['linux','ipad','bios','android']:
+        click('#platform [data-os=more]')
+        click('#sheet [data-os='+os_id+']')
+        click('#practice')
+        click('#quick button')
+        assert value('targetOS') == os_id
+        assert page.inner_text('#lastKey') != 'Mueve el cursor'
+        click('#t-sliders')
+        assert 'S Pen' not in page.inner_text('#contents') and 'DeX' not in page.inner_text('#contents')
+        click('#close')
+        click('#exit')
+    value("""localStorage.setItem("hardware",JSON.stringify({samsung:true,spen:true}))""")
+    page.reload()
+    click('#practice')
+    assert value('targetOS') == 'android'
+    click('#t-sliders')
+    assert 'S Pen' in page.inner_text('#contents') and 'DeX' in page.inner_text('#contents')
+    click('#close')
+    click('#t-extra');tap('Ratón relativo')
+    click('#track button:has-text("Der.")')
+    assert page.inner_text('#lastKey') == 'Clic derecho'
+    click('#track .round')
+    click('#t-keyboard')
+    click('[data-code=MetaLeft]');click('[data-code=KeyH]')
+    assert page.inner_text('#lastKey') == 'Meta + H'
+    click('#dismissKeys')
+    click('#quick button:last-child')
+    tap('Crear combinación')
+    page.fill('#contents input','Test combo')
+    tap('Ctrl')
+    page.select_option('select', 'KeyJ')
+    tap('Guardar en la barra')
+    click('#quick button:has-text("Test combo")')
+    assert page.inner_text('#lastKey') == 'Ctrl + J'
+    click('#exit')
+    page.evaluate("""()=>{
+      window.startHID=()=>testHID();
+      window.Conference=class {configure(){return Promise.resolve()} stop(){}};
+      window.JetSession=class {
+        constructor(args){this.args=args;this.peers={};this.settings={};this.devices={camera:false,audio:true,microphone:true,mass_storage:true}}
+        status(){return 'ready'}
+        releaseAll(){}
+        stop(){window.stopped=(window.stopped||0)+1}
+        async configure(options){this.settings={...options};this.args.onState({...this.settings,ready:true,video:true})}
+        async rpc(method,params) {
+          remoteCalls.push([method,params]);
+          switch(method){
+            case 'getUsbDevices':return this.devices;
+            case 'checkUsbDevices':return {fits:true};
+            case 'setUsbDevices':this.devices=params.devices;return true;
+            case 'getVirtualMediaState':return this.mounted || null;
+            case 'listStorageFiles':return {files:[{filename:'live.iso',size:1024},{filename:'img.bin.incomplete',size:300}]};
+            case 'mountWithStorage':this.mounted=params;return true;
+            case 'unmountImage':this.mounted=null;return true;
+            case 'getStreamQualityFactor':return 1;
+            case 'getActiveExtension':return 'atx-power';
+            case 'getATXState':return {power:true};
+          }
+        }
+      }
+    }""")
+    page.fill('#host','glkvm.local')
+    click('#join')
+    click('#t-extra');click('#videoTool')
+    tap('Ocultar monitor local')
+    tap('Cancelar')
+    assert not value("ops.some(a=>a.action==='privacy')")
+    click('#t-extra');tap('Leer texto de la pantalla')
+    assert page.locator('#contents textarea').input_value()=='<em>plain</em>'
+    click('#close')
+    click('#exit');click('#contents .primary')
+    click('[data-provider=jet]')
+    assert page.input_value('#host') == ''
+    assert not page.is_visible('#editUser')
+    page.fill('#host','http://jetkvm.local')
+    page.fill('#pass','test-not-persisted')
+    value('ops.length=0')
+    click('#join');tap('Cancelar')
+    assert value('ops.length') == 0
+    click('#join');tap('Conectar por HTTP')
+    page.wait_for_selector('#t-camera')
+    assert value('ops[0].provider==="jet" && ops[0].allowHttp===true')
+    assert not value("JSON.stringify(localStorage).includes('test-not-persisted')")
+    click('#t-camera')
+    assert not value('want.camera')
+    tap('Cambiar USB')
+    page.wait_for_function('()=>actual.camera')
+    value("receive('background')")
+    assert not value('actual.camera')
+    click('#t-extra');click('#powerTool')
+    tap('Pulsación larga');tap('Cancelar')
+    assert not value('remoteCalls.some(x=>x[0]==="setATXPowerAction")')
+    click('#t-usb')
+    tap('live.iso');tap('CD/DVD');tap('Montar')
+    tap('Desconectar');tap('Ya la he expulsado')
+    page.wait_for_selector('button:has-text("Subir imagen")')
+    assert not page.locator('button:has-text("img.bin.incomplete")').count()
+    assert value('remoteCalls.some(x=>x[0]==="mountWithStorage" && x[1].mode==="CDROM")')
+    assert not value("ops.some(a=>['gl','state','otg','enable'].includes(a.op))")
+    click('#close')
+    click('#exit');click('#contents .primary')
+    assert value('window.stopped') == 1
+    click('[data-provider=gl]')
+    assert page.input_value('#host')=='glkvm.local'
+    assert not errors,errors
+    print("OK • hardware feature visibility, 6 targets, custom keys, provider isolation, USB, media, power & HTTP consent")
+    browser.close()

@@ -1,0 +1,40 @@
+name: Hardware compatibility
+description: Report a real-device result or a reproducible problem.
+title: "[Hardware] "
+body:
+  - type: markdown
+    attributes:
+      value: "Keep addresses, device identifiers, tokens, passwords, logs and private screen contents out of public issues."
+  - type: input
+    id: hardware
+    attributes:
+      label: KVM model and firmware version
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Cielo version and client OS
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Target device and OS
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: Connection
+      options:
+        - LAN
+        - Tailscale
+        - Offline practice
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you try and what happened?
+      description: Include the expected result and any reproducible steps. For display changes please include the direction and window size.
+    validations:
+      required: true

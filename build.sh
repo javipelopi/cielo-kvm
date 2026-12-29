@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Genera un APK e inspecciona su firma y su alineación sin Gradle.
+# La primera compilación descarga los JAR de Maven Central y comprueba sus huellas.
+# Requiere un JDK 17 o 21, zip, unzip, curl, openssl, platforms;android-36 y build-tools;36.0.0.
+# Uso: ANDROID_HOME="$HOME/Library/Android/sdk" ./build.sh
+# Verificar un archivo existente: ./build.sh verify /ruta/Cielo.apk
+# Firma externa: configura CIELO_KEYSTORE, CIELO_ALIAS y CIELO_STORE_PASS.
+# Si la clave tiene otra contraseña, configura también CIELO_KEY_PASS.
+set -euo pipefail
+export LC_ALL=C TZ=UTC
+caller="$PWD"
+cd "$(dirname "$0")"
+src="$PWD/app/src/main"
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+if [[ -z "$sdk" ]]; then
+    for path in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk" /tmp/cielo-sdk; do
+        if [[ -O "$path" && -f "$path/platforms/android-36/android.jar" ]]; then
+            sdk="$path"
+            break
+        fi
+    done
+fi
+bt="$sdk/build-tools/36.0.0"
+android="$sdk/platforms/android-36/android.jar"
+if [[ ! -x "$bt/aapt2" || ! -r "$android" ]]; then
+    echo 'Configura ANDROID_HOME con el SDK que contiene platforms;android-36 y build-tools;36.0.0.' >&2
+    exit 1
+fi
+if [[ -n "${JAVA_HOME:-}" ]]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
+out="$PWD/build"
+verify_apk() {
+    "$bt/apksigner" verify --verbose --print-certs "$1"
+    "$bt/zipalign" -c -p 4 "$1"
+    "$bt/aapt" dump badging "$1" | grep -E '^(package:|sdkVersion:|targetSdkVersion:|launchable-activity:)'
+    openssl dgst -sha256 "$1"
+}
+if [[ "${1:-}" == verify ]]; then
+    cd "$caller"
+    verify_apk "${2:-$out/Cielo.apk}"
+    exit
+elif [[ $# -gt 0 ]]; then
+    echo 'Uso: ./build.sh [verify [archivo.apk]]' >&2
+    exit 1
+fi
+mkdir -p "$out"
+tmp="$(mktemp -d "$out/.tmp.XXXXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp"/{gen,classes,dex}
+# Las bibliotecas permanecen fuera de las fuentes. Se comprueban también al leer la caché.
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/cielo-kvm"
+mkdir -p "$cache"
+deps=()
+classpath="$android"
+check_sha256() {
+    [[ -f "$1" ]] && [[ "$(openssl dgst -sha256 -r < "$1" | cut -d' ' -f1)" == "$2" ]]
+}
+while read -r hash artifact; do
+    filename="${artifact##*/}"
+    jar="$cache/$filename"
+    if ! check_sha256 "$jar" "$hash"; then
+        curl -fsS --retry 2 --proto '=https' "https://repo.maven.apache.org/maven2/$artifact" -o "$tmp/$filename"
+        if ! check_sha256 "$tmp/$filename" "$hash"; then
+            echo "La huella de $filename no coincide." >&2
+            exit 1
+        fi
+        mv -f "$tmp/$filename" "$jar"
+    fi
+    deps+=("$jar")
+    classpath="$classpath:$jar"
+done < tools/dependencies.lock
+unzip -q "$cache/okhttp-4.12.0.jar" 'okhttp3/internal/publicsuffix/publicsuffixes.gz' 'okhttp3/internal/publicsuffix/NOTICE' -d "$tmp/dex"
+cp -R THIRD_PARTY "$tmp/dex/"
+inputs=()
+if [[ -d "$src/res" ]]; then
+    "$bt/aapt2" compile --dir "$src/res" -o "$tmp/resources.zip"
+    inputs+=("$tmp/resources.zip")
+fi
+if [[ -d "$src/assets" ]]; then inputs+=(-A "$src/assets"); fi
+"$bt/aapt2" link -o "$tmp/base.apk" --manifest "$src/AndroidManifest.xml" \
+    --java "$tmp/gen" -I "$android" --auto-add-overlay "${inputs[@]}"
+shopt -s nullglob
+sources=()
+while IFS= read -r -d '' path; do
+    sources+=("$path")
+done < <(find "$src/java" "$tmp/gen" -type f -name '*.java' -print0)
+java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -g:source,lines \
+    -source 17 -target 17 -Xlint:-options -proc:none -cp "$classpath" -d "$tmp/classes" "${sources[@]}"
+(
+    cd "$tmp/classes"
+    find . -name '*.class' -print | sort > "$tmp/classes.txt"
+    "$bt/d8" --release --min-api 28 --lib "$android" --output "$tmp/dex" @"$tmp/classes.txt" "${deps[@]}"
+    cd "$tmp/dex"
+    touch -t 200001010000.00 classes*.dex
+    zip -Xq "$tmp/base.apk" classes*.dex
+    find THIRD_PARTY okhttp3 -type f -exec touch -t 200001010000.00 {} +
+    find THIRD_PARTY okhttp3 -type f -print | sort | zip -Xq "$tmp/base.apk" -@
+)
+"$bt/zipalign" -f -p 4 "$tmp/base.apk" "$tmp/aligned.apk"
+if [[ -n "${CIELO_KEYSTORE:-}" ]]; then
+    : "${CIELO_ALIAS:?Falta CIELO_ALIAS}" "${CIELO_STORE_PASS:?Falta CIELO_STORE_PASS}"
+    export CIELO_KEY_PASS="${CIELO_KEY_PASS:-$CIELO_STORE_PASS}"
+else
+    # La clave es privada y queda fuera del árbol de fuentes.
+    keydir="${XDG_CONFIG_HOME:-$HOME/.config}/cielo-kvm"
+    CIELO_KEYSTORE="$keydir/local.p12"
+    CIELO_ALIAS=cielo
+    if [[ ! -e "$CIELO_KEYSTORE" ]]; then
+        (
+            umask 077
+            mkdir -p "$keydir"
+            if [[ ! -e "$keydir/password" ]]; then
+                openssl rand -hex 32 > "$keydir/password"
+            fi
+            keytool -genkeypair -storetype PKCS12 -keyalg RSA -keysize 3072 -validity 10000 \
+                -keystore "$CIELO_KEYSTORE" -alias "$CIELO_ALIAS" -storepass:file "$keydir/password" \
+                -dname 'CN=Cielo KVM Local'
+        )
+    fi
+    export CIELO_STORE_PASS="$(cat "$keydir/password")"
+    export CIELO_KEY_PASS="$CIELO_STORE_PASS"
+fi
+"$bt/apksigner" sign --ks "$CIELO_KEYSTORE" --ks-key-alias "$CIELO_ALIAS" \
+    --ks-pass env:CIELO_STORE_PASS --key-pass env:CIELO_KEY_PASS --v4-signing-enabled false \
+    --out "$tmp/Cielo.apk" "$tmp/aligned.apk"
+unset CIELO_STORE_PASS CIELO_KEY_PASS
+verify_apk "$tmp/Cielo.apk"
+mv -f "$tmp/Cielo.apk" "$out/Cielo.apk"
+echo "APK verificado en $out/Cielo.apk"

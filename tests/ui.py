@@ -1,0 +1,153 @@
+"""Exercise the actual UI document, local controls and simulated native API responses."""
+import os
+import shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+assets=Path(__file__).resolve().parents[1]/'app/src/main/assets'
+def bridge(route):
+    src=assets/route.request.url.split('/')[-1]
+    if src.parent==assets and src.is_file():
+        route.fulfill(path=src)
+    else:
+        raise AssertionError('Unexpected resource '+str(src))
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=os.getenv('CHROME_BIN') or shutil.which('chromium'),
+        args=['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'])
+    p=b.new_page(viewport={'width':412,'height':845})
+    errors=[]
+    p.set_default_timeout(4500)
+    p.on("pageerror",lambda e:errors.append(str(e)))
+    p.route('**/*',bridge)
+    p.add_init_script("""window.observed=[];window.frames=[];
+    window.unit={online:true,drive_partition:{connected:false},drive:{connected:false},storage:{images:{'mac.iso':{size:1000},'a + b.txt':{size:17}}}};
+    window.CieloNative={
+      post(data){
+        const {op,id,host,pin}=JSON.parse(data);observed.push(op);
+        let r={ok:true};
+        if(op==='probe'&&!pin) r={verify:'b'.repeat(64),host};
+        if(op==='state')r=unit;
+        if(op==='mount'||op==='eject')unit.drive_partition.connected=op==='mount';
+        if(op==='disc'||op==='ejectDisc')unit.drive.connected=op==='disc';
+        if(op==='otg')r={enable_camera:true,enable_mic:true,start_flash:true};
+        if(id)setTimeout(()=>receive('reply',id,r,''),4);
+      },
+      send(id,value,binary){frames.push([value,binary])},
+      socket(id,path){setTimeout(()=>receive('socket',id,'open',''),2)},drop(id){}
+    };""")
+    p.goto('https://cielo.invalid/index.html')
+    def click(selector):p.locator(selector).first.click()
+    for w,h in [(320,560),(360,650),(412,845),(840,360),(1200,720),(1920,1080)]:
+        p.set_viewport_size(dict(width=w,height=h))
+        assert p.evaluate("()=>document.body.scrollWidth<=innerWidth")
+        click('#practice')
+        p.evaluate("()=>receive('input','button','right',true)")
+        assert p.inner_text('#lastKey')=='Clic derecho'
+        click('#t-keyboard')
+        click('[data-code=MetaLeft]')
+        click('[data-code=KeyC]')
+        assert p.inner_text('#lastKey')=='⌘ + C'
+        click('#layouts button:has-text("CH")')
+        assert p.inner_text('[data-code=KeyY]')=='z'
+        click('#dismissKeys')
+        click('#expand')
+        p.evaluate("()=>receive('back')")
+        assert p.is_visible('#bar')
+        click('#exit')
+    p.set_viewport_size(dict(width=412,height=845))
+    click('#platform [data-os=win]')
+    assert p.inner_text('#device')=='PC'
+    click('#practice')
+    click('#quick button:has-text("Copiar")')
+    assert p.inner_text('#lastKey')=='Ctrl + C'
+    click('#t-keyboard')
+    assert p.inner_text('[data-code=MetaLeft]')=='Win'
+    click('[data-code=AltRight]'); assert p.inner_text('[data-code=Digit2]')=='@'
+    click('#keyOS')
+    assert p.inner_text('[data-code=MetaLeft]')=='⌘' and p.inner_text('[data-code=KeyY]')=='z'
+    assert not p.evaluate("()=>keys.latched.size")
+    click('#t-sliders')
+    click('#sheet [data-os=win]')
+    click('#close')
+    click('#dismissKeys')
+    click('#exit')
+    p.reload()
+    assert p.inner_text('#device')=='PC'
+    click('#practice');click('#t-camera')
+    p.wait_for_function("()=>document.getElementById('self').videoWidth>0")
+    assert p.is_visible('#flipLens')
+    click('#flipLens')
+    p.wait_for_function("()=>want.facing==='environment' && actual.camera && !!testStreams.camera")
+    p.evaluate("()=>receive('orientation',1,0)")
+    p.wait_for_function("()=>{const v=document.querySelector('#self');return v.videoHeight>v.videoWidth && v.videoWidth>0}")
+    p.evaluate("()=>receive('orientation',1,3)")
+    p.wait_for_function("()=>{const v=document.querySelector('#self');return v.videoWidth>v.videoHeight}")
+    click('#flipLens')
+    p.wait_for_function("()=>want.facing==='user' && actual.camera && !!testStreams.camera")
+    click('#t-sliders');click('#cameraSettings')
+    p.wait_for_selector('.lens')
+    p.evaluate("()=>window.firstCam=testStreams.camera.getVideoTracks()[0]")
+    click('[data-quality=eco]')
+    p.wait_for_function("()=>firstCam.readyState==='ended' && actual.camera && want.quality==='eco' && !!testStreams.camera")
+    click('[data-side=environment]')
+    p.wait_for_function("()=>want.facing==='environment' && !!testStreams.camera && !!document.querySelector('.lens')")
+    click('.lens')
+    p.wait_for_function("()=>want.device && testStreams.camera?.getVideoTracks()[0].getSettings().deviceId===want.device")
+    click('[data-quality=hd]')
+    p.wait_for_function("()=>want.quality==='hd' && !!testStreams.camera && document.querySelector('#cameraStats').textContent.includes('sin envío')")
+    assert p.evaluate("()=>cameraConstraints(want).width.ideal===1920")
+    click('#close')
+    click('#t-mic')
+    p.wait_for_function("()=>actual.camera&&actual.mic")
+    p.evaluate("()=>{window.oldCam=testStreams.camera; window.oldMic=testStreams.mic; receive('background')}")
+    assert p.evaluate("()=>[...oldCam.getTracks(),...oldMic.getTracks()].every(t=>t.readyState==='ended')")
+    assert not p.is_visible('#flipLens')
+    click('#exit')
+    click('[data-net=tail]')
+    p.fill('#host','100.101.102.103')
+    p.fill('#pass','fixture-password')
+    click('#join')
+    p.wait_for_selector('code')
+    assert p.evaluate("()=>detachDisplay()===-1")
+    assert p.evaluate("()=>!observed.includes('login')")
+    click('#sheet .primary')
+    p.wait_for_function("()=>online && hid.status()==='ready'")
+    assert p.evaluate("()=>!JSON.stringify(localStorage).includes('fixture-password')")
+    state=p.evaluate("()=>{observed.length=0;want.speaker=true;return detachDisplay()}")
+    assert state==9 and p.evaluate("()=>sockets.size===0 && !observed.includes('disconnect')")
+    p.reload()
+    p.evaluate("s=>receive('resumeDisplay',s)",state)
+    p.wait_for_function("()=>online && hid.status()==='ready' && want.speaker && !want.mic && !want.camera")
+    assert p.evaluate("()=>!observed.includes('login')")
+    # Media negotiation is tested separately. No actions until desktop is visible.
+    click('#t-usb')
+    click('#contents .primary')
+    click('#contents .primary')
+    click('button:has-text("Ya la he expulsado")')
+    click('button:has-text("Montar como CD/DVD")')
+    click('button:has-text("Ya la he expulsado")')
+    p.wait_for_function("()=>observed.includes('ejectDisc') && !usbBusy")
+    click('#close');click('#exit');click('#contents .primary')
+    assert p.evaluate("()=>!online && sockets.size===0 && observed.includes('disconnect')")
+    # Same session, four display changes with a previously zoomed desktop.
+    click('#practice')
+    click('#expand')
+    cdp=p.context.new_cdp_session(p)
+    for w,h,d in [(1536,824,1.25),(412,842,3.5),(1920,1060,1),(360,710,3)]:
+        state=p.evaluate("()=>{receive('zoom',3,120,50);return detachDisplay()}")
+        assert state==6
+        cdp.send("Emulation.setDeviceMetricsOverride",dict(width=w,height=h,deviceScaleFactor=d,mobile=True))
+        p.reload()
+        p.evaluate("s=>receive('resumeDisplay',s)",state)
+        p.wait_for_function("()=>online && full && !document.querySelector('#plane').style.transform")
+        assert p.evaluate("""()=>{const r=document.querySelector('#screen').getBoundingClientRect();
+            return r.x===0 && r.y===document.getElementById("handle").offsetHeight && Math.abs(r.width-innerWidth)<1 && Math.abs(r.bottom-innerHeight)<1}""")
+        assert p.evaluate("()=>[innerWidth,innerHeight,devicePixelRatio]")==[w,h,d]
+    p.evaluate("()=>receive('zoom',2,45,55)")
+    cdp.send("Emulation.setDeviceMetricsOverride",dict(width=855,height=410,deviceScaleFactor=3,mobile=True))
+    p.wait_for_function("()=>innerWidth===855 && !document.querySelector('#plane').style.transform")
+    p.evaluate("()=>receive('back')")
+    click('#t-sliders');click('#refreshDisplay')
+    assert p.evaluate("()=>observed.includes('refreshDisplay')")
+    assert not errors,errors
+    print("OK • 6 viewports, local tests, background camera / mic release, TLS confirmation, USB and ISO, exit")
+    b.close()

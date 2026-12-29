@@ -1,0 +1,30 @@
+Bibliotecas de red de Cielo KVM
+
+Los siguientes componentes se distribuyen bajo la licencia Apache 2.0.
+El texto íntegro figura en Apache-2.0.txt.
+
+• OkHttp 4.12.0, Square, Inc.
+  https://github.com/square/okhttp/tree/parent-4.12.0
+• Okio JVM 3.6.0, Square, Inc.
+  https://github.com/square/okio/tree/3.6.0
+• Kotlin Standard Library 1.9.25, JetBrains y colaboradores
+  https://github.com/JetBrains/kotlin/tree/v1.9.25
+• JetBrains Annotations 13.0, JetBrains
+  https://github.com/JetBrains/java-annotations
+
+Los archivos JAR se obtienen de Maven Central. El script de compilación
+comprueba sus huellas SHA-256 y convierte las clases a formato Android DEX.
+
+La lista de sufijos públicos incluida en OkHttp mantiene su propia licencia.
+El texto íntegro figura en MPL-2.0.txt. Se conserva su aviso original en el
+paquete okhttp3/internal/publicsuffix y se reproduce a continuación.
+
+Note that publicsuffixes.gz is compiled from The Public Suffix List:
+https://publicsuffix.org/list/public_suffix_list.dat
+
+It is subject to the terms of the Mozilla Public License, v. 2.0:
+https://mozilla.org/MPL/2.0/
+
+Interfaz
+• Manrope Variable, The Manrope Project Authors. SIL OFL 1.1. Véase Manrope-OFL.txt.
+• Lucide 0.468.0, Lucide y Feather. ISC y MIT. Véase Lucide.txt.

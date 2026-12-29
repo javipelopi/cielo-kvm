@@ -1,0 +1,30 @@
+/* Desktop-only adjustments. All common states come from style.css. */
+html { color-scheme: dark; }
+#screen.panning { cursor: grabbing; }
+#screen, #plane { overscroll-behavior: none; }
+#contents { scrollbar-width: thin; scrollbar-color: #526074 transparent; }
+button:focus-visible, input:focus-visible { outline: 2px solid #91ecd8; outline-offset: 2px; }
+button { transition: background-color .12s, filter .12s; }
+button:enabled:hover { filter: brightness(1.14); }
+#flipLens:enabled:hover svg { background: #364b65; }
+#contents input, #contents textarea, #contents pre { user-select: text; }
+#contents pre { cursor: text; }
+#bar, #bottom { flex-shrink: 0; }
+#bottom nav { max-width: 910px; margin: 0 auto; }
+#quick { scrollbar-width: none; }
+#quick.has-more { mask-image: linear-gradient(to left, transparent, black 39px); }
+#quickLaunch { display: flex; }
+@media (min-width: 1050px) and (min-height: 601px) {
+  #session:not(.typing) #tools {
+    flex: 0 1 clamp(490px, 43vw, 680px);
+    border-left: 1px solid #223147;
+  }
+}
+#keys { max-width: 1100px; margin: 0 auto; }
+@media (min-width: 900px) {
+  #quick { padding: 11px max(16px, calc((100vw - 1120px) / 2)); }
+  #bar { padding-left: 20px; padding-right: 20px; }
+}
+@media (prefers-reduced-motion) {
+  button { transition: none; }
+}

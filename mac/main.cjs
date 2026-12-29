@@ -1,0 +1,215 @@
+"use strict";
+const {app, BrowserWindow, Menu, ipcMain, dialog, shell, session, systemPreferences, powerSaveBlocker} = require("electron");
+const fs = require("node:fs");
+const path = require("node:path");
+const {Link, Pins, address, filename, Failure, reason} = require("./net.cjs");
+const ORIGIN = "https://cielo.invalid";
+const START = ORIGIN + "/index.html";
+const assets = fs.existsSync(path.join(__dirname, "assets"))
+  ? path.join(__dirname, "assets") : path.resolve(__dirname, "../app/src/main/assets");
+let win, link, pins, transfer = false, exiting = false;
+
+let wakeLock;
+function keepAwake(value) {
+  if (value && wakeLock == null) wakeLock = powerSaveBlocker.start("prevent-display-sleep");
+  if (!value && wakeLock != null) {
+    powerSaveBlocker.stop(wakeLock);
+    wakeLock = null;
+  }
+}
+function trusted(wc) {
+  return !!win && !win.isDestroyed() && wc === win.webContents && wc.getURL() === START;
+}
+function valid(event) {
+  return trusted(event.sender) && event.senderFrame === win.webContents.mainFrame;
+}
+function emit(...args) {
+  if (win && !win.isDestroyed() && trusted(win.webContents)) win.webContents.send("app:event", ...args);
+}
+function localAssets() {
+  const ses = session.defaultSession;
+  const types = {html: "text/html; charset=utf-8", css: "text/css", js: "text/javascript",
+    woff2: "font/woff2", png: "image/png", svg: "image/svg+xml"};
+  ses.protocol.handle("https", async req => {
+    const url = new URL(req.url);
+    const name = url.pathname.slice(1);
+    const type = types[path.extname(name).slice(1)];
+    if (url.origin !== ORIGIN || req.method !== "GET" || !/^[a-zA-Z0-9_.-]+$/.test(name) || !type)
+      return new Response(null, {status: 403});
+    try {
+      const dir = ["desktop.css", "desktop.js"].includes(name) ? __dirname : assets;
+      let data = await fs.promises.readFile(path.join(dir, name));
+      if (name === "index.html") data = data.toString("utf8")
+        .replace("</head>", '<link rel="stylesheet" href="desktop.css"></head>')
+        .replace("</body>", '<script src="desktop.js"></script></body>');
+      return new Response(data, {headers: {
+        "Content-Type": type, "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), display-capture=()",
+      }});
+    } catch { return new Response(null, {status: 404}); }
+  });
+  ses.setPermissionCheckHandler((wc, permission, origin) =>
+    trusted(wc) && origin === ORIGIN && permission === "media");
+  ses.setPermissionRequestHandler(async (wc, permission, callback, details) => {
+    const kinds = details.mediaTypes || [];
+    if (!trusted(wc) || permission !== "media" || !details.isMainFrame ||
+      !kinds.length || !kinds.every(k => ["audio", "video"].includes(k))) return callback(false);
+    try {
+      if (process.platform === "darwin") for (const kind of kinds) {
+        const granted = await systemPreferences.askForMediaAccess(kind === "audio" ? "microphone" : "camera");
+        if (!granted) return callback(false);
+      }
+      callback(trusted(wc) && win.isVisible() && !win.isMinimized());
+    } catch { callback(false); }
+  });
+  ses.on("will-download", event => event.preventDefault());
+}
+async function disconnect() {
+  keepAwake(false);
+  if (win && !win.isDestroyed()) win.webContents.setIgnoreMenuShortcuts?.(false);
+  const old = link;
+  link = null;
+  await old?.close();
+}
+async function selectFile(current, a) {
+  if (transfer || current.jet) throw new Failure("No hay una transferencia disponible.");
+  transfer = true;
+  try {
+    if (a.op === "upload") {
+      const {filePaths, canceled} = await dialog.showOpenDialog(win, {
+        title: "Subir al USB virtual", properties: ["openFile"],
+      });
+      if (canceled || !filePaths[0] || current !== link) throw new Failure("Transferencia cancelada.");
+      return await current.upload(filePaths[0]);
+    }
+    const {filePath, canceled} = await dialog.showSaveDialog(win, {
+      title: "Guardar desde el USB virtual", defaultPath: filename(a.name),
+    });
+    if (canceled || !filePath || current !== link) throw new Failure("Transferencia cancelada.");
+    return await current.download(filePath, a.name);
+  } finally { transfer = false; }
+}
+let generation = 0;
+async function handle(a) {
+  switch (a.op) {
+    case "cameraSensor": case "vibrate": return;
+    case "layout": win.webContents.setIgnoreMenuShortcuts?.(a.show === true); return;
+    case "quit": win.close(); return;
+    case "active": keepAwake(!!link && !win.isMinimized()); emit("desktopReset"); return;
+    case "refreshDisplay": emit("refit"); return;
+    case "resetZoom": emit("desktopReset"); return;
+    case "fullscreen": win.setFullScreen(a.value === true); return;
+    case "disconnect": ++generation; await disconnect(); return true;
+    case "forget": pins.update(address(a.host).origin, null); return true;
+    case "probe": {
+      const id = ++generation;
+      await disconnect();
+      if (id !== generation || exiting) throw new Failure("Conexión cancelada.");
+      const current = new Link(a, pins, (...args) => { if (current === link) emit(...args); });
+      link = current;
+      return current.probe();
+    }
+  }
+  const current = link;
+  if (!current || current.closed) throw new Failure("Sesión cerrada.");
+  if (a.op === "console") {
+    if (!current.verified || current.token === null) throw new Failure("Inicia sesión en el KVM.");
+    await shell.openExternal(current.origin + "/");
+    return true;
+  }
+  if (a.op === "upload" || a.op === "download") return selectFile(current, a);
+  if (transfer && ["mount", "disc", "eject", "ejectDisc", "enable"].includes(a.op))
+    throw new Failure("Hay una transferencia en curso.");
+  return current.command(a);
+}
+function installBridge() {
+  ipcMain.on("app:request", async (event, message) => {
+    if (!valid(event) || typeof message !== "string" || message.length > 128 * 1024) return;
+    let a;
+    try {
+      a = JSON.parse(message);
+      const data = await handle(a);
+      if (Number.isSafeInteger(a.id)) emit("reply", a.id, data, "");
+    } catch (err) {
+      if (Number.isSafeInteger(a?.id)) emit("reply", a.id, null, reason(err));
+    }
+  });
+  ipcMain.on("app:socket", (event, id, route) => {
+    if (!valid(event) || !Number.isSafeInteger(id)) return;
+    try {
+      if (!link) throw new Failure("Sesión cerrada.");
+      link.open(id, route);
+    } catch (err) { emit("socket", id, "error", reason(err)); }
+  });
+  ipcMain.on("app:send", (event, id, value, binary) => {
+    if (valid(event) && Number.isSafeInteger(id) && typeof value === "string" && value.length <= 8 * 1024 * 1024)
+      link?.send(id, value, binary === true);
+  });
+  ipcMain.on("app:drop", (event, id) => {
+    if (valid(event) && Number.isSafeInteger(id)) link?.drop(id);
+  });
+}
+function menu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    {label: "Cielo KVM", submenu: [
+      {label: "Acerca de Cielo KVM", role: "about"}, {type: "separator"},
+      {label: "Ocultar Cielo KVM", role: "hide"}, {label: "Mostrar todo", role: "unhide"},
+      {type: "separator"}, {label: "Salir de Cielo KVM", role: "quit"},
+    ]},
+    {label: "Edición", submenu: [
+      {label: "Deshacer", role: "undo"}, {label: "Rehacer", role: "redo"}, {type: "separator"},
+      {label: "Cortar", role: "cut"}, {label: "Copiar", role: "copy"},
+      {label: "Pegar", role: "paste"}, {label: "Seleccionar todo", role: "selectAll"},
+    ]},
+    {label: "Ventana", submenu: [
+      {label: "Minimizar", role: "minimize"}, {label: "Ampliar", role: "zoom"},
+      {label: "Ajustar imagen", click: () => emit("refit")},
+      {label: "Cerrar", role: "close"},
+    ]},
+  ]));
+}
+app.setName("Cielo KVM");
+if (process.platform === "win32") app.setAppUserModelId("dev.cielo.kvm.next");
+app.commandLine.appendSwitch("disable-background-networking");
+app.whenReady().then(() => {
+  pins = new Pins(path.join(app.getPath("userData"), "huellas.json"));
+  localAssets();
+  installBridge();
+  menu();
+  win = new BrowserWindow({
+    width: 1216, height: 816, minWidth: 670, minHeight: 480, title: "Cielo KVM",
+    icon: path.join(__dirname, "icon.png"),
+    show: false, backgroundColor: "#080d17", autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true,
+      webviewTag: false, devTools: false, backgroundThrottling: false, spellcheck: false,
+    },
+  });
+  const wc = win.webContents;
+  wc.setWindowOpenHandler(() => ({action: "deny"}));
+  wc.on("will-navigate", event => event.preventDefault());
+  wc.on("will-attach-webview", event => event.preventDefault());
+  wc.on("render-process-gone", () => win.close());
+  win.once("ready-to-show", () => win.show());
+  win.on("blur", () => emit("release"));
+  const background = () => { keepAwake(false); emit("background"); };
+  const foreground = () => keepAwake(!!link?.verified && link.token !== null);
+  win.on("minimize", background);
+  win.on("restore", foreground);
+  app.on("hide", background);
+  app.on("unhide", foreground);
+  win.on("leave-full-screen", () => emit("desktopExitFull"));
+  win.on("close", event => {
+    if (exiting) return;
+    event.preventDefault();
+    exiting = true;
+    emit("background");
+    disconnect().finally(() => { if (!win.isDestroyed()) win.destroy(); app.quit(); });
+  });
+  return win.loadURL(START);
+}).catch(() => {
+  dialog.showErrorBox("Cielo KVM", "No se pudieron cargar la aplicación o las huellas guardadas en este equipo.");
+  app.quit();
+});
