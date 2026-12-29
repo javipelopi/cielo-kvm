@@ -15,11 +15,15 @@ PY
 # Some Ubuntu runners restrict unprivileged user namespaces. Use the
 # preinstalled Chrome helper there. Leave AppArmor and Electron's sandbox on.
 # https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md
-restriction=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
-helper=/opt/google/chrome/chrome-sandbox
-if [[ ${GITHUB_ACTIONS:-} == true && -r "$restriction" && -u "$helper" && -x "$helper" ]]; then
-    if [[ $(<"$restriction") == 1 && $(stat -Lc %u "$helper") == 0 ]]; then
-        export CHROME_DEVEL_SANDBOX="$helper"
-    fi
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    # Packaged Electron resolves the helper beside its executable, even
+    # when CHROME_DEVEL_SANDBOX is set. Only use a system-installed helper.
+    for helper in /opt/google/chrome/chrome-sandbox /usr/lib/chromium/chrome-sandbox; do
+        if [[ -u "$helper" && -x "$helper" && $(stat -Lc %u "$helper") == 0 ]]; then
+            ln -sf "$helper" "$tmp/chrome-sandbox"
+            echo "Using the runner's installed Chrome sandbox."
+            break
+        fi
+    done
 fi
 "$tmp/electron" --ozone-platform=headless --disable-gpu tests/permissions.cjs
