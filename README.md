@@ -2,7 +2,7 @@
 
 Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
 
-**0.4.0 · Experimental** · Spanish interface · [Guía en español](docs/guia.md) · [Build and test](DESARROLLO.md) · [Desktop packages](mac/README.md)
+**0.4.0 · Experimental** · Spanish interface · [Guía en español](docs/guia.md) · [Build and test](DESARROLLO.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
 ![Cielo KVM desktop connection screen with separate KVM, target OS and network selectors](docs/desktop.png)
 
