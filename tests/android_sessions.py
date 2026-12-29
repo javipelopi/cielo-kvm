@@ -82,7 +82,7 @@ def sign_in(page, host, system):
     page.click("#join")
     page.fill("#pass", "fake-secret")
     page.click("#join")
-    page.wait_for_function("online && !busy")
+    wait_until(page, "online && !busy")
 
 def identity(page):
     return page.evaluate("[online,provider,profiles[profileKey()]?.host,targetOS,net]")
@@ -93,8 +93,17 @@ def rebuild(page):
     page.reload()
     page.evaluate(adapters)
     page.evaluate("([state,flags])=>{window.snapshot=state;restoreAndroidDisplay(flags)}", [snapshot, flags])
-    page.wait_for_function("online")
+    wait_until(page, "online")
     assert not page.evaluate("ops.some(a=>['probe','login'].includes(a.op))")
+
+# Chromium enforces the app CSP on Playwright's repeated in-page eval.
+# Poll from the test process without relaxing the WebView policy.
+def wait_until(page, expression):
+    for _ in range(120):
+        if page.evaluate(expression):
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError("Timed out waiting for " + expression)
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=getenv('CHROME_BIN') or which('chromium'), args=['--no-sandbox'])
@@ -103,7 +112,7 @@ with sync_playwright() as pw:
     first = new_window(context)
     first.fill("#host", "http://jet.local")
     first.click("#join")
-    first.wait_for_function("document.getElementById('connectMsg').textContent.includes('HTTPS')")
+    wait_until(first, "document.getElementById('connectMsg').textContent.includes('HTTPS')")
     assert not first.evaluate("ops.some(a=>a.op==='probe')")
     sign_in(first, "comet.local", "win")
     first.click("#t-sliders")

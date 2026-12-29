@@ -7,6 +7,15 @@ from playwright.sync_api import sync_playwright
 
 assets = Path(__file__).resolve().parents[1] / "app/src/main/assets"
 origin = "https://cielo.invalid/"
+# Chromium enforces the app CSP on Playwright's repeated in-page eval.
+# Poll from the test process without relaxing the WebView policy.
+def wait_until(page, expression):
+    for _ in range(120):
+        if page.evaluate(expression):
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError("Timed out waiting for " + expression)
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN") or which("chromium"),
                                 args=["--no-sandbox"])
@@ -58,7 +67,7 @@ with sync_playwright() as pw:
     assert "local password" in page.inner_text("#contents")
     click("#report")
     click("#contents .primary")
-    page.wait_for_function("window.saved?.state==='login'")
+    wait_until(page, "window.saved?.state==='login'")
     report=json.dumps(val("saved"))
     for token in ["my-private","private-value","Refused","login-local","alice"]:
         assert token not in report
@@ -77,7 +86,7 @@ with sync_playwright() as pw:
     click("#close")
     click("#hub")
     click("#newSession")
-    page.wait_for_function("ops.some(x=>x.op==='newSession')")
+    wait_until(page, "ops.some(x=>x.op==='newSession')")
     print("OK · Guided Tailscale login, transport policy, targeted troubleshooting and anonymous report")
     val("""() => {
       const item={network:"lan",provider:"gl",host:"desk.local",user:"sensitive-account",
@@ -93,7 +102,7 @@ with sync_playwright() as pw:
     click("#hub")
     click("#privacy")
     click("#backup")
-    page.wait_for_function("window.saved.format==='cielo-settings'")
+    wait_until(page, "window.saved.format==='cielo-settings'")
     data=val("saved")
     assert "sensitive-" not in json.dumps(data)
     assert "unlock" not in json.dumps(data) and "armed" not in json.dumps(data)
@@ -113,7 +122,7 @@ with sync_playwright() as pw:
     click("#hub")
     click("#privacy")
     click("#restore")
-    page.wait_for_function("document.getElementById('toast').textContent.includes('Invalid')")
+    wait_until(page, "document.getElementById('toast').textContent.includes('Invalid')")
     assert val("localStorage.getItem('uiLanguage')") is None
     click("#close")
     print("OK · Preferences round trip, credential exclusions and invalid import rejected")
@@ -144,10 +153,7 @@ with sync_playwright() as pw:
       want.camera=want.mic=true;
       window.dispatchEvent(new Event("online"));
     }""")
-    for _ in range(120):
-        if val("window.hidCount>=2") or errors:
-            break
-        page.wait_for_timeout(100)
+    wait_until(page, "window.hidCount>=2")
     assert val("window.hidCount")==2, (errors, val("[window.hidCount,online,provider,activeView,busy,navigator.onLine,document.hidden]"))
     assert val("online && !want.camera && !want.mic")
     val("usbBusy=true")
