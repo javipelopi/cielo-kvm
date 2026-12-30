@@ -53,7 +53,8 @@ test("CTA data advertise LPCM stereo, HDMI, fallback video and the correct UHD t
     assert.deepEqual(blocks[4],[1,0,0]);
     assert.deepEqual(blocks[3].slice(0,3),[3,12,0]);
     assert.ok(blocks[3][6]*500 >= m.clock);
-    assert.ok(blocks[2].includes(1) && blocks[2].some(v=>(v&127)===4));
+    assert.ok(blocks[2].includes(1) && blocks[2].every(v => v < 128));
+    assert.equal(blocks[2].includes(4),m.height>=720);
     if (m.id === "3840x2160") {
       assert.deepEqual(blocks[2],[95,4,1]);
       assert.deepEqual(blocks[3].slice(7),[32,0,32,1]);

@@ -95,10 +95,10 @@ const CieloDisplays = (() => {
     data.set([0,0,0,0xfd,0,catalog[product].hz-1,61,30,maxH,maxClock,0,10,32,32,32,32,32,32],90);
     data[111] = 0x10;
     data[126] = 1;
-    // CTA-861. Keep 720p and VGA available for recovery. Only flag a native
-    // CTA mode if it is also the preferred timing. Include stereo LPCM over HDMI.
-    const svd = vic ? [vic <= 64 ? vic|128 : vic] : [];
-    if (vic !== 4) svd.push(4);
+    // The preferred DTD already declares the native timing. Avoid a second
+    // native flag in the CTA block and keep fallbacks within its height.
+    const svd = vic ? [vic] : [];
+    if (vic !== 4 && h >= 720) svd.push(4);
     svd.push(1);
     const hdmi = [3,12,0,0x10,0,0,Math.max(33,Math.ceil(clock/500))];
     if (vic === 95) hdmi.push(0x20,0,0x20,1); // HDMI VIC 1, 3840x2160p30
