@@ -1,5 +1,12 @@
 # Cielo KVM changes
 
+## 0.9.0 · Unreleased
+
+- Move the shared client and Electron sources to strict TypeScript. Run Rust locally in every window for input reports, calibration, display profiles, media negotiation and session policy.
+- Keep the existing Android application ID and native host. Increment the Android version code to 15. Retain saved devices, layouts, shortcuts and calibration profiles.
+- Load WebAssembly asynchronously on Android and desktop. Check that delayed startup preserves Android display restoration.
+- Compare the packaged client with 0.8.3 Final in CI, including control reports, UI actions and saved settings. See [upgrade checks](docs/upgrade-0.9.0.md).
+
 ## 0.8.3 Final · 2026-12-30
 
 - Filter 194 layouts by name, country, language, code or keyboard family. Keep the layout for each target OS across sessions and settings transfers.

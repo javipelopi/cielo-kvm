@@ -12,7 +12,7 @@ with sync_playwright() as p:
  page.on('console',lambda e:print("console",e.text))
  page.route('https://cielo.invalid/',lambda r:r.fulfill(content_type='text/html',body='<video id="desktop" playsinline></video><video id="preview" playsinline></video><audio id="sound"></audio>'))
  page.goto('https://cielo.invalid/')
- for f in ['media','keys','jet']:page.add_script_tag(path=str(src/(f+'.js')))
+ for f in ['core','input','media','keys','jet']:page.add_script_tag(path=str(src/(f+'.js')))
  page.evaluate("""async () => {
  window.logs=[];window.errors=[];window.acks=0;window.micTrack=null;
  const media=await navigator.mediaDevices.getUserMedia({video:true,audio:true});

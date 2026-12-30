@@ -18,9 +18,11 @@ import java.util.concurrent.TimeUnit;
 /** Test APK only. Exercise the installed app through the real Android WebView and input bridge. */
 public final class Smoke extends Instrumentation {
     private Activity activity;
+    private String phase;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
+        phase = arguments == null ? "" : arguments.getString("phase", "");
         start();
     }
 
@@ -112,6 +114,31 @@ public final class Smoke extends Instrumentation {
             activity = startActivitySync(launch);
             await("home and native features", "document.readyState === 'complete' && $('hub').offsetWidth > 0"
                     + " && !$('practice') && $('join').offsetWidth > 0 && deviceFeatures().multiSession");
+            if ("seed".equals(phase)) {
+                await("0.8.3 Final", "Journey.version === '0.8.3'");
+                // Use the old app's real profile and settings writers on a disposable AVD.
+                if (!check("(() => {"
+                        + "saveItem('lab.invalid','gl','admin','Upgrade lab',false);"
+                        + "save('opts',{...opts,winLayout:'CH-FR'});"
+                        + "save('custom.shortcuts',[['Example','Ctrl K','ControlLeft KeyK']]);"
+                        + "save('pointer.gl.lab.invalid@mac.1920x1080',{active:'Desk',"
+                        + "items:[{name:'Desk',fit:[{scale:1,offset:.01},{scale:1,offset:0}]}]});"
+                        + "return savedList()[0].name==='Upgrade lab'; })()"))
+                    throw new AssertionError("Could not prepare upgrade fixture");
+                // Give the WebView storage backend time to commit before process replacement.
+                Thread.sleep(2000);
+                result.putString("cielo", "PASS");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
+            await("WebAssembly core", "CieloCore.cielo_abi?.() === 1 && !document.body.inert");
+            if ("upgrade".equals(phase)) {
+                await("0.8.3 profiles, keyboard and pointer calibration after update",
+                        "Journey.version==='0.9.0' && opts.winLayout==='CH-FR'"
+                        + " && savedList()[0].name==='Upgrade lab' && savedList()[0].host==='lab.invalid'"
+                        + " && get('custom.shortcuts')[0][2]==='ControlLeft KeyK'"
+                        + " && readAlignments('pointer.gl.lab.invalid@mac.1920x1080').items[0].fit[0].offset===.01");
+            }
             await("native EDID display dimensions", "(() => {"
                     + "const {width,height}=JSON.parse(CieloNative.displayPixels()), size=clientPixels();"
                     + "return width>0 && height>0 && size.width===Math.max(width,height)"

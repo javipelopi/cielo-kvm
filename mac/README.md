@@ -44,9 +44,10 @@ Use the system save dialog to export PNG screenshots, WebM recordings, and binar
 
 ## Development and testing
 
-Install Node.js 22 or later with npm. Network tests use OpenSSL to generate temporary certificates. From the `mac/` directory, install dependencies, run the tests, and launch the app.
+Install Rust stable through rustup and Node.js 22 or later with npm. Network tests use OpenSSL to generate temporary certificates. From the `mac/` directory, compile the shared client, install dependencies, run the tests and launch the app.
 
 ```sh
+bash ../tools/compile.sh
 npm ci --ignore-scripts
 npm test
 npm exec --yes --package=electron@45.8.2 -- electron .
@@ -92,9 +93,11 @@ The script writes archives to `mac/dist/`. Each contains the desktop client, sha
 
 ## Architecture
 
-- `main.cjs` serves local assets from the internal `cielo.invalid` origin, routes messages by the sending window and main frame, and manages native dialogs.
-- `agents.cjs` runs an optional per-window MCP endpoint on loopback. `agents.js` captures only the incoming video and maps approved tools to physical input.
-- `preload.cjs` exposes a small set of operations through an isolated context.
-- `desktop.js` maps mouse and trackpad events to HID coordinates. Shared code handles keyboard input and shortcuts.
-- `net.cjs` restricts HTTP and WebSocket connections to private IPv4 addresses, the Tailscale address range, and IPv6 unique local addresses. It keeps the selected IP address for the session and checks the server certificate fingerprint before sending credentials over HTTPS. Session cookies stay in memory. The local profile stores fingerprints and preferences.
+Edit the sources under `desktop/` at the repository root. TypeScript emits `.cjs` files for the Electron main process and preload and `.js` files for renderer scripts. The WebView and Electron use the same compiled Rust module.
+
+- `main.cts` serves local assets from the internal `cielo.invalid` origin, routes messages by the sending window and main frame, and manages native dialogs.
+- `agents.cts` runs an optional per-window MCP endpoint on loopback. `agents.ts` captures only the incoming video and maps approved tools to physical input.
+- `preload.cts` exposes a small set of operations through an isolated context.
+- `desktop.ts` maps mouse and trackpad events to HID coordinates. Shared code handles keyboard input and shortcuts.
+- `net.cts` restricts HTTP and WebSocket connections to private IPv4 addresses, the Tailscale address range, and IPv6 unique local addresses. It keeps the selected IP address for the session and checks the server certificate fingerprint before sending credentials over HTTPS. Session cookies stay in memory. The local profile stores fingerprints and preferences.
 - The shared interface manages media streams and data channels. Available features depend on KVM hardware and firmware.

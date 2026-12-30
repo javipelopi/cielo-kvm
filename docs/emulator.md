@@ -4,6 +4,8 @@ The GitHub Actions emulator matrix runs Android 14 and Android 16 (API 34 and 36
 
 The separate [instrumentation test](../tests/emulator/Smoke.java) launches the installed application and checks that its Android WebView loads the packaged home screen, reports the native session feature and opens the testing assistant. It enters offline practice, dispatches an Android keyboard event through the native activity and checks the resulting key on screen. It requests landscape and portrait orientations, checks that the session and video area survive, reopens the assistant from Settings and exits.
 
+The 0.9.0 migration pull request also tests an upgrade on API 34. The runner builds 0.8.3 Final from the pinned source, signs both copies with the same ephemeral identity and uses the old app to save sample settings before installing the new APK with `adb install -r`. The test checks that the app can still load the saved host, keyboard layout, custom shortcut and pointer profile. To repeat this on a new disposable emulator, set `CIELO_UPGRADE_FROM` to the absolute path of the unsigned 0.8.3 Final APK when invoking `tools/emulator.sh`.
+
 The test uses no user profile, network KVM or camera. It cannot establish whether Samsung DeX, an S Pen, biometrics or physical USB and HDMI work on a given device. Use the [hardware checklist](hardware-testing.md) for those checks.
 
 ## Run on Linux

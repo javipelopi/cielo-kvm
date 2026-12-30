@@ -110,3 +110,24 @@ test("experimental modes stay opt-in and within each provider's timing limits", 
   }
   assert.throws(()=>displays.profiles("unknown"));
 });
+
+test("0.8.3 product IDs, clocks, audio and descriptors survive the Rust migration byte for byte", () => {
+  const hash = require("node:crypto").createHash("sha256");
+  for (const m of gl) hash.update(displays.encode(m));
+  assert.equal(hash.digest("hex"), "073832c5149c7492e33abe9e62dd68a05fb9b7574dc034cc256d069632f6efd1");
+});
+
+test("the shared display buffer cannot mutate exported bytes or accept wrapped dimensions", () => {
+  const first = displays.encode(gl[0]);
+  const snapshot = first.slice();
+  const decoded = parseEDIDFile(first.buffer);
+  displays.profiles("jet");
+  for (const m of gl) displays.encode(m);
+  assert.deepEqual(first,snapshot);
+  assert.deepEqual(decoded.bytes,snapshot);
+  assert.deepEqual(displays.encode({...gl[0],clock:1,blank:0}),snapshot);
+  for (const width of [NaN, Infinity, gl[0].width+0.5, gl[0].width+2**32, -1, 1])
+    assert.throws(()=>displays.encode({...gl[0],width}),RangeError);
+  // A non-ASCII code point with the same low byte as "0" is still invalid.
+  assert.throws(()=>readEDID("\u0130"+decoded.hex.slice(1)));
+});

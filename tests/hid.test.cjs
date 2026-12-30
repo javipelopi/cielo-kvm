@@ -47,7 +47,7 @@ function rig() {
     setTimeout: (fn, ms) => schedule(fn, ms, 0), clearTimeout: id => timers.delete(id),
     requestAnimationFrame: fn => schedule(fn, 16, 0), cancelAnimationFrame: id => timers.delete(id)
   });
-  for (const name of ['hid', 'keys']) {
+  for (const name of ['core', 'input', 'hid', 'keys']) {
     const filename = path.resolve(__dirname, '../app/src/main/assets/' + name + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf-8'), context, {filename});
   }

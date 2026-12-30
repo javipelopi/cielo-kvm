@@ -1,10 +1,30 @@
-# Developing and testing Cielo KVM 0.8.3
+# Developing and testing Cielo KVM 0.9.0
 
 For connection instructions, see the [user guide](docs/guide.md). The [compatibility guide](docs/compatibility.md) lists the features available on each KVM and client platform.
 
+## Build the shared client
+
+Install Rust stable through rustup, Node.js 22 or newer, and npm. From the repository root run
+
+```bash
+bash tools/compile.sh
+npm run check
+cargo fmt --all --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
+
+The script installs the locked build dependencies and the `wasm32-unknown-unknown` target if missing. Run `npm ci --ignore-scripts` again after changing the root lockfile. Android and desktop release scripts call the same compiler. Use `npm run build` after editing sources if the dependencies and target are already installed.
+
+The source directories are `core/src` for Rust, `web` for the shared TypeScript client and `desktop` for Electron. The compiler writes ignored JavaScript into `app/src/main/assets` and `mac`. Run the build before opening the app or running tests. Editing generated files has no lasting effect.
+
+The Rust module has no host imports. Each renderer loads its own embedded bytes, input scratch space and session policy. The browser compiles asynchronously and waits before accepting input or restoring an Android window. Node tools load the same module synchronously. The browser needs WebAssembly support. Keep the local script policy limited to the bundled sources and the WebAssembly compiler.
+
+See [0.9.0 upgrade checks](docs/upgrade-0.9.0.md) for the pinned source comparison and its limits.
+
 ## Build for Android
 
-The Android client uses Java, native Android components and a locally bundled web interface. The Bash script builds an installable APK directly, without Gradle. Install JDK 17 or 21, Android SDK Platform 36, Android SDK Build Tools 36.0.0, curl, OpenSSL, zip and unzip.
+The Android client loads the shared client in an Android WebView. Its Java host manages Android integration, trusted transport and credential storage. The Bash script builds an installable APK directly, without Gradle. Install JDK 17 or 21, Android SDK Platform 36, Android SDK Build Tools 36.0.0, curl, OpenSSL, zip and unzip.
 
 On macOS, set the SDK path and run these commands from the project root.
 
@@ -30,17 +50,19 @@ Open the `mac` directory and follow the [desktop development instructions](mac/R
 
 ## Components
 
+- Rust in `input.rs` encodes HID reports, `pointer.rs` maps calibrated positions and rotation, and `session.rs` handles provider matching, reconnect limits and weekly schedules. `display.rs` builds and parses EDIDs. `sdp.rs` adjusts locally generated Comet WebRTC descriptions. TypeScript owns device I/O, media capture and interaction.
+
 - `MainActivity.java` manages the WebView, the internal `cielo.invalid` origin, permissions, document pickers and display changes. `ControlSurface.java` distinguishes mouse, touch and stylus events. `ExternalKeys.java` maps physical key positions.
-- `Link.java` uses OkHttp for local connections, certificate verification, vendor-specific sign-in and WebSocket channels. `GlTools.java` restricts additional Comet operations to named commands. For JetKVM, HTTP requires an explicit HTTP address and user confirmation. On desktop, `mac/net.cjs` implements the transport and `mac/preload.cjs` exposes the bridge to the isolated renderer.
-- `app.js` tracks session state. `tools.js` provides the compatibility list, shortcut editor and KVM-specific tools. `library.js` stores device names and connection preferences. Network profiles are local to the client. Configure Tailscale separately.
+- `Link.java` uses OkHttp for local connections, certificate verification, vendor-specific sign-in and WebSocket channels. `GlTools.java` restricts additional Comet operations to named commands. For JetKVM, HTTP requires an explicit HTTP address and user confirmation. On desktop, `desktop/net.cts` implements the transport and `desktop/preload.cts` exposes the bridge to the isolated renderer.
+- `web/app.ts` tracks session state. `web/tools.ts` provides the compatibility list, shortcut editor and KVM-specific tools. `web/library.ts` stores device names and connection preferences. Network profiles are local to the client. Configure Tailscale separately.
 - `PasswordVault.java` and `AndroidBiometrics.java` protect optional password storage for verified HTTPS connections. Connection preferences contain no passwords.
-- `edid.js` validates EDID blocks. `remote.js` manages remote disk images. `extras.js` handles calibration by device and resolution, video clips and keystroke sequences.
-- `keys.js` and `android-target.js` manage keyboard layouts and key labels. `hid.js` implements the GLKVM control protocol. `media.js` manages Comet WebRTC audio and video and shares camera orientation handling with the JetKVM client.
-- `jet.js` configures WebRTC, RPC, HID messages, disk image uploads, audio and MJPEG camera support for JetKVM. Transfers go directly to the KVM. Cielo runs no intermediary file transfer service. The client needs direct network access to the media streams.
+- `web/edid.ts` validates EDID blocks. `web/remote.ts` manages remote disk images. `web/extras.ts` handles calibration by device and resolution, video clips and keystroke sequences.
+- `web/keys.ts` and `web/android-target.ts` manage keyboard layouts and key labels. `web/hid.ts` implements the GLKVM control protocol. `web/media.ts` manages Comet WebRTC audio and video and shares camera orientation handling with the JetKVM client.
+- `web/jet.ts` configures WebRTC, RPC, HID messages, disk image uploads, audio and MJPEG camera support for JetKVM. Transfers go directly to the KVM. Cielo runs no intermediary file transfer service. The client needs direct network access to the media streams.
 
 ## Interface languages
 
-The shared page loads `i18n.js` and the four `messages-*.js` catalogs before the UI modules. Use `tr()` for app-owned strings. Spanish source text maps to English, German and French, in that order. Use numbered placeholders for variable data. Keep user-defined names, HID key codes, KVM addresses, clipboard content and protocol fields out of the translation catalog.
+The shared page loads `web/i18n.ts` and the `web/messages-*.ts` catalogs before the UI modules. Use `tr()` for app-owned strings. Spanish source text maps to English, German and French, in that order. Use numbered placeholders for variable data. Keep user-defined names, HID key codes, KVM addresses, clipboard content and protocol fields out of the translation catalog.
 
 The language selector stores `uiLanguage` locally. Automatic mode tries the system languages in order, then falls back to English. The app updates its labels, shortcut hints and native bridge without reloading the page. Keep Android string resources, Electron menus and macOS permission descriptions in sync when adding a language.
 
@@ -94,11 +116,11 @@ If no network interface is suitable for ICE, replace the final command with `SIG
 
 ## Publish a release with GitHub Actions
 
-Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.8.3 Final uses version code 14 and the Android 0.7.0 package and certificate.
+Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.9.0 uses version code 15 and the Android 0.7.0 package and certificate.
 
 On Linux, run `bash tools/play-bundle.sh` with the Android SDK configured. This builds the HTTPS-only variant in a temporary directory, checks the pinned bundletool digest, validates the resulting bundle and inspects its manifest, assets and code. Set `BUNDLETOOL` to a local copy of the pinned JAR to reuse it. The release run retains the unsigned AAB for 14 days as `play-unsigned`. It is outside the public release assets. See [Play preparation](docs/play.md) for the remaining upload steps.
 
-The workflow in `.github/workflows/release.yml` runs when a push to `main` changes `release/version.txt` or `release/revision.txt`. When the revision contains the current version followed by `-final`, the publisher uses a separate final tag and filenames, keeping the first release intact. Other version numbers use the normal release path. Update the Android manifest (including the numeric version code), both desktop version files, changelog and `release/notes.md` alongside the release number. A normal release does not require a locally signed APK or a new signing block. To run manually, select **Run workflow** on `main`. Manual runs default to a signing check. Clear `check_signing` only to publish a new version.
+The workflow in `.github/workflows/release.yml` runs when a push to `main` changes `release/version.txt` or `release/revision.txt`. When the revision contains the current version followed by `-final`, the publisher uses a separate final tag and filenames, keeping the first release intact. Other version numbers use the normal release path. Update the Android manifest (including the numeric version code), the Rust manifest and lockfile, root and desktop npm manifests and lockfiles, `web/journey.ts`, changelog and `release/notes.md` alongside the release number. A normal release does not require a locally signed APK or a new signing block. To run manually, select **Run workflow** on `main`. Manual runs default to a signing check. Clear `check_signing` only to publish a new version.
 
 The test and build jobs have read-only repository access. Only the publishing job receives write access, and it runs after verification succeeds. It creates the version tag at the tested commit and publishes all five packages together with their SHA-256 digests in `SHA256SUMS.txt`.
 
@@ -146,7 +168,7 @@ Version 0.7.0 uses Android application ID `dev.cielo.kvm.client`, version code 9
 
 The Node.js, local server, simulated Android input and Chromium UI checks passed on Linux. The UI tests cover saved-device selection, password retries, six window sizes, density and orientation changes, zoom reset, USB controls, isolation between KVM providers and capture shutdown. Biometric authentication used a simulated sensor.
 
-The build environment had only a loopback interface, so the GLKVM media test ran in signaling-only mode. Hardware validation remains open for end-to-end calls through a physical KVM, Samsung DeX, S Pen behavior under One UI, a live Tailscale connection and launching the client on physical Android, macOS and Windows devices.
+The standard Android job uses signaling-only GLKVM tests. The migration workflow also runs a local pair of Chromium peers with synthetic media. Hardware validation remains open for end-to-end calls through a physical KVM, Samsung DeX, S Pen behavior under One UI, a live Tailscale connection and launching the client on physical Android, macOS and Windows devices.
 
 Before relying on the client, move the session between displays, check pointer alignment at all four corners, test the microphone inside your meeting app and mount a disposable USB image.
 

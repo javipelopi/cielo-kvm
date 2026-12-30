@@ -10,6 +10,10 @@ The interface is available in **English, Spanish, German and French**. Use the g
 
 **Android 0.8.3 Final updates 0.7.0 and 0.8.x in place, including the first 0.8.3 build.** These versions install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
 
+## 0.9.0 development
+
+The shared client and Electron sources now use TypeScript. Rust runs locally in each window through WebAssembly. The Android host still uses Java. See the [build instructions](DEVELOPMENT.md#build-the-shared-client) and [comparisons with the 0.8.3 Final code](docs/upgrade-0.9.0.md). The stable download link above stays on 0.8.3 Final during testing.
+
 ## What’s new in 0.8.3 Final
 
 **Find a control.** Search **More** or **Settings** for a feature such as EDID, scheduled jiggle or scroll direction. Select a result to jump to the matching panel. [Search the menus](docs/guide.md#find-a-control)

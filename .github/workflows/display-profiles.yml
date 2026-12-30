@@ -2,8 +2,11 @@ name: Check HDMI profiles
 on:
   pull_request:
     paths:
-      - 'app/src/main/assets/display-profiles.js'
-      - 'app/src/main/assets/edid.js'
+      - 'web/**'
+      - 'core/**'
+      - 'Cargo.*'
+      - 'tools/build-client.mjs'
+      - 'tools/compile.sh'
       - 'tools/export-edids.cjs'
       - 'tests/display-profiles.test.cjs'
       - '.github/workflows/display-profiles.yml'
@@ -18,6 +21,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
         with:
           persist-credentials: false
+      - name: Compile the shared client
+        run: bash tools/compile.sh
       - name: Export display profiles
         run: |
           node --test tests/display-profiles.test.cjs
