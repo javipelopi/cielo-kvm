@@ -1,11 +1,12 @@
 interface CieloExports {
   buffer(): Uint8Array;
-  cielo_abi(): number;
+  ready?: Promise<boolean>;
+  cielo_abi?(): number;
   cielo_buffer(): number;
 }
-declare const CieloCore: CieloExports;
+
 declare const module: { exports: unknown };
-declare function require(path: string): any;
+declare function require(path: "./core.js"): CieloExports;
 declare var tr: (source: string, ...args: unknown[]) => string;
 type Translation = readonly [english: string, german: string, french: string];
 interface Locale {
@@ -23,11 +24,11 @@ interface NativeHost {
   send(id: number, data: string, binary: boolean): void;
   drop(id: number): void;
   deviceFeatures?(): string;
-  displayPixels?(): string;
+  displayPixels?(): string | null;
   firstId?(): number;
   setLanguage?(language: string): void;
   keepDisplay(state: string): void;
-  takeDisplay(): string;
+  takeDisplay(): string | null;
   takeShortcut(): string | null;
 }
 interface CameraOptions { quality?: string; device?: string; facing?: string }
@@ -64,11 +65,11 @@ interface DeviceFeatures {
 }
 interface Navigator { connection?: EventTarget }
 interface HTMLButtonElement {
-  readKey?: (event: KeyboardEvent, down: boolean) => void;
+  readKey?: (event: PhysicalKey, down: boolean) => void;
 }
 declare var remoteMedia: () => Promise<void>;
-declare var jetDownloadStatus: (initial?: unknown) => void;
-declare var jetDeleteAction: (item: {filename: string}) => void;
+declare var jetDownloadStatus: (initial?: DownloadState) => Promise<void> | undefined;
+declare var jetDeleteAction: (item: StorageFile) => HTMLButtonElement | undefined;
 interface Window {
   remoteMedia: typeof remoteMedia;
   jetDownloadStatus: typeof jetDownloadStatus;
@@ -86,4 +87,18 @@ interface CieloExports {
 }
 interface ConferenceSession {
   readonly peers: Partial<Record<MediaKind, {pc?: RTCPeerConnection; track?: MediaStreamTrack}>>;
+}
+type PhysicalKey = Pick<KeyboardEvent, "code" | "preventDefault"> & Partial<KeyboardEvent>;
+type DriveCommand = "mount" | "upload" | "eject" | "ejectDisc" | "disc" | "download";
+interface LensOptions extends CameraOptions {lensName?: string}
+interface ClientOptions extends LensOptions {
+  layout: string;
+  [layout: `${string}Layout`]: string;
+  pad: boolean;
+  reverse: boolean;
+  ctrl: boolean;
+  noPenHold?: boolean;
+  noPreview?: boolean;
+  trim?: number;
+  lenses?: Record<string, {device: string; lensName: string}>;
 }

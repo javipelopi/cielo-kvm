@@ -18,12 +18,25 @@ function androidShortcutRow(item: SavedDevice) {
   }).id = "pinShortcut";
 }
 
+function androidRecord(raw: string | null | undefined): Record<string,unknown> | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isRecord(parsed)) return parsed;
+  } catch { /* Treat malformed shortcut or task data as unavailable. */ }
+  return null;
+
+  function isRecord(value: unknown): value is Record<string,unknown> {
+    return !!value && typeof value==="object" && !Array.isArray(value);
+  }
+}
+
 function openAndroidShortcut(raw: string) {
   if (online || verified || busy) return;
-  let target;
-  try { target = JSON.parse(raw); } catch (_) {}
-  const saved = target?.host && savedList().find(item => item.network === target.network
-    && addressKey(item.host) === addressKey(target.host));
+  const target = androidRecord(raw);
+  const host = target?.host;
+  const saved = typeof host === "string" && host && savedList().find(item =>
+    item.network === target?.network && addressKey(item.host) === addressKey(host));
   if (!saved) return toast(tr("Este acceso ya no está en Mis KVM."));
   chooseItem(saved, true);
 }
@@ -32,20 +45,28 @@ function openAndroidShortcut(raw: string) {
 // recover the task's own endpoint, protocol and OS, even if the most recently
 // used KVM in localStorage belongs to a completely different window.
 window.detachAndroidDisplay = () => {
+  if (!CieloCore.cielo_abi) return -1;
   const state = {provider, net, mode, os:targetOS, user:currentUser,
     host:demo ? "" : profiles[profileKey()]?.host};
   const flags = window.detachDisplay();
-  if (flags > 0) native.keepDisplay(JSON.stringify(state));
+  if (flags > 0) native?.keepDisplay?.(JSON.stringify(state));
   return flags;
 };
 
 window.restoreAndroidDisplay = flags => {
+  // Android can call onPageFinished before WebAssembly finishes compiling.
+  if (!CieloCore.cielo_abi && CieloCore.ready) {
+    void CieloCore.ready.then(ok => { if (ok) window.restoreAndroidDisplay(flags); });
+    return;
+  }
   if (flags > 0) {
     if (online) return;
-    let state;
-    try { state = JSON.parse(native.takeDisplay()); } catch (_) {}
-    if (!state || !providers.includes(state.provider) || !["lan","tail"].includes(state.net)
-        || (!(flags & 2) && !state.host)) {
+    const state = androidRecord(native?.takeDisplay?.());
+    if (!state || (state.provider!=="jet" && state.provider!=="gl")
+        || (state.net!=="lan" && state.net!=="tail")
+        || (state.mode!=="auto" && state.mode!=="jet" && state.mode!=="gl")
+        || typeof state.user!=="string" || typeof state.os!=="string" || !Object.hasOwn(titles,state.os)
+        || typeof state.host!=="string" || (!(flags & 2) && !state.host)) {
       post("disconnect");
       return toast(tr("No se pudo restaurar esta ventana. Vuelve a conectar."));
     }
@@ -62,7 +83,7 @@ window.restoreAndroidDisplay = flags => {
     resumeDisplay(flags);
     return;
   }
-  const shortcut = native.takeShortcut();
+  const shortcut = native?.takeShortcut?.();
   if (shortcut === null || shortcut === undefined) return;
   if (document.hasFocus()) openAndroidShortcut(shortcut);
   else window.addEventListener("focus", () => openAndroidShortcut(shortcut), {once:true});

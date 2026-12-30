@@ -3,7 +3,7 @@
 // The verification state is valid for one connection attempt and its sign-in retries.
 interface VerifiedDevice {host: string; provider: Provider; biometric: boolean}
 let verified: VerifiedDevice | null = null, networkChosen = false, manualSignIn = false, modelChosen = false;
-const modelName = value => ({gl:"Comet", jet:"JetKVM"})[value] || tr("Auto");
+const modelName = (value: string) => value === "gl" ? "Comet" : value === "jet" ? "JetKVM" : tr("Auto");
 const networkName = () => net === "tail" ? "Tailscale" : tr("Red local");
 function inferNetwork(host: string): NetworkName {
   const address = addressKey(host).replace(/^http:\/\//,"").replace(/:\d+$/, "");
@@ -78,7 +78,8 @@ function updateDraft() {
   if (!modelChosen) mode = "auto";
   const item = matchingItem(host);
   if (!modelChosen && item && item.mode !== "auto" && providers.includes(item.mode)) mode = item.mode;
-  provider = auto() ? (item?.provider !== "auto" && providers.includes(item?.provider) ? item.provider : "gl") : mode;
+  const saved = item?.provider;
+  provider = mode !== "auto" ? mode : saved === "jet" ? "jet" : "gl";
   currentUser = item?.user || "admin";
   if (item && !pickedOS) selectOS(item.os, false);
   refreshConnection();
@@ -145,7 +146,8 @@ function togglePassword() {
   homeLabels();
 }
 function setConnectionStatus(title: string) {
-  $("join").firstElementChild.textContent = title;
+  const label = $("join").firstElementChild;
+  if (label) label.textContent = title;
 }
 async function identify(host: string): Promise<VerifiedDevice | null> {
   const allowHttp = (auto() || jet()) && /^http:\/\//i.test(host);
@@ -170,9 +172,11 @@ async function identify(host: string): Promise<VerifiedDevice | null> {
   if (!match) throw Error(tr("No se reconoce este KVM. Comprueba la dirección o elige el modelo."));
   const detected: Provider = match === 1 ? "gl" : "jet";
   if (check.verify) {
+    const groups = check.verify.match(/.{1,4}/g);
+    if (!groups) throw Error(tr("No se pudo verificar la identidad del equipo."));
     if (!await ask(tr("Verificar equipo"),
       tr("Comprueba esta huella SHA-256 con el certificado de {0} desde un dispositivo de confianza. Cielo bloqueará cualquier cambio.", check.host),
-      tr("Confiar en {0}", modelName(detected)), check.verify.match(/.{1,4}/g).join(" "))) return null;
+      tr("Confiar en {0}", modelName(detected)), groups.join(" "))) return null;
     check = await request("probe", { ...params, pin:check.verify });
   }
   if ((!selected && !check.provider) || resolve(modelId(check.provider)) !== match) throw changed();
@@ -181,6 +185,8 @@ async function identify(host: string): Promise<VerifiedDevice | null> {
   return {host, provider, biometric:canUnlock() && !allowHttp};
 }
 async function signIn(unlock: boolean) {
+  if (!verified || verified.provider !== provider || verified.host !== $("host").value.trim())
+    throw Error(tr("No se pudo verificar la identidad del equipo."));
   const {host, biometric} = verified;
   const account = jet() ? "" : currentUser;
   const remember = biometric && $("remember").checked && !!$("pass").value;
@@ -226,7 +232,6 @@ async function connect(e: SubmitEvent) {
   $("pass").type = "password";
   try {
     if (verified) {
-      if (verified.host !== host || verified.provider !== provider) throw Error(tr("No se pudo verificar la identidad del equipo."));
       await signIn(false);
     } else {
       verified = await identify(host);
@@ -248,14 +253,15 @@ async function connect(e: SubmitEvent) {
       }
     }
     refreshConnection();
-    Journey.failed(err.message, !!verified);
-    $("connectMsg").textContent = err.message;
+    const message = errorText(err);
+    Journey.failed(message, !!verified);
+    $("connectMsg").textContent = message;
     $("connectMsg").hidden = false;
   } finally {
     busy = false;
     for (const t of fields) t.disabled = false;
     homeLabels();
     if (verified) $("pass").focus();
-    else if (focusModel) q("#providers .chosen").focus();
+    else if (focusModel) q("#providers .chosen")?.focus();
   }
 }

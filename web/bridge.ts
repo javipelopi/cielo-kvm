@@ -8,6 +8,12 @@ interface AuthResult {pending?: boolean; ok?: boolean; saved?: boolean}
 type SignIn = {user: string} & ({usePassword: true; pass?: never; savePassword?: never} |
                                {pass: string; savePassword?: true; usePassword?: never});
 interface Replies {
+  state: {
+    drive_partition?: {connected: boolean}; drive?: {connected: boolean};
+    busy: boolean; online: boolean;
+    storage?: {images?: Record<string,{size: number; complete?: boolean}>;
+      parts?: Record<string,{free?: number}>; free?: number};
+  };
   probe: ProbeResult; login: AuthResult; complete: AuthResult;
   credential: {saved: boolean}; otg: Record<string, boolean>;
   loadJSON: {text: string; cancelled?: boolean}; saveJSON: {ok: boolean}; export: {ok: boolean};
@@ -15,6 +21,11 @@ interface Replies {
 interface Commands {
   probe: {host: string; provider: ProviderChoice; allowHttp: boolean; pin?: string};
   login: SignIn;
+  enable: {key: string; value?: boolean};
+  remove: {name: string};
+  shareTest: {text: string};
+  saveJSON: {text: string; report: boolean};
+  export: {type: "png" | "webm" | "bin"; data: string};
   credential: {action:"status"|"clear"; user:string};
   forget: {host:string; provider:ProviderChoice};
   pinShortcut: {host:string; network:NetworkName; label:string};
@@ -50,15 +61,20 @@ function post(op: string, params: object = {}) {
   native?.post(JSON.stringify({ ...params, op }));
 }
 
-function request<Op extends string>(op: Op,
-    ...args: Op extends keyof Commands ? [params: Commands[Op]] : [params?: object]
-): Promise<Op extends keyof Replies ? Replies[Op] : any> {
+type NoArgs = "otg" | "complete" | "state" | "newSession" | "loadJSON" | "fec" | "console";
+function request<K extends keyof CometResponses>(op: "gl", params: {action: K} & Record<string,unknown>): Promise<CometResponses[K]>;
+function request(op: DriveCommand, params: {name?: string; disk?: boolean}): Promise<void>;
+function request<Op extends keyof Commands | NoArgs>(op: Op,
+    ...args: Op extends keyof Commands ? [params: Commands[Op]] : []
+): Promise<Op extends keyof Replies ? Replies[Op] : void>;
+function request(op: string, params?: object): Promise<unknown> {
   return new Promise((resolve, reject) => {
     if (!native) return reject(Error(nativeError("Abre Cielo KVM para conectar.")));
     const id = ++serial;
     pending.set(id, {resolve, reject});
     try {
-      post(op, {...args[0], id});
+      // Both native hosts read the id prefix before parsing oversized requests.
+      post(op, Object.assign({id}, params, {id}));
     } catch (err) {
       pending.delete(id);
       reject(err);
@@ -76,10 +92,13 @@ class NativeSocket {
   onerror?: (event: {code: string | number}) => void;
   onclose?: (event: {code: string | number}) => void;
 
+  private readonly host: NativeHost;
   constructor(path: string) {
+    if (!native) throw Error(nativeError("Abre Cielo KVM para conectar."));
+    this.host = native;
     sockets.set(this.id, this);
     try {
-      native.socket(this.id, path);
+      this.host.socket(this.id, path);
     } catch (err) {
       sockets.delete(this.id);
       throw err;
@@ -87,7 +106,7 @@ class NativeSocket {
   }
   send(data: string | ArrayBuffer | ArrayBufferView) {
     if (this.readyState !== 1) throw Error(nativeError("Canal cerrado"));
-    if (typeof data === "string") return native.send(this.id, data, false);
+    if (typeof data === "string") return this.host.send(this.id, data, false);
     const bytes = ArrayBuffer.isView(data)
       ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
       : new Uint8Array(data);
@@ -95,13 +114,13 @@ class NativeSocket {
     let binary = "";
     for (let i = 0; i < bytes.length; i += 8192)
       binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    native.send(this.id, btoa(binary), true);
+    this.host.send(this.id, btoa(binary), true);
   }
   close() {
     if (this.readyState === 3) return;
     this.readyState = 3;
     sockets.delete(this.id);
-    native.drop(this.id);
+    this.host.drop(this.id);
   }
   deliver(kind: string, value: string | number) {
     if (kind === "open") {
@@ -136,3 +155,8 @@ window.receive = (type, ...args) => {
       sockets.get(id)?.deliver(detail, typeof value === "number" ? value : String(value ?? ""));
   } else appEvent(type, ...args);
 };
+
+function errorText(error: unknown): string {
+  return error instanceof Error && error.message ? error.message :
+    tr("No se pudo completar la operación. Comprueba el KVM y la red local o Tailscale.");
+}

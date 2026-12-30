@@ -26,10 +26,12 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
   "use strict";
   const tr = globalThis.tr || ((text, ...args) => text.replace(/\{(\d+)\}/g, (_, i) => String(args[i])));
   type MediaSession = JetSession | ConferenceSession;
-  const supportsStorage = (session: MediaSession): session is JetSession =>
+  const supportsStorage = (session: MediaSession | null): session is JetSession =>
     !!session && "rpc" in session && typeof session.rpc === "function";
   const sameSession = (session: MediaSession, generation: number) =>
     online && !demo && epoch === generation && call === session;
+  const methodUnavailable = (error: unknown) =>
+    typeof error === "object" && error !== null && "code" in error && error.code === -32601;
   const partialSuffix = ".incomplete";
   const downloadState = (session: JetSession) => session.rpc("getStorageDownloadState");
   const back = () => jet() ? jetStorage() : drive();
@@ -82,7 +84,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
     try {
       const current = await downloadState(session);
       if (current?.status !== "downloading" || current.filename !== job.filename ||
-          current.received < job.received || (job.size && current.size !== job.size))
+          (current.received ?? 0) < (job.received ?? 0) || (job.size && current.size !== job.size))
         throw Error(tr("La descarga ha cambiado o ya ha terminado."));
       await session.rpc("cancelStorageDownload");
       toast(tr("Cancelación solicitada."));
@@ -130,7 +132,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
       bar.hidden = cancel.hidden = !loading;
       reload.hidden = loading;
       if (loading) {
-        const { size: total, received } = state;
+        const { size: total = 0, received } = state;
         let detail = size(received || 0);
         if (total > 0) {
           bar.max = total;
@@ -140,12 +142,12 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
         line.textContent = tr("Descargando · {0}", detail);
         setTimeout(() => poll(), 1200);
       } else {
-        line.textContent = state.status === "done" ? tr("Descarga completada · {0}", size(state.received || state.size))
+        line.textContent = state.status === "done" ? tr("Descarga completada · {0}", size(state.received || state.size || 0))
           : state.status === "cancelled" ? tr("Descarga cancelada.")
           : state.status === "idle" ? tr("No hay descargas en curso.") : downloadError(state.error);
       }
     }
-    return poll(initial?.status ? initial : null);
+    return poll(initial?.status ? initial : undefined);
   }
 
   function showJob(job: DownloadState) {
@@ -202,8 +204,9 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
       }
     } catch (e) {
       // Native and local messages are safe to show. Raw JetKVM HTTP errors may contain signed URLs.
-      error = !isJet || e instanceof ImageError ? e.message
-        : e.code === -32601 ? tr("Esta versión de JetKVM no ofrece esa operación.") : downloadError(e.message);
+      const message = typeof e === "object" && e !== null && "message" in e ? String(e.message) : String(e);
+      error = !isJet || e instanceof ImageError ? message
+        : methodUnavailable(e) ? tr("Esta versión de JetKVM no ofrece esa operación.") : downloadError(message);
     } finally { usbBusy = false; }
     if (!sameSession(session, generation)) return;
     if (error) {
@@ -224,6 +227,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
     sheet(tr("Imagen desde URL"), "remote-media");
     if (previewOnly()) return;
     const session = call, visible = currentPanel(), isJet = jet();
+    if (!session) return;
     let canSave = true;
     if (isJet) {
       if (!supportsStorage(session)) return toast(tr("Necesitas una sesión JetKVM."));
@@ -233,7 +237,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
       try { job = await downloadState(session); }
       catch (e) {
         if (!visible()) return;
-        if (e.code !== -32601) {
+        if (!methodUnavailable(e)) {
           label.textContent = tr("No se ha podido consultar el JetKVM.");
           row("reload", tr("Volver a intentar"), "", () => editor(previous));
           return;

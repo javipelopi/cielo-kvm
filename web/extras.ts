@@ -50,7 +50,8 @@ function jetRestartRow() {
     })) await jetDevices();
   });
 }
-function jetDisplayOptions(idle,mode) {
+function jetDisplayOptions(idle: JetResponses["getHostDisplayIdleMode"] | undefined,
+                           mode: JetResponses["getVideoSleepMode"] | undefined) {
   if (typeof idle?.enabled==="boolean") {
     exclusive(tr("Monitor virtual en reposo"),"jet",tr("Al finalizar la última sesión se puede retirar el monitor HDMI virtual. El sistema podría reorganizar las ventanas."));
     row("monitor",idle.enabled ? tr("Mantener el monitor conectado") : tr("Retirar el monitor al salir"),
@@ -82,24 +83,38 @@ function fitPointer(a: Point, b: Point): Calibration {
   }
   return [axis(0),axis(1)];
 }
-function mappedPointer(fit: Calibration | null, x: number, y: number): Point {
+function mappedPointer(fit: Calibration | null | undefined, x: number, y: number): Point {
   if (!fit?.[0] || !fit[1]) return [x,y];
   return [pointerCore.pointer_map(x, fit[0].offset, fit[0].scale),
           pointerCore.pointer_map(y, fit[1].offset, fit[1].scale)];
 }
-let pointerCache: {key: string; fit?: Calibration};
+interface PointerProfile {name: string; fit: Calibration}
+interface PointerProfiles {active: string; items: PointerProfile[]}
+let pointerCache: {key: string | null; fit?: Calibration} | null = null;
+
+function readAlignments(key: string): PointerProfiles {
+  const empty: PointerProfiles = {items:[],active:""};
+  const saved: PointerProfiles = get(key,empty);
+  if (!Array.isArray(saved?.items)) return empty;
+  // Ignore malformed old entries instead of aborting all pointer input for
+  // this display. The core independently bounds both scale and offset.
+  const items = saved.items.filter(item => typeof item?.name==="string" &&
+    Array.isArray(item.fit) && item.fit.length===2 &&
+    item.fit.every(axis=>Number.isFinite(axis?.scale) && Number.isFinite(axis?.offset)));
+  return {items, active: typeof saved.active==="string" ? saved.active : ""};
+}
 function pointerKey() {
   const v=$("remote"), host=profiles[profileKey()]?.host;
   if (demo || !host || !v.videoWidth || !v.videoHeight) return null;
   return "pointer."+provider+"."+addressKey(host)+"@"+targetOS+"."+v.videoWidth+"x"+v.videoHeight;
 }
-function movePointer(x,y) {
+function movePointer(x: number, y: number) {
   const key=pointerKey();
   if (pointerCache?.key!==key) {
-    const saved=key && get(key,null);
-    pointerCache={key,fit:saved?.items?.find(item=>item.name===saved.active)?.fit};
+    const saved=key ? readAlignments(key) : null;
+    pointerCache={key,fit:saved?.items.find(item=>item.name===saved.active)?.fit};
   }
-  return hid.move(...mappedPointer(pointerCache.fit,x,y));
+  return hid?.move(...mappedPointer(pointerCache.fit,x,y)) ?? false;
 }
 function pointerPanel() {
   sheet(tr("Alinear el ratón"),"pointer");
@@ -107,12 +122,12 @@ function pointerPanel() {
   if (!key || hid?.status()!=="ready") return p(tr("Conecta un equipo con vídeo para calibrar el ratón."));
   const video=$("remote");
   p(tr("Solo para un desfase que se mantiene con el ratón quieto. Cielo moverá el puntero remoto dos veces sin hacer clic. En cada imagen, toca la punta de la flecha del equipo."));
-  const data=get(key,{items:[],active:""});
+  const data=readAlignments(key);
   note(osName()+" · "+video.videoWidth+" × "+video.videoHeight,data.active ? tr("Perfil activo · {0}", data.active) : tr("Coordenadas originales del KVM."));
   section.append(btn(tr("Iniciar calibración"),()=>pointerStep(key,[]),"primary"));
   if (data.items.length) {
     heading(tr("Perfiles de este KVM para {0}", osName()));
-    const select=name=>{
+    const select=(name: string)=>{
       save(key,{...data,active:name});pointerCache=null;dismiss();toast(name || tr("Coordenadas originales."));
     };
     row("reload",tr("Sin corrección"),tr("Usar las coordenadas originales"),()=>select(""), !data.active);
@@ -131,8 +146,8 @@ function pointerPanel() {
     }
   }
 }
-function saveAlignment(key,fit,summary) {
-  const data=get(key,{items:[],active:""}), id=epoch;
+function saveAlignment(key: string, fit: Calibration, summary: string) {
+  const data=readAlignments(key), id=epoch;
   sheet(tr("Guardar alineación"),"save-pointer");
   p(tr("Pon un nombre al ordenador. Si conectas otro con la misma resolución podrás elegir su perfil en Ajustes."));
   const name=inputBox(tr("Nombre del ordenador"),48);
@@ -151,14 +166,14 @@ function saveAlignment(key,fit,summary) {
     pointerCache=null; dismiss(); toast(tr("Alineación guardada."));
   },"primary"),btn(tr("Cancelar"),dismiss,"secondary"));
 }
-function pointerStep(key,points) {
+function pointerStep(key: string, points: readonly Point[]): void {
   if (key!==pointerKey()) return pointerPanel();
   const v=$("remote");
   const n=points.length, pos=hidPosition(n ? .8 : .2);
   sheet(tr("Puntero · {0} de 2", n+1),"calibrate");
   const current=currentPanel();
-  hid.releaseAll();
-  if (!hid.move(pos,pos)) throw Error(tr("No se ha podido mover el cursor."));
+  hid?.releaseAll();
+  if (!hid?.move(pos,pos)) throw Error(tr("No se ha podido mover el cursor."));
   p(tr("Espera a que la flecha remota se detenga. Señala su punta en la imagen. Los clics se quedan aquí."));
   const preview=el("video");
   preview.muted=true; preview.playsInline=true; preview.autoplay=true;
@@ -172,14 +187,14 @@ function pointerStep(key,points) {
     if (!current() || Date.now()<ready || !preview.videoWidth) return;
     if (key!==pointerKey()) return pointerPanel();
     const r=preview.getBoundingClientRect();
-    const next=[...points,[(event.clientX-r.left)/r.width,(event.clientY-r.top)/r.height]];
+    const next: Point[]=[...points,[(event.clientX-r.left)/r.width,(event.clientY-r.top)/r.height]];
     if (n===0) return pointerStep(key,next);
     try {
       const fit=fitPointer(next[0], next[1]);
       const summary=fit.map((axis,i)=>["X","Y"][i]+" · "+(axis.scale*100).toFixed(1)+" % · "+
         Math.round(axis.offset*(i ? v.videoHeight : v.videoWidth))+" px").join("\n");
       saveAlignment(key,fit,summary);
-    } catch (error) { pointerPanel();toast(error.message); }
+    } catch (error) { pointerPanel();toast(error instanceof Error ? error.message : String(error)); }
   };
   row("reload",tr("Repetir este punto"),tr("Si la flecha no se ve"),()=>pointerStep(key,points));
 }
@@ -191,15 +206,16 @@ function releaseCalibration() {
 
 // Explicit export through a system save dialog. Keep the clip bounded in memory.
 // Only the remote video track is included, never a track from a local camera or mic.
-let clip=null, sequence=0;
+interface ClipControl {stop(cancel: boolean): void}
+let clip: ClipControl | null = null, sequence=0;
 function stopExtras() {
   sequence++;
   if (clip) clip.stop(true);
 }
-async function exportBlob(blob,type) {
+async function exportBlob(blob: Blob | null, type: "png"|"webm"|"bin") {
   if (!blob?.size || blob.size>12*1024*1024) throw Error(tr("El archivo no cabe en el límite de 12 MiB."));
   const generation=epoch;
-  const data=await new Promise((resolve,reject)=>{
+  const data=await new Promise<string>((resolve,reject)=>{
     const reader=new FileReader();
     reader.onload=()=>resolve(String(reader.result).split(",")[1]);
     reader.onerror=()=>reject(Error(tr("No se ha podido crear el archivo.")));
@@ -213,14 +229,16 @@ function capturePanel() {
   sheet(tr("Captura y grabación"),"capture");
   if (previewOnly()) return;
   const v=$("remote");
-  if (clip) return row("camera",tr("Terminar y guardar"),tr("WebM sin audio"),()=>clip.stop(false));
+  if (clip) return row("camera",tr("Terminar y guardar"),tr("WebM sin audio"),()=>clip?.stop(false));
   if (!actual.video || !v.videoWidth) return p(tr("Espera a que el KVM reciba vídeo."));
   p(tr("Solo se guarda la pantalla remota. La cámara, el micrófono y el sonido quedan fuera del archivo."));
   row("camera",tr("Guardar captura PNG"),v.videoWidth+" × "+v.videoHeight,async ()=>{
     const frame=el("canvas");
     frame.width=v.videoWidth;frame.height=v.videoHeight;
-    frame.getContext("2d").drawImage(v,0,0);
-    await exportBlob(await new Promise(resolve=>frame.toBlob(resolve,"image/png")),"png");
+    const context=frame.getContext("2d");
+    if (!context) throw Error(tr("Vídeo no disponible."));
+    context.drawImage(v,0,0);
+    await exportBlob(await new Promise<Blob | null>(resolve=>frame.toBlob(resolve,"image/png")),"png");
   });
   if (!window.MediaRecorder?.isTypeSupported("video/webm;codecs=vp8") || !(v.srcObject instanceof MediaStream) || !v.srcObject.getVideoTracks().length)
     return p(tr("Este cliente no ofrece grabación WebM para esta señal."));
@@ -231,11 +249,11 @@ function capturePanel() {
     const track=v.srcObject instanceof MediaStream ? v.srcObject.getVideoTracks()[0] : null;
     if (!track || track.readyState!=="live") throw Error(tr("Vídeo no disponible."));
     const recorder=new MediaRecorder(new MediaStream([track]),{mimeType:"video/webm;codecs=vp8",videoBitsPerSecond:1800000});
-    const chunks=[];
+    const chunks: Blob[]=[];
     let bytes=0, discard=false;
     const control=btn(tr("● Detener grabación"),()=>handle.stop(false));
     control.id="recording";
-    const handle={stop(cancel) {
+    const handle: ClipControl={stop(cancel) {
       discard ||= cancel;
       if (recorder.state!=="inactive") recorder.stop();
     }};
@@ -255,7 +273,7 @@ function capturePanel() {
       if (discard || generation!==epoch || !online) return;
       if (activeView==="capture") dismiss();
       try {await exportBlob(new Blob(chunks,{type:"video/webm"}),"webm");}
-      catch (error) {toast(error.message);}
+      catch (error) {toast(error instanceof Error ? error.message : String(error));}
     };
     recorder.start(500);
     clip=handle;
@@ -265,9 +283,10 @@ function capturePanel() {
   });
 }
 
+interface KeySequence {name: string; delay: number; steps: PersonalAction[]}
 function macroPanel() {
   sheet(tr("Secuencias de teclas"),"macros");
-  const key="sequences."+targetOS, list=get(key,[]);
+  const key="sequences."+targetOS, list: KeySequence[]=get(key,[]);
   p(tr("Combina los atajos de {0}. Cada secuencia se ejecuta una vez, con confirmación.", osName()));
   section.append(btn(tr("Crear secuencia"),()=>composeSequence(key,list),"secondary","plus"));
   for (const item of list) row("keyboard",item.name,item.steps.map(t=>t[0]).join(" → "),()=>{
@@ -284,7 +303,7 @@ function macroPanel() {
       try {
         for (const [label,,code] of item.steps) {
           if (id!==sequence || !valid() || generation!==epoch) break;
-          if ((!demo && (!actual.video || hid.status()!=="ready")) || !keys.combo(code.split(" ")))
+          if ((!demo && (!actual.video || hid?.status()!=="ready")) || !keys?.combo(code.split(" ")))
             throw Error(tr("Secuencia detenida. Comprueba la conexión."));
           message.textContent=label;
           await sleep(item.delay);
@@ -302,15 +321,16 @@ function macroPanel() {
     });
   });
 }
-function composeSequence(key,list) {
+function composeSequence(key: string, list: readonly KeySequence[]) {
   sheet(tr("Nueva secuencia"),"new-sequence");
-  const steps=[], name=inputBox(tr("Nombre de la secuencia"),44);
+  const steps: PersonalAction[]=[], name=inputBox(tr("Nombre de la secuencia"),44);
   const picker=choices(actions.map(([label,hint],i)=>[label+" · "+hint,i]),0,tr("Atajo"));
   const summary=el("p",tr("Elige los atajos en orden."));
   const show=()=>{summary.textContent=steps.map(t=>t[0]).join(" → ");};
   section.append(btn(tr("Añadir paso"),()=>{
     if (steps.length>=16) throw Error(tr("Máximo de 16 pasos."));
-    steps.push(actions[+picker.value]); show();
+    const [label,hint,codes]=actions[+picker.value];
+    steps.push([label,hint,codes]); show();
   },"secondary"),summary,btn(tr("Quitar último paso"),()=>{steps.pop();show();},"secondary"));
   const delay=choices([["250 ms",250],["500 ms",500],[tr("1 segundo"),1000],[tr("2 segundos"),2000]],500,tr("Pausa"));
   section.append(btn(tr("Guardar secuencia"),()=>{

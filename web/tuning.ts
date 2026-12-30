@@ -2,26 +2,40 @@
 // Per-device controls. A schedule records a preference, never permission to
 // start moving a pointer after a sign-in, tab change or display hand-off.
 const CieloTuning = (() => {
-  const pick = (v, list, fallback) => list.includes(v) ? v : fallback;
-  const time = t => typeof t === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t);
-  const minutes = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  type Axis = "normal"|"both"|"x"|"y";
+  type Toggle = "fastKeys"|"hideCursor"|"right";
+  type Motion = {relative: true} | {relative: false; x: number; y: number};
+  interface ArmedSchedule {session: CieloHidSession; generation: number; timer: number}
+  interface VideoSample {
+    id: string | number;
+    timestamp: number;
+    bytesReceived: number;
+  }
+  const pick = <T extends string | number>(v: unknown, list: readonly T[], fallback: T): T =>
+    list.find(item => item===v) ?? fallback;
+  const time = (t: unknown): t is string => typeof t === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t);
+  const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
   const angles = [0, 90, 180, 270], fecLevels = [5, 10, 15, 20], delays = [30, 60, 120, 300, 600];
   const weekdays = [1, 2, 3, 4, 5, 6, 0];
-  function clean(data = null) {
-    const v = data || {}, s = v.schedule || {};
-    const days = Array.isArray(s.days) ? weekdays.filter(day => s.days.includes(day)) : [];
-    const valid = time(s.start) && time(s.end) && s.start !== s.end;
+  const axes: Axis[] = ["normal","both","x","y"];
+  function record(data: unknown): Record<string,unknown> {
+    return data && typeof data==="object" && !Array.isArray(data) ? data as Record<string,unknown> : {};
+  }
+  function clean(data: unknown = null) {
+    const v = record(data), {start,end,idle,days:selection} = record(v.schedule);
+    const days = Array.isArray(selection) ? weekdays.filter(day => selection.includes(day)) : [];
+    const valid = time(start) && time(end) && start !== end;
     return {
       angle:pick(v.angle, angles, 0), fec:pick(v.fec, fecLevels, 20),
       buffer:pick(v.buffer, [-1, 0, 100], -1), fastKeys:v.fastKeys === true,
       hideCursor:v.hideCursor === true, right:v.right === true,
-      rate:Number.isInteger(v.rate) && v.rate >= 1 && v.rate <= 20 ? v.rate : 5,
-      axis:pick(v.axis, ["normal","both","x","y"], "normal"),
-      schedule:{days:days.length ? days : [1,2,3,4,5], start:valid ? s.start : "09:00",
-        end:valid ? s.end : "17:00", idle:pick(s.idle, delays, 60)}
+      rate:typeof v.rate==="number" && Number.isInteger(v.rate) && v.rate>=1 && v.rate<=20 ? v.rate : 5,
+      axis:pick(v.axis, axes, "normal"),
+      schedule:{days:days.length ? days : [1,2,3,4,5], start:valid ? start : "09:00",
+        end:valid ? end : "17:00", idle:pick(idle, delays, 60)}
     };
   }
-  function storageKey(item) {
+  function storageKey(item: Pick<SavedDevice,"network"|"provider"|"host">) {
     return "tuning." + item.network + "." + item.provider + "." + addressKey(item.host);
   }
   // Overnight ranges belong to the day on which they start. Use wall-clock
@@ -36,7 +50,7 @@ const CieloTuning = (() => {
     const pair = core.pointer_rotate(angle, x, y);
     return [pair >> 16, (pair << 16) >> 16];
   }
-  function wheel(axis, rate, x, y, carry=[0,0]) {
+  function wheel(axis: Axis, rate: number, x: number, y: number, carry=[0,0]) {
     // Carry fifths of a tick so low speed still works with notched wheels.
     return [x,y].map((delta,i)=>{
       const inverted = axis === "both" || axis === (i ? "y" : "x");
@@ -49,19 +63,21 @@ const CieloTuning = (() => {
     if (!swap) return code;
     return code.replace(/^(Meta|Control)/, m => m === "Control" ? "Meta" : "Control");
   }
-  function rateMbps(a,b) {
+  function rateMbps(a: VideoSample | undefined, b: VideoSample): number | null {
     if (!a || !b || a.id !== b.id || b.timestamp <= a.timestamp || b.bytesReceived < a.bytesReceived) return null;
     const rate = 8*(b.bytesReceived-a.bytesReceived)/(b.timestamp-a.timestamp)/1000;
     return Number.isFinite(rate) ? rate : null;
   }
 
-  let config = clean(), key, armed, idleSince, latest, badge;
-  const modifiers = new Map(), carry=[0,0];
+  let config=clean(), key: string | null = null, idleSince=0;
+  let armed: ArmedSchedule | null = null, latest: Motion | null = null;
+  let badge: HTMLButtonElement | null = null;
+  const modifiers = new Map<string,boolean>(), carry=[0,0];
   const turned = () => config.angle === 90 || config.angle === 270;
-  const button = name => !config.right ? name : name === "left" ? "right" : name === "right" ? "left" : name;
+  const button = (name: string) => !config.right ? name : name === "left" ? "right" : name === "right" ? "left" : name;
   function activity(kind?: string, x?: number, y?: number) {
     idleSince = performance.now();
-    if (kind === "absolute") latest = {x,y};
+    if (kind === "absolute" && typeof x==="number" && typeof y==="number") latest = {relative:false,x,y};
     else if (kind === "relative") latest = {relative:true};
   }
   function reset() {
@@ -69,8 +85,9 @@ const CieloTuning = (() => {
     carry.fill(0);
     activity();
   }
-  function physical(code, down) {
+  function physical(code: string, down: boolean) {
     activity();
+    if (!keys) return;
     if (!config.fastKeys) return keys.physical(code, down);
     // Hold physical modifiers locally and send a complete chord with each
     // non-modifier press, so a missing key-up never leaves a key repeating.
@@ -86,10 +103,13 @@ const CieloTuning = (() => {
       keys.combo([...modifiers.keys(),code]);
     }
   }
-  function input(kind, x, y) {
+  function input(kind: unknown, x: unknown, y: unknown) {
+    if (!hid) return false;
     activity();
+    if (kind === "button" && typeof x==="string" && typeof y==="boolean")
+      return hid.button(button(x),y);
+    if (typeof x!=="number" || typeof y!=="number" || !Number.isFinite(x) || !Number.isFinite(y)) return false;
     if (kind === "move") return movePointer(...inverse(config.angle,x,y));
-    if (kind === "button") return hid.button(button(x),y);
     if (kind === "wheel") {
       const [dx,dy] = wheel(config.axis,config.rate,x,y,carry);
       if (dx || dy) return hid.wheel(dx,dy);
@@ -106,7 +126,7 @@ const CieloTuning = (() => {
     });
     area.classList.toggle("hideLocalCursor",config.hideCursor);
   }
-  function buffer(receiver) {
+  function buffer(receiver: RTCRtpReceiver) {
     if (receiver?.track?.kind !== "video" || !("jitterBufferTarget" in receiver)) return;
     try {receiver.jitterBufferTarget = config.buffer === -1 ? null : config.buffer;} catch (_) {}
   }
@@ -120,6 +140,7 @@ const CieloTuning = (() => {
     key = !demo && host ? storageKey({network:net,provider,host}) : null;
     config = clean(key && get(key,null) || {axis:opts.reverse ? "both" : "normal", hideCursor:!desktopClient});
     const session = hid;
+    if (!session) return;
     session.onActivity = (...args) => { if (session === hid) activity(...args); };
     orient();
   }
@@ -136,7 +157,7 @@ const CieloTuning = (() => {
   }
   function tick() {
     if (!armed) return;
-    if (!online || armed.generation !== epoch || armed.session !== hid) return disarm();
+    if (!online || !keys || armed.generation !== epoch || armed.session !== hid) return disarm();
     if (document.hidden || !document.hasFocus() || activeView || !actual.video || hid.status() !== "ready" ||
         writingText || usbBusy || changingEDID || modifiers.size || keys.held.size || keys.latched.size ||
         !hid.idle?.() || !$("track").hidden || !$("keys").hidden || !scheduled(config.schedule,new Date())) {
@@ -145,7 +166,7 @@ const CieloTuning = (() => {
     }
     if (!latest || performance.now() - idleSince < config.schedule.idle*1000) return;
     activity();
-    if (latest.relative) {
+    if (latest.relative === true) {
       if (jet() && !demo && !jetUSB?.relative_mouse) return;
       if (hid.relative(1,0) && armed?.session === hid) hid.relative(-1,0);
     } else {
@@ -168,6 +189,7 @@ const CieloTuning = (() => {
   }
   function arm() {
     disarm();
+    if (!hid || !online) return;
     activity();
     armed = {session:hid,generation:epoch,timer:setInterval(tick,1000)};
     badge = btn("",schedulePanel,"round","mouse");
@@ -190,7 +212,7 @@ const CieloTuning = (() => {
     const group = el("div",null,"tuningDays");
     for (const day of weekdays) {
       const date = new Date(2023,0,1+day);
-      const label = weekday=>date.toLocaleDateString(CieloI18n.language,{weekday});
+      const label = (weekday: "long"|"short") =>date.toLocaleDateString(CieloI18n.language,{weekday});
       const toggle = btn(label("short"),()=>{
         if (days.has(day)) days.delete(day); else days.add(day);
         toggle.setAttribute("aria-pressed", String(days.has(day)));
@@ -202,7 +224,7 @@ const CieloTuning = (() => {
     }
     section.append(group);
     const times=el("div",null,"tuningTimes");
-    function field(title,value,id) {
+    function field(title: string, value: string, id: string) {
       const label=el("label",title),input=el("input",null,"toolInput");
       Object.assign(input,{id,type:"time",value,required:true});
       label.append(input);
@@ -244,13 +266,13 @@ const CieloTuning = (() => {
     const s = config.schedule;
     row("mouse",tr("Movimiento programado"), (armed ? tr("Activo") : tr("Desactivado")) + " · " + s.start+" – "+s.end,
       schedulePanel,!!armed).id="jiggleTool";
-    function toggle(id,ic,label,detail,field,negative=false) {
+    function toggle(id: string, ic: string, label: string, detail: string, field: Toggle, negative=false) {
       const b = row(ic,label,detail,()=>{
         config[field]=!config[field];
         store();
         orient();
         const active = config[field]!==negative;
-        b.lastElementChild.outerHTML=icon(active?"check":"plus");
+        if (b.lastElementChild) b.lastElementChild.outerHTML=icon(active?"check":"plus");
         b.setAttribute("aria-pressed",String(active));
         sync();
       },config[field]!==negative);
@@ -272,7 +294,7 @@ const CieloTuning = (() => {
     const axis=choices([[tr("Desplazamiento normal"),"normal"],[tr("Invertir vertical"),"y"],
       [tr("Invertir horizontal"),"x"],[tr("Invertir ambos ejes"),"both"]],config.axis,tr("Dirección de desplazamiento"));
     axis.id="scrollDirection";
-    axis.onchange=()=>{config.axis=axis.value;store();};
+    axis.onchange=()=>{config.axis=pick(axis.value,axes,"normal");store();};
     heading(tr("Teclado"));
     toggle("fastKeys","keyboard",tr("Soltar teclas al instante"),tr("Evita repeticiones con mala conexión. Impide mantener teclas pulsadas."),"fastKeys");
     row("keyboard",tr("Teclado virtual"),layoutName(),()=>{dismiss();keyboard();},!$("keys").hidden);
@@ -287,8 +309,8 @@ const CieloTuning = (() => {
     const visible=currentPanel();
     const output=el("p",tr("Midiendo el vídeo recibido…"),"tuningMeter");
     section.append(output);
-    let last;
-    async function sample() {
+    let last: VideoSample | undefined;
+    const sample = async () => {
       if (!visible() || pc!==call?.peers?.video?.pc) return;
       try {
         const stats=await pc.getStats();
@@ -306,7 +328,7 @@ const CieloTuning = (() => {
         });
         setTimeout(sample,1500);
       } catch (_) {output.hidden=true;}
-    }
+    };
     sample();
   }
   function display() {
@@ -339,7 +361,7 @@ const CieloTuning = (() => {
         config.buffer,tr("Latencia de reproducción"));
       select.id="playout";
       select.onchange=()=>{
-        config.buffer=+select.value;
+        config.buffer=pick(+select.value,[-1,0,100],-1);
         store();
         buffer(receiver);
       };
@@ -363,7 +385,7 @@ const CieloTuning = (() => {
     section.append(apply);
   }
 
-  function bitrate(stream) {
+  function bitrate(stream: CometStream) {
     const {desired_fps,h264_bitrate}=stream.params;
     const limits=stream.limits || {};
     const min=Math.max(500,Math.ceil(limits.h264_bitrate?.min ?? 500));
@@ -388,7 +410,7 @@ const CieloTuning = (() => {
       output.value=rate.checkValidity() ? (+rate.value/1000).toLocaleString(CieloI18n.language)+" Mb/s" : "—";
     }
     rate.oninput=()=>{slider.value=rate.value;updateRate();};
-    const updateScrollLabel=()=>{rate.value=slider.value;updateRate();};
+    slider.oninput=()=>{rate.value=slider.value;updateRate();};
     updateRate();
     section.append(btn(tr("Aplicar calidad"),()=>{
       if (!rate.checkValidity()) throw Error(tr("Usa un valor entre {0} y {1} kb/s.",min,max));

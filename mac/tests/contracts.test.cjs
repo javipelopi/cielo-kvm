@@ -55,7 +55,7 @@ test("The preload exposes exactly the declared methods and removes IPC event obj
 
 function mainFixture(link) {
   const handlers = new Map(), replies = [];
-  let assets;
+  let assets, check, grant;
   const sender = {
     mainFrame: {}, isDestroyed: () => false, getURL: () => "https://cielo.invalid/index.html",
     send: (_channel, ...args) => replies.push(args),
@@ -63,20 +63,23 @@ function mainFixture(link) {
   const electron = {
     app: {commandLine: {appendSwitch() {}}, setName() {}, setAppUserModelId() {}, whenReady: () => new Promise(() => {})},
     ipcMain: {on: (name, fn) => handlers.set(name, fn)},
+    BrowserWindow: {fromWebContents: () => win},
+    systemPreferences: {askForMediaAccess: async () => true},
     session: {defaultSession: {
       protocol: {handle: (_, fn) => {assets = fn;}},
-      on() {}, setPermissionCheckHandler() {}, setPermissionRequestHandler() {},
+      on() {}, setPermissionCheckHandler(fn) {check = fn;}, setPermissionRequestHandler(fn) {grant = fn;},
     }},
   };
-  const scope = loadScript("main.cjs", electron, {
-    win: {webContents: sender, isDestroyed: () => false},
-    activeLink: link,
-  });
+  const win = {
+    webContents: sender, isDestroyed: () => false,
+    isVisible: () => true, isMinimized: () => false,
+  };
+  const scope = loadScript("main.cjs", electron, {win, activeLink: link});
   vm.runInContext("sessions.set(win.webContents,createSession(win,activeLink));installBridge();localAssets()", scope);
   async function request(value, frame = sender.mainFrame) {
     await handlers.get("app:request")({sender, senderFrame: frame}, JSON.stringify(value));
   }
-  return {sender, request, replies, assets};
+  return {sender, request, replies, assets, handlers, check, grant, win};
 }
 
 test("Main validates the sender and every command before dispatch", async () => {
@@ -163,18 +166,20 @@ test("Existing desktop trust files survive migration and ambiguous records fail 
 
 // Exercise the real HTTP state machine with in-memory response streams. This
 // runs without opening a listening port, independently of the TLS fixture tests.
-function jetFixture(responses) {
+function transportFixture(responses, params = {provider:"auto",host:"http://lab.local",allowHttp:true}) {
   const sent = [];
-  class OfflineJet extends Link {
+  class OfflineLink extends Link {
     async resolve() { return "192.168.0.2"; }
   }
-  const link = new OfflineJet({provider:"auto",host:"http://lab.local",allowHttp:true},new Pins(),()=>{});
+  const link = new OfflineLink(params,new Pins(),()=>{});
   link.transport = {
-    request(url, options) {
+    request(url, options, callback) {
       const req = new EventEmitter();
+      if (callback) req.once("response",callback);
       req.setTimeout = () => {};
       req.end = body => {
-        sent.push({path:new URL(url).pathname,method:options.method,body,headers:options.headers});
+        const target = new URL(url);
+        sent.push({path:target.pathname + target.search,method:options.method,body,headers:options.headers});
         const [status,payload,headers] = responses.shift();
         const res = Readable.from([Buffer.from(JSON.stringify(payload))]);
         res.statusCode=status;
@@ -189,7 +194,7 @@ function jetFixture(responses) {
 }
 
 test("JetKVM login is scoped to a verified device and closes its local session", async () => {
-  const {link,sent} = jetFixture([
+  const {link,sent} = transportFixture([
     [200,{isSetup:true,sku:"JetKVM-v1"}], [401,{}],
     [200,{},{"set-cookie":["authToken=offline-fixture; HttpOnly"]}],
     [200,{authMode:"password",deviceId:"office"}], [200,{}],
@@ -208,4 +213,190 @@ test("JetKVM login is scoped to a verified device and closes its local session",
   assert.equal(link.verified,false);
   await assert.rejects(link.login({pass:"fixture"}));
   assert.equal(sent.length,5);
+});
+
+test("A JSON acknowledgement with a cookie still requires JetKVM to confirm the session", async () => {
+  for (const authMode of ["password", "noPassword"]) {
+    const {link,sent} = transportFixture([
+      [200,{isSetup:true,sku:"JetKVM-v1"}], [401,{}],
+      [200,"OK",{"set-cookie":["authToken=offline-fixture; HttpOnly"]}],
+      [200,{authMode,deviceId:"office"}], [200,{}],
+    ]);
+    await link.probe();
+    if (authMode === "password") assert.equal((await link.login({pass:"fixture"})).deviceId,"office");
+    else await assert.rejects(link.login({pass:"fixture"}));
+    assert.equal(sent.at(-1).path,"/device");
+    assert.equal(sent.at(-1).headers.Cookie,"authToken=offline-fixture");
+    await link.close();
+  }
+});
+
+test("Main forwards all Comet tools and fields to the expected HTTP routes", async () => {
+  const responses = [];
+  const {link,sent} = transportFixture(responses, {provider:"gl",host:"lab.local"});
+  link.verified = true;
+  const {request,replies} = mainFixture(link);
+  let id = 0;
+  async function invoke(command, expected) {
+    const offset = sent.length;
+    for (const [,,payload = {}] of expected) responses.push([200,{ok:true,result:payload}]);
+    await request({...command, id:++id});
+    const [event,ticket,result,error] = replies.pop();
+    assert.equal(event,"reply");
+    assert.equal(ticket,id);
+    assert.equal(error,"",JSON.stringify(command));
+    assert.equal(sent.length - offset,expected.length);
+    for (const [i,[route,body]] of expected.entries()) {
+      const req = sent[offset+i];
+      assert.equal(req.path,"/api/"+route);
+      assert.equal(req.method,body === undefined ? "GET" : "POST");
+      assert.equal(req.body,body);
+      if (body !== undefined) {
+        assert.equal(req.headers.Origin,"https://lab.local");
+        assert.equal(req.headers["Content-Length"],Buffer.byteLength(body));
+      }
+      assert.equal(req.headers.Cookie,route.startsWith("auth/") ? undefined : "auth_token=fixture");
+    }
+    return result;
+  }
+
+  const first = await invoke({op:"login",user:"lab admin",pass:"p+ss"},[
+    ["auth/login","user=lab+admin&passwd=p%2Bss",{two_step_required:true,two_step_token:"approval"}],
+  ]);
+  assert.equal(first.pending,true);
+  const final = await invoke({op:"complete"},[["auth/two_step_complete","two_step_token=approval",{token:"fixture"}]]);
+  assert.equal(final.ok,true);
+
+  const edidBytes = Buffer.alloc(128);
+  Buffer.from("00ffffffffffff00","hex").copy(edidBytes);
+  edidBytes[18] = 1;
+  edidBytes[19] = 4;
+  edidBytes[127] = -edidBytes.reduce((sum,n) => sum+n,0) & 255;
+  const edid = edidBytes.toString("hex");
+  const gl = (action, routes, fields = {}) => invoke({op:"gl",action,...fields},routes);
+  for (const [action,route] of Object.entries({
+    info:"info?fields=system", stream:"streamer", params:"system/get_param",
+    capability:"system/capability", atx:"atx", finger:"fingerbot/exist", wol:"wol/list",
+    keymaps:"hid/keymaps", fingerClick:"fingerbot/click?press_time=500&angle_enum=1",
+  })) await gl(action, [[route]]);
+  assert.equal((await gl("ocr",[["streamer/snapshot?ocr=true",undefined,"readable"]])).text,"readable");
+  assert.equal((await gl("edid",[["upgrade/get_edid",undefined,{edid}]])).edid,edid);
+  assert.equal((await gl("edidList",[["upgrade/edid_list",undefined,[{edid}]]])).entries[0].edid,edid);
+  await gl("setEdid",[["upgrade/edid",JSON.stringify({edid})]],{edid});
+  await gl("resetUSB",[["msd"],["system/reinit_udc",""]]);
+  await gl("resetVideo",[["streamer/reset",""]]);
+  await gl("resetHid",[["hid/reset",""]]);
+  await gl("wake",[["wol/wake?mac=00%3A11%3A22%3A33%3A44%3A55",""]],{mac:"00:11:22:33:44:55"});
+  await gl("power",[["atx/click?button=power_long",""]],{button:"power_long"});
+  await gl("video",[["streamer/set_params?desired_fps=60&h264_bitrate=7500",""]],{fps:60,kbps:7500});
+  await gl("privacy",[["system/set_param?privacy_enable=false",""]],{value:false});
+  await gl("print",[["hid/print?limit=4096&slow=true&keymap=es","niño"]],{text:"niño",keymap:"es"});
+
+  await invoke({op:"otg"},[["system/otg_functions?wait_ready=false"]]);
+  await invoke({op:"fec"},[["streamer/set_params?gl_webrtc=false",""]]);
+  await invoke({op:"state"},[["msd"]]);
+  for (const key of ["enable_mic","enable_camera","start_flash","start_cdrom"])
+    await invoke({op:"enable",key,value:false},[["msd"],["system/otg_functions?"+key+"=false",""]]);
+  const media = {storage:{images:{"boot disk.iso":{complete:true}}},online:true,drive_partition:{connected:false}};
+  const msd = ["msd",undefined,media];
+  await invoke({op:"mount"},[msd,["msd/partition_connect?path=%2Fdev%2Fblock%2Fby-name%2Fmedia",""]]);
+  await invoke({op:"eject"},[["msd",undefined,{drive_partition:{connected:true}}],["msd/partition_disconnect",""]]);
+  for (const disk of [true,false]) {
+    await invoke({op:"disc",name:"boot disk.iso",disk},[
+      msd,["msd/set_params?image=boot%20disk.iso&cdrom="+(disk ? 0 : 1)+"&rw=0",""],["msd/set_connected?connected=1",""],
+    ]);
+    await invoke({op:"ejectDisc"},[["msd",undefined,{drive:{connected:true}}],["msd/set_connected?connected=0",""]]);
+  }
+  await invoke({op:"remove",name:"boot disk.iso"},[msd,["msd/remove?image=boot%20disk.iso",""]]);
+  responses.push([200,{}]);
+  await link.close();
+  assert.equal(sent.at(-1).path,"/api/auth/logout");
+});
+
+test("Desktop permission checks and IPC route actions apply only to the owning window", async () => {
+  const calls = [];
+  const {sender,handlers,check,grant,win,request} = mainFixture({
+    open: (...args) => calls.push(["open",...args]),
+    send: (...args) => calls.push(["send",...args]),
+    drop: (...args) => calls.push(["drop",...args]),
+    close: () => calls.push(["close"]),
+  });
+  sender.setIgnoreMenuShortcuts = value => calls.push(["layout",value]);
+  win.setFullScreen = value => calls.push(["full",value]);
+  const origin = "https://cielo.invalid";
+  assert.equal(check(sender,"media",origin),true);
+  assert.equal(check(sender,"media","https://other.invalid"),false);
+  assert.equal(check(sender,"geolocation",origin),false);
+  function permission(mediaTypes,isMainFrame = true) {
+    return new Promise(resolve => grant(sender,"media",resolve,{mediaTypes,isMainFrame}));
+  }
+  assert.equal(await permission(["audio","video"]),true);
+  assert.equal(await permission(["video"],false),false);
+  assert.equal(await permission(["display"]),false);
+  win.isMinimized = () => true;
+  assert.equal(await permission(["audio"]),false);
+
+  for (const [channel,...args] of [
+    ["app:socket",1,"/api/ws?stream=0"],["app:send",1,"AQ==",true],["app:send",1,"hello",false],["app:drop",1],
+  ]) {
+    handlers.get(channel)({sender,senderFrame:{}},...args);
+    handlers.get(channel)({sender,senderFrame:sender.mainFrame},...args);
+  }
+  await request({op:"layout",show:true});
+  await request({op:"fullscreen",value:true});
+  await request({op:"disconnect"});
+  assert.deepEqual(calls,[
+    ["open",1,"/api/ws?stream=0"],["send",1,"AQ==",true],["send",1,"hello",false],["drop",1],
+    ["layout",true],["full",true],["layout",false],["close"],
+  ]);
+});
+
+test("An oversized export rejected before parsing still settles the requesting page's promise", async () => {
+  const {sender,handlers,replies} = mainFixture(null);
+  const event = {sender,senderFrame:sender.mainFrame};
+  let delivered;
+  const window = {CieloNative:{post: message => {delivered=handlers.get("app:request")(event,message);}}};
+  const bundle = fs.existsSync(path.join(base,"assets")) ? path.join(base,"assets") :
+    path.resolve(base,"../app/src/main/assets");
+  const page = vm.createContext({window});
+  vm.runInContext(fs.readFileSync(path.join(bundle,"bridge.js"),"utf8"),page);
+  const result = vm.runInContext(
+    'request("export",{type:"webm",data:"A".repeat(16*1024*1024+1024)}).catch(e=>e.message)', page);
+  await delivered;
+  assert.equal(replies.length,1,"An early size rejection must include the request ID");
+  window.receive(...replies[0]);
+  assert.match(await result,/12 MiB/);
+});
+
+test("Desktop shortcut handling releases keys on Command-up and keeps horizontal scrolling local", () => {
+  const keyboard = new Map(), mouse = new Map(), quickListeners = new Map(), calls = [];
+  const quick = {scrollWidth:600,clientWidth:200,scrollLeft:0,addEventListener:(k,f)=>quickListeners.set(k,f)};
+  const area = {
+    addEventListener:(k,f)=>mouse.set(k,f),closest:()=>false,setPointerCapture(){},
+    getBoundingClientRect:()=>({left:0,top:0,width:640,height:480}),
+  };
+  const elements = {quick,screen:area,plane:area};
+  let hostEvent;
+  const page = loadScript("desktop.js",null,{
+    document:{getElementById:id=>elements[id] ?? {getAttribute:()=>""}},
+    addEventListener:(k,f)=>keyboard.set(k,f),
+    CieloNative:{onEvent:f=>{hostEvent=f;}}, CieloPlatform:"darwin",
+    CieloTuning:{button:value=>value},
+    keys:{held:new Set(["KeyA","AltLeft","ShiftRight","ControlLeft","KeyB"]),physical:(...args)=>calls.push(args)},
+    hid:{status:()=>"ready",button:(...args)=>calls.push(args)},
+    online:true,demo:true,activeView:"shortcuts",
+    receive:(...args)=>calls.push(args),
+  });
+  const preventDefault = () => calls.push(["preventDefault"]);
+  keyboard.get("keydown")({key:"Escape",preventDefault});
+  keyboard.get("keyup")({code:"MetaLeft",metaKey:true});
+  keyboard.get("keyup")({code:"MetaRight",metaKey:false});
+  quickListeners.get("wheel")({deltaY:2,deltaMode:1,preventDefault});
+  assert.equal(quick.scrollLeft,60);
+  assert.deepEqual(calls,[["preventDefault"],["back"],["KeyA",false],["KeyB",false],["preventDefault"]]);
+  calls.length=0;
+  page.activeView="";
+  mouse.get("pointerdown")({target:area,clientX:320,clientY:240,button:0,ctrlKey:true,pointerId:1,preventDefault});
+  hostEvent("release");
+  assert.deepEqual(calls,[["preventDefault"],["input","move",0,0],["input","button","right",true],["right",false],["release"]]);
 });

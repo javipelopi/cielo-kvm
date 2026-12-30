@@ -377,11 +377,12 @@ class Link {
     } finally { res.destroy(); }
   }
 
-  private async json(endpoint: string, options: HttpRequest = {}) {
+  private async responseFields(endpoint: string, options: HttpRequest = {}) {
     return this.exchange(endpoint, options, async res => {
       const data = await decode(res);
-      ensure(record(data));
-      return {data, headers: res.headers};
+      // 0.8.3 accepted JSON acknowledgements without named fields. JetKVM
+      // still has to confirm its session cookie in a separate /device read.
+      return {data: record(data) ? data : {}, headers: res.headers};
     });
   }
 
@@ -421,11 +422,11 @@ class Link {
     if (this.jet) {
       ensure(op !== "complete", "JetKVM no tiene aprobaciones pendientes.");
       let device: WireObject | undefined;
-      try { device = (await this.json("/device", {auth: false})).data; }
+      try { device = (await this.responseFields("/device", {auth: false})).data; }
       catch (err) { if (!(err instanceof Failure) || err.status !== 401) throw err; }
       if (!device || device.authMode === "password") {
         ensure(typeof pass === "string" && pass.length > 0, "Introduce la contraseña local de JetKVM.");
-        const {headers} = await this.json("/auth/login-local", {
+        const {headers} = await this.responseFields("/auth/login-local", {
           auth: false, body: JSON.stringify({password: pass || ""}), type: "application/json",
         });
         this.jetCookie = this.secure && cookie(headers, "__Secure-authToken") ? "__Secure-authToken" : "authToken";
@@ -433,7 +434,7 @@ class Link {
         ensure(/^[a-zA-Z0-9+=._~-]{1,1024}$/.test(token), "Sesión de JetKVM no válida.");
         this.token = token;
         try {
-          device = (await this.json("/device")).data;
+          device = (await this.responseFields("/device")).data;
           ensure(device.authMode === "password", "JetKVM no ha confirmado el acceso.");
         }
         catch (err) { this.token = null; throw err; }
@@ -452,7 +453,7 @@ class Link {
       fields.set("user", user || "admin");
       fields.set("passwd", pass || "");
     }
-    const {data, headers} = await this.json(complete ? "/api/auth/two_step_complete" : "/api/auth/login",
+    const {data, headers} = await this.responseFields(complete ? "/api/auth/two_step_complete" : "/api/auth/login",
       {auth: false, body: fields.toString()});
     if (data.two_step_required) {
       ensure(typeof data.two_step_token === "string" && data.two_step_token.length > 0);
@@ -704,7 +705,7 @@ class Link {
     const size = stat.size;
     ensure(stat.isFile() && Number.isSafeInteger(size), "Selecciona un archivo local.");
     ensure((storage.parts?.[""]?.free ?? Infinity) >= size, "No hay espacio suficiente en el KVM.");
-    const {data} = await this.json("/api/msd/write?remove_incomplete=1&image=" + encodeURIComponent(name),
+    const {data} = await this.responseFields("/api/msd/write?remove_incomplete=1&image=" + encodeURIComponent(name),
       {stream: fs.createReadStream(file), size, type: "application/octet-stream"});
     ensure(data.image == null || record(data.image) && (data.image.written ?? size) === size, "El KVM solo recibió parte del archivo.");
     return {name, size};

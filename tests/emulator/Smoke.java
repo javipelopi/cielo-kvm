@@ -112,6 +112,7 @@ public final class Smoke extends Instrumentation {
             activity = startActivitySync(launch);
             await("home and native features", "document.readyState === 'complete' && $('hub').offsetWidth > 0"
                     + " && !$('practice') && $('join').offsetWidth > 0 && deviceFeatures().multiSession");
+            await("WebAssembly core", "CieloCore.cielo_abi?.() === 1 && !document.body.inert");
             await("native EDID display dimensions", "(() => {"
                     + "const {width,height}=JSON.parse(CieloNative.displayPixels()), size=clientPixels();"
                     + "return width>0 && height>0 && size.width===Math.max(width,height)"

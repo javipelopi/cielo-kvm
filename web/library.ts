@@ -8,7 +8,7 @@ const savedKey = (item: Pick<SavedDevice, "network" | "provider">) => (item.prov
 function savedList(): SavedDevice[] {
   const list = get("library", null);
   if (Array.isArray(list)) return list;
-  const migrated = [];
+  const migrated: SavedDevice[] = [];
   for (const network of ["lan","tail"] as const) for (const provider of providers) {
     const key = savedKey({network,provider}), old = profiles[key];
     if (old?.host) migrated.push({network, provider, host: old.host, mode:"auto",
@@ -76,7 +76,7 @@ async function removeItem(item: SavedDevice) {
   busy = true;
   try {
     await request("forget",{provider:item.provider,host:item.host});
-    const same = d => addressKey(item.host) === addressKey(d.host);
+    const same = (d: {host: string}) => addressKey(item.host) === addressKey(d.host);
     const remaining = savedList().filter(d=> !(d.network===item.network && same(d)));
     remaining.forEach(d=>{if (same(d)) d.unlock=false;});
     save("library", remaining);

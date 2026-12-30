@@ -16,7 +16,7 @@
   let preference = "auto";
   try {
     const saved = localStorage.getItem("uiLanguage");
-    if (Object.hasOwn(names, saved)) preference = saved;
+    if (saved !== null && Object.hasOwn(names, saved)) preference = saved;
   } catch (_) {}
   let language = preference === "auto" ? systemLanguage() : preference;
   const tr: typeof globalThis.tr = (source, ...values) => {

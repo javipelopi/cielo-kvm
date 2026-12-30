@@ -8,9 +8,9 @@ function defaultFavorites(): number[] {
 }
 
 function loadFavorites(): number[] {
-  const saved = get(shortcutKey(), null);
+  const saved: unknown = get(shortcutKey(), null);
   return Array.isArray(saved)
-    ? [...new Set(saved.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < actions.length))]
+    ? [...new Set(saved.filter((i: unknown): i is number => typeof i === "number" && Number.isInteger(i) && i >= 0 && i < actions.length))]
     : defaultFavorites();
 }
 
@@ -34,7 +34,8 @@ function makeDraggable(grip: HTMLElement, list: HTMLElement, from: number, move:
     };
     const scroll = () => {
       if (!row.isConnected || !grip.hasPointerCapture(pointer)) return;
-      const top = sheet.querySelector(".sheetTitle").getBoundingClientRect().bottom + 28;
+      const title = sheet.querySelector(".sheetTitle");
+      const top = (title?.getBoundingClientRect().bottom ?? sheet.getBoundingClientRect().top) + 28;
       const bottom = sheet.getBoundingClientRect().bottom - 36;
       const delta = y < top ? Math.max(-12, (y-top)/3) : y > bottom ? Math.min(12, (y-bottom)/3) : 0;
       if (delta) {
@@ -96,7 +97,7 @@ function editShortcuts() {
     const row = list.children[to];
     if (focus) {
       const control = row.querySelector<HTMLElement>("." + focus + ":enabled") || row.querySelector<HTMLElement>("button:enabled");
-      control.focus({preventScroll:true});
+      control?.focus({preventScroll:true});
     }
     row.scrollIntoView({block:"nearest"});
     announce.textContent = tr("{0} · posición {1} de {2}", actions[id][0], to + 1, order.length);

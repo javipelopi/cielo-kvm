@@ -59,7 +59,8 @@ const TestAssistant = (() => {
     return typeof value==="string" && Object.hasOwn(issues(),value);
   }
   function results(items: readonly Check[], key=storage()): Log {
-    const saved=get(key,null), out: Log={};
+    type StoredResults = {version?: unknown; results?: Record<string,{outcome?: unknown; issue?: unknown}>};
+    const saved=get<StoredResults | null>(key,null), out: Log={};
     if (saved?.version!==Journey.version) return out;
     for (const {id} of items) {
       const it=saved.results?.[id];

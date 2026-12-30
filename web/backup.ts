@@ -3,15 +3,13 @@
 const CieloBackup = (() => {
   const maxBytes = 256 * 1024;
   type Device = Omit<SavedDevice,"user"|"unlock">;
-  type Action = [label: string, hint: string, keys: string];
-  type Sequence = {name: string; delay: number; steps: Action[]};
   type RawRecord = Record<string, unknown>;
   interface Preferences {
     format: "cielo-settings";
     version: 1;
     devices: Device[];
     options: Record<string,boolean|string>;
-    keyboard: Record<string,number[] | Action[] | Sequence[]>;
+    keyboard: Record<string,number[] | PersonalAction[] | KeySequence[]>;
     alignment: Record<string, ReturnType<typeof pointerData>>;
     tuning: Record<string, ReturnType<typeof CieloTuning.clean>>;
   }
@@ -45,14 +43,14 @@ const CieloBackup = (() => {
     check(/^(?:https?:\/\/)?(?:[\w.-]+|\[[\da-f:]+\])(?::\d{1,5})?\/?$/i.test(host));
     return {host, name:label(item.name ?? "",48), network, provider:model(item.provider), mode:model(item.mode), os};
   }
-  function action(item: unknown): Action {
+  function action(item: unknown): PersonalAction {
     const [title,hint,raw]=list(item,3);
     const codes=label(raw,156);
     const keys=codes.split(" ");
     check(keys.length<=7 && keys.every(k=>/^[A-Za-z][a-zA-Z0-9]{0,22}$/.test(k) && !Object.hasOwn(Object.prototype,k)));
     return [label(title,100),label(hint,128),codes];
   }
-  function pointerData(raw: unknown) {
+  function pointerData(raw: unknown): PointerProfiles {
     const value=record(raw);
     const items=list(value.items,100).map(item=>{
       const v=record(item), axes=list(v.fit,2);
@@ -63,7 +61,7 @@ const CieloBackup = (() => {
           && typeof offset==="number" && Number.isFinite(offset) && Math.abs(offset)<=.48);
         return {scale,offset};
       });
-      return {name:label(v.name,96),fit};
+      return {name:label(v.name,96),fit:[fit[0],fit[1]] as Calibration};
     });
     return {active:label(value.active ?? "",96),items};
   }

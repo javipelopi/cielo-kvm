@@ -107,7 +107,8 @@ const Journey = (() => {
         const updateLayout=layoutPicker(layout,code=>{ layout=code; });
         system.onchange=()=>{
           os=system.value;
-          layout=opts[os==="mac"?"layout":os+"Layout"] || "ES";
+          const key: "layout" | `${string}Layout` = os==="mac" ? "layout" : `${os}Layout`;
+          layout=opts[key] || "ES";
           updateLayout(layout);
         };
         note(modelName(familyMode)+" · "+(network==="tail"?"Tailscale":"LAN"),addr);
@@ -183,7 +184,7 @@ const Journey = (() => {
       resolution:enabled() ? [$("remote").videoWidth,$("remote").videoHeight] : null,
       reconnectAttempts:enabled()?attempts:0
     };
-    const pc=enabled() && (isJetCall(call)?call.link?.pc:call?.peers?.video?.pc);
+    const pc=enabled() && call && (isJetCall(call)?call.link?.pc:call.peers?.video?.pc);
     if (pc) try {
       (await pc.getStats()).forEach((stat: VideoStat)=>{
         if (stat.type==="candidate-pair" && stat.nominated && typeof stat.currentRoundTripTime==="number" && Number.isFinite(stat.currentRoundTripTime))

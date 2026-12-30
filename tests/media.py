@@ -22,6 +22,7 @@ with sync_playwright() as playwright:
         body='<video id="screen" playsinline></video><audio id="speaker"></audio><video id="preview" playsinline></video>'))
     page.goto('https://cielo.invalid/')
     page.add_script_tag(path=str(script.with_name("core.js")))
+    page.evaluate("() => CieloCore.ready")
     page.add_script_tag(path=str(script))
     page.evaluate("""async () => {
       window.errors=[]; window.sessions=[]; window.historyStates=[];

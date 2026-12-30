@@ -11,30 +11,34 @@ interface Controls {
 function $<K extends keyof Controls>(id: K): Controls[K];
 function $(id: string): HTMLElement;
 function $(id: string) { return document.getElementById(id); }
-const q = (selector: string) => document.querySelector<HTMLElement>(selector);
+function q(selector: string): HTMLElement {
+  const node = document.querySelector<HTMLElement>(selector);
+  if (!node) throw new Error("Missing UI element " + selector);
+  return node;
+}
 const section = $("contents"),
-  sleep = (t) => new Promise((done) => setTimeout(done, t));
-const get = (key, fallback) => {
+  sleep = (t: number) => new Promise<void>((done) => setTimeout(done, t));
+const get = <T>(key: string, fallback: T): T => {
   try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback;
   } catch (e) {
     return fallback;
   }
 };
 const save = (key: string, v: unknown) => localStorage.setItem(key, JSON.stringify(v));
-const opts = get("opts", { layout: "ES", pad: false, reverse: false, ctrl: false });
+const opts = get<ClientOptions>("opts", { layout: "ES", pad: false, reverse: false, ctrl: false });
 const desktopClient = !!window.CieloDesktop;
 function deviceFeatures(): DeviceFeatures {
   try { return JSON.parse(native?.deviceFeatures?.() || "{}"); } catch (_) { return {}; }
 }
 const samsung = !desktopClient && deviceFeatures().samsung === true;
 const spen = () => samsung && deviceFeatures().spen === true;
-const localDevice = () => desktopClient ? ({darwin:"Mac",win32:"PC",linux:"PC"}[window.CieloPlatform] || tr("equipo")) : samsung ? "Galaxy" : tr("móvil");
+const localDevice = () => desktopClient ? ({darwin:"Mac",win32:"PC",linux:"PC"}[window.CieloPlatform ?? ""] || tr("equipo")) : samsung ? "Galaxy" : tr("móvil");
 let windows = false, android = false, targetOS = "mac";
 const appleTarget = () => targetOS === "mac" || targetOS === "ipad";
-const titles = {mac:"Mac",win:"Windows",android:"Android",linux:"Linux",ipad:"iPad",bios:"BIOS"};
+const titles: Record<string, string> = {mac:"Mac",win:"Windows",android:"Android",linux:"Linux",ipad:"iPad",bios:"BIOS"};
 const providers: Provider[] = ["gl", "jet"];
-let provider = get("provider", "gl");
+let provider = get<Provider>("provider", "gl");
 if (!providers.includes(provider)) provider = "gl";
 // Auto is a connection preference, never an active protocol.
 let mode: ProviderChoice = "auto", pickedOS = false;
@@ -43,20 +47,20 @@ const jet = () => provider === "jet";
 const family = () => jet() ? "JetKVM" : "GLKVM";
 const profileKey = () => savedKey({provider, network:net});
 const osName = () => targetOS === "mac" ? "macOS" : targetOS === "ipad" ? "iPadOS" : titles[targetOS];
-const layoutKey = () => targetOS === "mac" ? "layout" : targetOS + "Layout";
+const layoutKey = (): "layout" | `${string}Layout` => targetOS === "mac" ? "layout" : `${targetOS}Layout`;
 const shortcutKey = () => targetOS === "mac" ? "shortcuts" : targetOS + "Shortcuts";
-const profiles = get("profiles", {});
-let net = get("network", "lan"),
+const profiles = get<Record<string, {host: string; user?: string}>>("profiles", {});
+let net = get<NetworkName>("network", "lan"),
   currentUser = "admin",
   busy = false,
   online = false,
   demo = false,
   full = false;
-let hid: CieloHidSession,
-  keys: SessionKeys,
-  call: ConferenceSession | JetSession,
+let hid: CieloHidSession | null = null,
+  keys: SessionKeys | null = null,
+  call: ConferenceSession | JetSession | null = null,
   toastTimer: number,
-  modalAction: (approved: boolean) => void,
+  modalAction: ((approved: boolean) => void) | null = null,
   usbBusy = false,
   epoch = 0;
 let actual: Partial<MediaState> = {},
@@ -79,7 +83,7 @@ function btn(text: string, fn: (button: HTMLButtonElement) => unknown, cls = "",
     try {
       await fn(e);
     } catch (err) {
-      toast(err.message);
+      toast(errorText(err));
     }
   };
   return e;
@@ -182,7 +186,9 @@ function sky(canvas: HTMLCanvasElement, practice = false) {
     h = canvas.clientHeight;
   if (!w || !h) return;
   const d = Math.min(devicePixelRatio, 2.5),
-    ctx = canvas.getContext("2d");
+    context = canvas.getContext("2d");
+  if (!context) return;
+  const ctx = context;
   canvas.width = w * d;
   canvas.height = h * d;
   ctx.scale(d, d);
@@ -192,7 +198,7 @@ function sky(canvas: HTMLCanvasElement, practice = false) {
   const x = w * (wide ? 0.52 : 0.57),
     y = h * (wide ? 0.44 : 0.49),
     rad = Math.min(w * 0.73, h * 1.22);
-  function glow(cx, cy, radius, color) {
+  function glow(cx: number, cy: number, radius: number, color: string) {
     let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
     g.addColorStop(0, color);
     g.addColorStop(1, "rgba(9,26,47,0)");
@@ -212,7 +218,7 @@ function sky(canvas: HTMLCanvasElement, practice = false) {
   ctx.translate(x, y);
   ctx.rotate(-0.19);
   const R = rad * 1.52;
-  function arc(R, col, width) {
+  function arc(R: number, col: string, width: number) {
     ctx.beginPath();
     ctx.arc(0, 0, R, Math.PI, 2 * Math.PI);
     ctx.lineWidth = width;
@@ -399,7 +405,7 @@ function systemShortcuts() {
     [tr("Vista de tareas"), "Win Tab", "MetaLeft Tab"],
     [tr("Pantalla completa"), "F11", "F11"],
   ];
-  const extraProfiles = {
+  const extraProfiles: Record<string, string[][]> = {
     linux: [
       [tr("Actividades"),"Super","MetaLeft"], [tr("Cambiar"),"Alt Tab","AltLeft Tab"],
       [tr("Copiar"),"Ctrl C","ControlLeft KeyC"], [tr("Pegar"),"Ctrl V","ControlLeft KeyV"],
@@ -425,10 +431,10 @@ function systemShortcuts() {
   return extraProfiles[targetOS] || (android ? AndroidTarget.actions : windows ? winActions : macActions);
 }
 let actions: string[][], favorites: number[];
-function isJetCall(value: ConferenceSession | JetSession): value is JetSession {
+function isJetCall(value: ConferenceSession | JetSession | null): value is JetSession {
   return !!value && "rpc" in value;
 }
-function platformPicker(container) {
+function platformPicker(container: HTMLElement) {
   container.replaceChildren(...Object.keys(titles).map(os => {
     const chosen = os === targetOS;
     const b = btn(titles[os], () => {
@@ -442,7 +448,7 @@ function platformPicker(container) {
     return b;
   }));
 }
-function setLayout(code) {
+function setLayout(code: string) {
   if (!Keys.layouts.includes(code)) return;
   opts[layoutKey()] = code;
   save("opts", opts);
@@ -485,14 +491,14 @@ function selectOS(value: string, persist: boolean, silent = false) {
       saveItem(profiles[profileKey()].host,provider,currentUser);
     }
   }
-  actions = [...systemShortcuts(), ...displayPersonalActions()];
+  actions = [...systemShortcuts().map(action => [...action]), ...displayPersonalActions()];
   favorites = loadFavorites();
   const configured = pickedOS || get("os", null) || matchingItem($("host").value);
   $("device").textContent = configured ? (windows ? "PC" : titles[targetOS]) : "KVM";
-  $("device").parentElement.classList.toggle("longTitle", ["android","linux"].includes(targetOS));
+  $("device").parentElement?.classList.toggle("longTitle", ["android","linux"].includes(targetOS));
   $("keyOS").textContent = osName() + " ⇄";
   $("quickLaunch").setAttribute("aria-label", tr("Atajos de {0}", osName()));
-  $("quickLaunch").title = $("quickLaunch").getAttribute("aria-label");
+  $("quickLaunch").title = $("quickLaunch").getAttribute("aria-label") ?? "";
   renderTarget();
   if (online) {
     shortcuts();
@@ -508,13 +514,13 @@ const staticLabels = Array.from(document.querySelectorAll("[data-translate]"), n
   [node, node.textContent] as const);
 const staticAttributes = ["aria-label", "title"].flatMap(attr =>
   Array.from(document.querySelectorAll("[" + attr + "]"), node =>
-    [node, attr, node.getAttribute(attr)] as const));
+    [node, attr, node.getAttribute(attr) ?? ""] as const));
 function translateMarkup() {
   document.documentElement.lang = CieloI18n.language;
   for (const [node, source] of staticLabels) node.textContent = tr(source);
   for (const [node, attr, source] of staticAttributes) node.setAttribute(attr, tr(source));
   for (const id of ["language","help","fit","expand","exit"])
-    $(id).title = $(id).getAttribute("aria-label");
+    $(id).title = $(id).getAttribute("aria-label") ?? "";
 }
 function applyLanguage() {
   translateMarkup();
@@ -534,7 +540,7 @@ function languagePicker() {
   if (busy) return;
   sheet(tr("Idioma de la interfaz"), "languages");
   const {names, systemLanguage, preference} = CieloI18n;
-  const choose = (code) => {
+  const choose = (code: string) => {
     if (!CieloI18n.choose(code)) return toast(tr("No se pudo guardar el idioma en este dispositivo."));
     applyLanguage();
     if (online) settings();
@@ -557,7 +563,7 @@ function languagePicker() {
   item("auto", tr("Usar el idioma del sistema"), names[systemLanguage()]);
   for (const [code, name] of Object.entries(names)) item(code, name);
   p(tr("La distribución del teclado remoto se ajusta por separado."));
-  section.querySelector<HTMLElement>("[aria-pressed=true]").focus({preventScroll:true});
+  section.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({preventScroll:true});
 }
 $("language").onclick = languagePicker;
 translateMarkup();
@@ -574,8 +580,8 @@ function shortcuts() {
     }),
     btn("", editShortcuts, "", "edit"),
   );
-  $("quick").lastElementChild.setAttribute("aria-label", tr("Editar atajos"));
-  $("quick").lastElementChild.setAttribute("title", tr("Editar atajos"));
+  $("quick").lastElementChild?.setAttribute("aria-label", tr("Editar atajos"));
+  $("quick").lastElementChild?.setAttribute("title", tr("Editar atajos"));
   TestAssistant.resumeChip();
 }
 $("quickLaunch").onclick = () => {
@@ -597,7 +603,8 @@ $("quickLaunch").onclick = () => {
   }
   row("edit", tr("Editar atajos"), "", editShortcuts);
 };
-function sendShortcut(codes) {
+function sendShortcut(codes: string) {
+  if (!online || !hid || !keys) return;
   if (!demo && (!actual.video || hid.status() !== "ready")) {
     toast(tr("Espera a que haya imagen y control."));
     return;
@@ -606,23 +613,24 @@ function sendShortcut(codes) {
   if (!keys.combo(codes.split(" "))) toast(tr("No se ha podido enviar el atajo."));
 }
 let symbolMode = false;
-function typeSymbol(c) {
-  if (!online || activeView || (!demo && !actual.video) || hid.status() !== "ready")
+function typeSymbol(c: string) {
+  if (!online || !keys || activeView || (!demo && !actual.video) || hid?.status() !== "ready")
     return toast(tr("Espera a que haya imagen y control."));
   post("vibrate");
   try {
     if (!keys.character(c,opts[layoutKey()] || "ES",targetOS)) toast(tr("Sin conexión de teclado."));
-  } catch (error) { toast(error.message); }
+  } catch (error) { toast(errorText(error)); }
 }
 $("quickAt").onclick = () => typeSymbol("@");
 $("symbolKeys").onclick = () => {
   symbolMode = !symbolMode;
-  keys.clearLatches();
+  keys?.clearLatches();
   drawKeys();
 };
 $("layouts").onclick = () => showLayoutPicker();
 function drawKeys() {
-  if (!keys || $("keys").hidden) return;
+  const keyboardSession = keys;
+  if (!keyboardSession || $("keys").hidden) return;
   const toggle=$("symbolKeys"), layout=opts[layoutKey()] || "ES";
   const picker=$("layouts");
   picker.replaceChildren(el("span",layout));
@@ -637,7 +645,7 @@ function drawKeys() {
   const rows: KeyCap[][] = symbolMode ? [
     [["Tab","⇥",1],["ArrowLeft","←",1],["Space",tr("espacio"),3],["ArrowRight","→",1],
       ["Backspace","⌫",1.4],["Enter","↵",1.4]]
-  ] : android ? AndroidTarget.layout(keys, layout) : keys.layout(layout, !appleTarget());
+  ] : android ? AndroidTarget.layout(keyboardSession, layout) : keyboardSession.layout(layout, !appleTarget());
   const identity=[layout,targetOS,CieloI18n.language].join(".");
   if (symbolMode && $("symbolGrid") && $("rows").dataset.map===identity) return;
   $("rows").dataset.map=identity;
@@ -650,14 +658,15 @@ function drawKeys() {
         const b = btn(
           code === "MetaLeft" && targetOS === "linux" ? "Super" : label,
           () => {
-            if (!demo && (!actual.video || hid.status() !== "ready")) {
+            if (keyboardSession !== keys || !online) return;
+            if (!demo && (!actual.video || hid?.status() !== "ready")) {
               toast(tr("Espera a que haya imagen y control."));
               return;
             }
             post("vibrate");
-            if (!keys.tap(code)) toast(tr("Sin conexión de teclado."));
+            if (!keyboardSession.tap(code)) toast(tr("Sin conexión de teclado."));
           },
-          "key" + (keys.active(code) ? " on" : ""),
+          "key" + (keyboardSession.active(code) ? " on" : ""),
         );
         b.dataset.code = code;
         b.style.flex = size + " 1 0";
@@ -677,14 +686,14 @@ function keyboard(show = $("keys").hidden) {
   sync();
 }
 $("dismissKeys").onclick = () => keyboard(false);
-function physical(e, down) {
+function physical(e: PhysicalKey, down: boolean) {
   // A later Tab or Enter from an interrupted sequence must not dismiss this warning.
   if (activeView === "inputPaused" && e.code !== "Escape") {
     e.preventDefault();
     return;
   }
   if (activeView && captureShortcutKey(e, down)) return;
-  if (!online || activeView || !e.code) return;
+  if (!online || !keys || !hid || activeView || !e.code) return;
 
   if (e.code === "Escape" && full) {
     if (down) focusMode(false);
@@ -724,7 +733,7 @@ function physical(e, down) {
 addEventListener("keydown", (e) => physical(e, true), true);
 addEventListener("keyup", (e) => physical(e, false), true);
 addEventListener("blur", () => keys?.releaseAll());
-function focusMode(value) {
+function focusMode(value: boolean) {
   full = value;
   $("bar").hidden = $("bottom").hidden = value;
   $("handle").hidden = !value;
@@ -748,7 +757,7 @@ function practiceLabels() {
 function testHID(): CieloHidSession {
   const pressed = new Set<string>(), heldButtons = new Set<string>();
   practiceLabels();
-  const label = (text) => {
+  const label = (text: string) => {
     $("lastKey").textContent = text;
     $("testHint").textContent = tr("Prueba local · no se envía al ordenador");
   };
@@ -784,7 +793,7 @@ function testHID(): CieloHidSession {
     },
     button(b, d) {
       if (d) heldButtons.add(b); else heldButtons.delete(b);
-      if (d) label({ left: tr("Clic izquierdo"), right: tr("Clic derecho"), middle: tr("Clic central") }[b]);
+      if (d) label({ left: tr("Clic izquierdo"), right: tr("Clic derecho"), middle: tr("Clic central") }[b] ?? b);
       if (d) Practice.hit(b);
       $("cursor").style.background = d ? "#5887ff" : "var(--mint)";
       return true;
@@ -795,11 +804,11 @@ function testHID(): CieloHidSession {
     },
   };
 }
-function appEvent(type, ...args) {
+function appEvent(type: string, ...args: unknown[]) {
   const [a, b, c] = args;
   if (type === "refit") return refitDisplay();
-  if (type === "resumeDisplay") return resumeDisplay(a);
-  if (type === "orientation") {
+  if (type === "resumeDisplay" && typeof a === "number") return resumeDisplay(a);
+  if (type === "orientation" && typeof a === "number" && typeof b === "number") {
     cameraAngle(a, b);
   } else if (type === "back") {
     if (activeView) dismiss();
@@ -809,7 +818,7 @@ function appEvent(type, ...args) {
     else if (!$("track").hidden) closeTrack();
     else if (!$("keys").hidden) keyboard(false);
     else exit();
-  } else if (type === "physical") physical({ code: a, preventDefault() {} }, b);
+  } else if (type === "physical" && typeof a === "string" && typeof b === "boolean") physical({ code: a, preventDefault() {} }, b);
   else if (type === "release") keys?.releaseAll();
   else if (type === "background" && online) {
     stopExtras();
@@ -819,16 +828,16 @@ function appEvent(type, ...args) {
       applyMedia();
       toast(tr("Cámara y micro apagados al salir."));
     }
-  } else if (type === "input" && online && hid && !activeView && ["move", "button", "wheel"].includes(a))
+  } else if (type === "input" && online && hid && !activeView && typeof a === "string" && ["move", "button", "wheel"].includes(a))
     CieloTuning.input(a,b,c);
-  else if (type === "zoom")
+  else if (type === "zoom" && [a,b,c].every(Number.isFinite))
     $("plane").style.transform = "translate(" + b + "px," + c + "px) scale(" + a + ")";
-  else if (type === "progress" && $("transfer"))
+  else if (type === "progress" && typeof a === "number" && typeof b === "number" && $("transfer"))
     $("transfer").textContent =
       b > 0 ? tr("Transfiriendo · ") + Math.round((100 * a) / b) + " %" : tr("Transfiriendo…");
 }
 
-let testFeed: CameraFeed, sensing = false;
+let testFeed: CameraFeed | null = null, sensing = false;
 function senseCamera(value: boolean) {
   if (value === sensing) return;
   sensing = value;
@@ -848,7 +857,7 @@ function clearTest() {
 }
 async function testMedia() {
   const now = ++testGeneration;
-  for (const k of ["camera", "mic"]) {
+  for (const k of ["camera", "mic"] as const) {
     if (testStreams[k] && (!want[k] || (k === "camera" && testStreams[k].side !== cameraChoice()))) {
       if (k === "camera") { testFeed?.close(); testFeed = null; }
       testStreams[k].getTracks().forEach((t) => t.stop());
@@ -908,7 +917,7 @@ function renderTools() {
   $("handle").classList.toggle("capture", !!(actual.mic || actual.camera || want.mic || want.camera));
   const lens = activeLens()?.getSettings().facingMode || want.facing;
   $("self").style.transform = lens === "user" ? "scaleX(-1)" : "";
-  $("live").innerHTML = ["mic", "camera"]
+  $("live").innerHTML = (["mic", "camera"] as const)
     .filter((k) => actual[k])
     .map((k) => icon(k))
     .join("");
@@ -923,8 +932,9 @@ function renderTools() {
   ];
   $("tools").replaceChildren(
     ...defs.filter(([k]) => !jet() || demo || !jetPort[k] || typeof jetUSB?.[jetPort[k]] === "boolean").map(([k, text, fn]) => {
-      const on = k === "keyboard" ? !$("keys").hidden : !!actual[k];
-      const b = btn("", fn, on ? "on" : want[k] ? "pending" : "");
+      const media = k === "mic" || k === "camera" || k === "speaker" ? k : null;
+      const on = k === "keyboard" ? !$("keys").hidden : !!media && !!actual[media];
+      const b = btn("", fn, on ? "on" : media && want[media] ? "pending" : "");
       b.id = "t-" + k;
       b.innerHTML = icon(k, !on && ["mic", "camera", "speaker"].includes(k));
       b.append(el("span", text));
@@ -934,7 +944,7 @@ function renderTools() {
   );
 }
 function update() {
-  if (!online) return;
+  if (!online || !hid) return;
   const control = hid.status(),
     v = $("remote"),
     ready = control === "ready";
@@ -958,12 +968,12 @@ function update() {
 setInterval(update, 600);
 function startConference() {
   const id = epoch;
-  call = new Conference({
+  const conference = new Conference({
     video: $("remote"),
     audio: $("sound"),
     preview: $("self"),
     onState: (s) => {
-      if (id !== epoch) return;
+      if (id !== epoch || call !== conference) return;
       actual = s;
       if (s.video) videoError = "";
       update();
@@ -971,29 +981,36 @@ function startConference() {
       sync();
     },
     onError: (err) => {
-      if (id !== epoch) return;
+      if (id !== epoch || call !== conference) return;
       if (!actual.video) videoError = err;
-      want.mic = call.settings.mic;
-      want.camera = call.settings.camera;
+      want.mic = conference.settings.mic;
+      want.camera = conference.settings.camera;
       renderTools();
       toast(err);
     },
   });
+  call = conference;
   applyMedia();
 }
 function applyMedia() {
   renderTools();
   if (demo) return testMedia();
-  return call.configure({ ...want, fec:CieloTuning.fec }).catch((e) => toast(tr("No se pudo iniciar el canal multimedia.")));
+  const session = call;
+  if (!session) return Promise.resolve();
+  return session.configure({ ...want, fec:CieloTuning.fec }).catch(() => {
+    if (session === call) toast(tr("No se pudo iniciar el canal multimedia."));
+  });
 }
-async function enableDevice(k) {
+async function enableDevice(k: string) {
   if (otg[k] !== false) return true;
-  const name = {
+  const names: Record<string, string> = {
     enable_camera: tr("la webcam"),
     enable_mic: tr("el micrófono"),
     start_flash: tr("el USB virtual"),
     start_cdrom: tr("el lector ISO"),
-  }[k];
+  };
+  const name = names[k];
+  if (!name) return false;
   if (
     !(await ask(
       tr("Activar {0}", name),
@@ -1051,10 +1068,10 @@ function start(test: boolean, listen = false) {
   keyboard(false);
   update();
   sync();
-  if (!test && jet()) {
+  if (!test && jet() && call) {
     const session = call;
     Promise.resolve(session.configure({...want})).catch(e => {
-      if (call === session) { videoError = e.message; update(); toast(e.message); }
+      if (call === session) { videoError = e.message; update(); toast(errorText(e)); }
     });
   } else if (!test) {
     const id = epoch;
@@ -1121,7 +1138,7 @@ function fitPreview() {
 }
 $("self").onresize = fitPreview;
 new ResizeObserver(sync).observe($("cameraTile"));
-function rememberLens(options) {
+function rememberLens(options: LensOptions) {
   if (options.facing) {
     opts.lenses ||= {};
     opts.lenses[options.facing] = {device:options.device || "", lensName:options.lensName || ""};
@@ -1138,8 +1155,8 @@ $("flipLens").onclick = async () => {
   if (desktopClient) { button.disabled = false; return cameraSettings(); }
   const facing = want.facing === "user" ? "environment" : "user";
   opts.lenses ||= {};
-  opts.lenses[want.facing] = {device:want.device || "", lensName:opts.lensName || ""};
-  rememberLens({facing, device:"", lensName:"", ...opts.lenses?.[facing]});
+  opts.lenses[want.facing ?? "user"] = {device:want.device || "", lensName:opts.lensName || ""};
+  rememberLens({facing, ...(opts.lenses[facing] ?? {device:"", lensName:""})});
   try {
     await applyMedia();
     if (online && epoch === id && want.camera) {
@@ -1148,19 +1165,19 @@ $("flipLens").onclick = async () => {
     }
   } finally { button.disabled = false; }
 };
-const qualityNames = { get eco() { return tr("Ahorro"); }, auto: "Auto", hd: "Full HD" };
+const qualityNames: Record<string, string> = { get eco() { return tr("Ahorro"); }, auto: "Auto", hd: "Full HD" };
 function cameraChoice() {
   return [want.facing, want.device, want.quality].join("/");
 }
 function cameraLabel() {
   return want.device ? (opts.lensName || tr("Cámara elegida")) : desktopClient ? tr("Automática") : want.facing === "user" ? tr("Frontal") : tr("Trasera");
 }
-let cameraView = 0, sample;
+let cameraView = 0, sample: {track: string; ssrc: number; time: number; bytes: number};
 async function cameraSettings() {
   sheet(tr("Cámara y calidad"), "camera");
   const generation = ++cameraView;
   const visible = () => activeView === "camera" && generation === cameraView && online;
-  const select = async (options) => {
+  const select = async (options: LensOptions) => {
     if (!visible()) return;
     rememberLens(options);
     if (want.camera) await applyMedia();
@@ -1177,7 +1194,7 @@ async function cameraSettings() {
     eco: tr("640 × 480 a 24 fps. WebRTC intenta limitar la cámara a 850 kb/s."),
     auto: tr("960 × 720 a 30 fps. Formato 4∶3 para el Comet. WebRTC adapta el envío a la red."),
     hd: tr("1920 × 1080 a 30 fps. Mayor consumo de datos. El Comet puede recortar o reducir la imagen."),
-  }[want.quality]);
+  }[want.quality === "eco" || want.quality === "hd" ? want.quality : "auto"]);
   const metrics = el("div", null, "cameraStats");
   metrics.id = "cameraStats";
   section.append(metrics);
@@ -1189,15 +1206,15 @@ async function cameraSettings() {
     cameraSettings();
   });
   heading(tr("Cámara del {0}", localDevice()));
-  const choose = (facing, device = "", lensName = "") => select({facing, device, lensName});
+  const choose = (facing: string, device = "", lensName = "") => select({facing, device, lensName});
   for (const [side, name] of desktopClient ? [["user",tr("Predeterminada")]] : [["user", tr("Frontal")], ["environment", tr("Trasera")]]) {
     row("camera", name, tr("Automática"), () => choose(side), !want.device && want.facing === side).dataset.side = side;
   }
   if (want.camera && !desktopClient) p(tr("Usa las flechas de la vista previa para cambiar de cámara. Cambiar la calidad puede interrumpir el vídeo unos segundos."));
   const list = el("div");
   section.append(list);
-  async function detect(ask) {
-    let devices = [];
+  async function detect(ask: boolean) {
+    let devices: MediaDeviceInfo[] = [];
     let temporary;
     try {
       if (ask && !want.camera) {
@@ -1248,6 +1265,7 @@ async function reportCamera() {
     const pc = call?.peers.video?.pc;
     let output = tr("Esperando datos de envío…");
     try {
+      if (!pc) return;
       const stats = await pc.getStats();
       stats.forEach(r => {
         if (r.type !== "outbound-rtp" || r.kind !== "video" || !r.bytesSent) return;
@@ -1269,7 +1287,7 @@ async function reportCamera() {
 setInterval(reportCamera, 1500);
 
 function forgetPasswordRow() {
-  const item = online && !demo && profiles[profileKey()]?.host && matchingItem(profiles[profileKey()].host);
+  const item = online && !demo && profiles[profileKey()]?.host ? matchingItem(profiles[profileKey()].host) : undefined;
   if (item?.unlock && !desktopClient) row("lock",tr("Borrar contraseña guardada"),tr("Conservar este KVM en la lista"),async ()=>{
     const id=epoch;
     if (!await ask(tr("Borrar contraseña"),tr("Se pedirá de nuevo al conectar. Se conservan el equipo y sus perfiles."),tr("Borrar")) || id!==epoch) return;
@@ -1313,7 +1331,7 @@ function settings() {
   }
   if (!jet() || demo || typeof jetUSB?.camera === "boolean") {
   heading(tr("Videoconferencia"));
-  row("camera", tr("Cámara y calidad"), cameraLabel() + " · " + qualityNames[want.quality], cameraSettings).id = "cameraSettings";
+  row("camera", tr("Cámara y calidad"), cameraLabel() + " · " + qualityNames[want.quality ?? "auto"], cameraSettings).id = "cameraSettings";
   row(
     "eye",
     tr("Vista previa de tu cámara"),
@@ -1331,6 +1349,7 @@ function settings() {
   if (!demo && !jet()) {
     row("activity", tr("Diagnóstico"), tr("Vídeo, sonido y USB"), diagnostics);
     row("reload", tr("Reiniciar vídeo y audio"), tr("Apaga la cámara y el micrófono"), () => {
+      if (!call || !online || jet()) return;
       dismiss();
       call.stop();
       want.mic = want.camera = false;
@@ -1338,7 +1357,7 @@ function settings() {
     });
   }
   CieloSearch.attach("settings");
-  function toggle(k) {
+  function toggle(k: "pad" | "noPenHold") {
     opts[k] = !opts[k];
     save("opts", opts);
     settings();
@@ -1373,14 +1392,14 @@ async function diagnostics() {
   if (!visible()) return;
   if (dev) otg = dev;
   section.replaceChildren();
-  const yn = (v) => (v === true ? tr("Activo") : v === false ? tr("Inactivo") : tr("Sin datos"));
+  const yn = (v: unknown) => (v === true ? tr("Activo") : v === false ? tr("Inactivo") : tr("Sin datos"));
   heading(tr("Conexión"));
   p(
     (net === "lan" ? tr("Red local") : "Tailscale") +
       " · " +
       profiles[profileKey()].host +
       " · " +
-      (hid.status() === "ready" ? tr("Controles conectados") : tr("Sin controles")),
+      (hid?.status() === "ready" ? tr("Controles conectados") : tr("Sin controles")),
   );
   const detail = [info?.system?.kvmd?.version, cap?.capability?.cpu_model].filter(v => typeof v === "string");
   if (detail.length) p("Comet · " + detail.join(" · "));
@@ -1439,8 +1458,11 @@ async function diagnostics() {
             tr("Continuar"),
           )
         ) {
+          const session = call;
+          if (!session || !online || jet()) return;
           await request("fec");
-          call.stop();
+          if (session !== call || !online) return;
+          session.stop();
           want.mic = want.camera = false;
           startConference();
         }
@@ -1449,7 +1471,7 @@ async function diagnostics() {
     ),
   );
 }
-const size = (n) =>
+const size = (n: number) =>
   !Number.isFinite(n)
     ? ""
     : n >= 1073741824
@@ -1481,7 +1503,7 @@ async function drive() {
   } catch (e) {
     if (activeView === "drive") {
       section.replaceChildren();
-      p(e.message);
+      p(errorText(e));
       row("reload", tr("Volver a intentar"), "", drive);
     }
     return;
@@ -1548,7 +1570,7 @@ async function drive() {
   }
   row("reload", tr("Actualizar"), "", drive);
 }
-async function changeDrive(op, args = {}) {
+async function changeDrive(op: DriveCommand, args: {name?: string; disk?: boolean} = {}) {
   if (usbBusy) return;
   const id = epoch;
   if (
@@ -1582,15 +1604,15 @@ async function changeDrive(op, args = {}) {
     }
     toast(tr("Operación completada"));
   } catch (e) {
-    toast(e.message);
+    toast(errorText(e));
   } finally {
     usbBusy = false;
     if (id === epoch && activeView === "transfer") drive();
   }
 }
 
-let levelContext, levelStream;
-function testMeter(stream) {
+let levelContext: AudioContext | null, levelStream: MediaStream | null;
+function testMeter(stream: MediaStream | null) {
   if (stream === levelStream) return;
   levelStream = stream;
   if (levelContext) {
@@ -1623,8 +1645,11 @@ function testMeter(stream) {
 async function measure() {
   if (!online || demo || activeView !== "diag" || !$("signal")) return;
   try {
-    const stats = await call.peers.video.pc.getStats();
-    let fps, latency, loss;
+    const pc = call?.peers.video?.pc;
+    if (!pc) return;
+    const stats = await pc.getStats();
+    if (pc !== call?.peers.video?.pc || activeView !== "diag") return;
+    let fps = NaN, latency = NaN, loss = NaN;
     stats.forEach((s) => {
       if (s.type === "inbound-rtp" && s.kind === "video") {
         fps = s.framesPerSecond;

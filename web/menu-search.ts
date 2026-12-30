@@ -176,6 +176,10 @@ const CieloSearch = (() => {
       });
   }
 
+  function titleHeight(panel: HTMLElement) {
+    return panel.querySelector<HTMLElement>(".sheetTitle")?.offsetHeight ?? 0;
+  }
+
   async function open(item: Destination) {
     const pending = item.navigate();
     // A late device response must never steal focus from another panel.
@@ -187,12 +191,12 @@ const CieloSearch = (() => {
       // Match only a control's plain title, never a user value or HTML.
       const label = Array.from(section.querySelectorAll(".item > .grow, h3, select[aria-label]"))
         .find(n=>(n.getAttribute("aria-label") || n.firstChild?.nodeValue) === item.title);
-      target = label?.closest(".item") || label;
+      target = label?.closest(".item") ?? label ?? null;
     } else target = section.querySelector(item.anchor);
     if (!target) return;
     const box = target.closest("label") || target;
     const panel = $("sheet");
-    const header = panel.querySelector<HTMLElement>(".sheetTitle").offsetHeight + (section.querySelector<HTMLElement>(".menuSearch")?.offsetHeight || 0);
+    const header = titleHeight(panel) + (section.querySelector<HTMLElement>(".menuSearch")?.offsetHeight || 0);
     const bounds = box.getBoundingClientRect();
     const delta = bounds.top-panel.getBoundingClientRect().top;
     panel.scrollTop += delta - header - Math.max(6, (panel.clientHeight-header-bounds.height)/2);
@@ -217,7 +221,7 @@ const CieloSearch = (() => {
     clear.setAttribute("aria-label",tr("Borrar búsqueda"));
     field.append(input,clear);
     top.append(field);
-    top.style.top = panel.querySelector<HTMLElement>(".sheetTitle").offsetHeight+"px";
+    top.style.top = titleHeight(panel)+"px";
     const matchesBox = el("div",null,"menuMatches"), menu = el("div",null,"menuOptions");
     matchesBox.id = "menuMatches";
     matchesBox.hidden = true;
@@ -225,7 +229,7 @@ const CieloSearch = (() => {
     matchesBox.setAttribute("aria-label",tr("Resultados de búsqueda"));
     menu.append(...section.children);
     section.replaceChildren(top,matchesBox,menu);
-    menu.style.setProperty("--menuInset",(top.offsetHeight + panel.querySelector<HTMLElement>(".sheetTitle").offsetHeight + 4)+"px");
+    menu.style.setProperty("--menuInset",(top.offsetHeight + titleHeight(panel) + 4)+"px");
 
     let entries: Destination[] | undefined, current = -1, buttons: HTMLButtonElement[] = [];
     function select(index: number) {
@@ -245,7 +249,7 @@ const CieloSearch = (() => {
       if (query && !menu.hidden) {
         // Preserve the field's position as the result count changes on mobile.
         matchesBox.style.minHeight = Math.max(0,panel.clientHeight-top.offsetHeight-
-          panel.querySelector<HTMLElement>(".sheetTitle").offsetHeight-23)+"px";
+          titleHeight(panel)-23)+"px";
       }
       clear.hidden = !input.value;
       menu.hidden = !!query;

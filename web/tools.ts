@@ -215,7 +215,7 @@ function shortcutKeys() {
   const legends = new Map(Keys.legends(opts[layoutKey()] || "ES", !appleTarget()));
   const available = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map<[string, string]>(c => {
     const code = "Key" + c;
-    return [legends.get(code).toUpperCase(), code];
+    return [(legends.get(code) ?? c).toUpperCase(), code];
   }).sort(([a], [b]) => a.localeCompare(b));
   for (const c of "1234567890") available.push([c, "Digit" + c]);
   for (const code of ["Backquote", "Minus", "Equal", "BracketLeft", "BracketRight", "Semicolon", "Quote", "Backslash", "IntlBackslash", "Comma", "Period", "Slash"]) {
@@ -251,7 +251,7 @@ function displayPersonalActions(): PersonalAction[] {
 }
 // Both native and DOM key events pass through physical(). A dismissed sheet
 // removes the capture button and its handler, even on a session change.
-function captureShortcutKey(event: KeyboardEvent, down: boolean) {
+function captureShortcutKey(event: PhysicalKey, down: boolean) {
   if (activeView !== "shortcut-builder") return false;
   const capture = $("shortcutCapture");
   if (!capture?.readKey) return false;
@@ -261,7 +261,7 @@ function captureShortcutKey(event: KeyboardEvent, down: boolean) {
   return true;
 }
 function shortcutBuilder(customIndex?: number) {
-  const list = personalActions(), editing = Number.isInteger(customIndex);
+  const list = personalActions(), editing = typeof customIndex === "number" && Number.isInteger(customIndex);
   const original = editing ? list[customIndex] : null;
   if (editing && !original) return editShortcuts();
   const title = editing ? tr("Editar atajo") : tr("Nuevo atajo");
@@ -269,7 +269,7 @@ function shortcutBuilder(customIndex?: number) {
   const name = inputBox(tr("Nombre del atajo"), 28);
   name.id = "shortcutName";
   name.value = original?.[0] || "";
-  const codes = original ? original[2].split(" ") : ["KeyA"], main = codes.pop();
+  const codes = original ? original[2].split(" ") : ["KeyA"], main = codes.pop() ?? "KeyA";
   const mods = new Set<string>(codes), held = new Set<string>();
   const keyNames = shortcutModifiers();
   heading(tr("Modificadores"));
@@ -306,7 +306,7 @@ function shortcutBuilder(customIndex?: number) {
   }
   function refresh() {
     for (const button of block.children) {
-      const selected = mods.has(button.getAttribute("data-modifier"));
+      const selected = mods.has(button.getAttribute("data-modifier") ?? "");
       button.classList.toggle("on", selected);
       button.setAttribute("aria-pressed", String(selected));
     }
@@ -314,7 +314,7 @@ function shortcutBuilder(customIndex?: number) {
   }
   function listen(active: boolean) {
     held.clear();
-    capture.readKey = active ? readKey : null;
+    capture.readKey = active ? readKey : undefined;
     capture.textContent = active ? tr("Cancelar") : tr("Detectar teclas");
     capture.classList.toggle("on", active);
     capture.setAttribute("aria-pressed", String(active));
@@ -322,7 +322,7 @@ function shortcutBuilder(customIndex?: number) {
     if (active) preview.textContent = tr("Pulsa la combinación o Esc para cancelar.");
     else refresh();
   }
-  function readKey(e: KeyboardEvent, down: boolean) {
+  function readKey(e: PhysicalKey, down: boolean) {
     const code = e.code;
     if (/^(Control|Alt|Shift|Meta)(Left|Right)$/.test(code)) {
       if (down) held.add(code); else held.delete(code);
@@ -365,7 +365,7 @@ function shortcutBuilder(customIndex?: number) {
   submit.id = "shortcutSave";
   section.append(submit);
   listen(false);
-  if (!editing) return;
+  if (!editing || !original) return;
   const remove = btn(tr("Eliminar atajo"), async () => {
     const children = Array.from(section.children), generation = epoch;
     const confirmed = await ask(tr("Eliminar {0}", original[0]), tr("Se quitará de los atajos de {0}.", osName()), tr("Eliminar"));
@@ -406,11 +406,11 @@ function textPanel() {
   if (previewOnly()) return;
   section.append(btn(tr("Escribir en el equipo"), async b => {
     if (!text.value || writingText) return;
-    if (!actual.video || hid.status() !== "ready") throw Error(tr("Espera a que haya imagen y control."));
+    if (!actual.video || hid?.status() !== "ready") throw Error(tr("Espera a que haya imagen y control."));
     const contents = text.value, session = call;
     if (/[\n\r\t]/.test(contents)) {
       if (!await ask(tr("Hay saltos o tabulaciones"), tr("Podrían confirmar diálogos, cambiar de campo o ejecutar órdenes. Verifica el texto y el destino."), tr("Enviar"), contents)) return;
-      if (call !== session || !actual.video || hid.status() !== "ready") return;
+      if (call !== session || !actual.video || hid?.status() !== "ready") return;
       sheet(tr("Escribiendo…"), "text");
     }
     const active = currentPanel();
@@ -442,7 +442,7 @@ async function ocrPanel() {
       section.append(text, btn(tr("Seleccionar todo"), () => {text.focus();text.select();}, "secondary"));
     }
   } catch (e) {
-    if (visible()) label.textContent = tr("{0} Comprueba el soporte de OCR de este firmware.", e.message);
+    if (visible()) label.textContent = tr("{0} Comprueba el soporte de OCR de este firmware.", errorText(e));
   }
 }
 
@@ -542,7 +542,7 @@ async function jetDevices() {
 async function jetDiagnostics() {
   sheet(tr("Diagnóstico"), "diag");
   const visible = currentPanel();
-  p(profiles[profileKey()]?.host + " · " + (hid.status() === "ready" ? tr("Controles conectados") : tr("Sin controles")));
+  p(profiles[profileKey()]?.host + " · " + (hid?.status() === "ready" ? tr("Controles conectados") : tr("Sin controles")));
   const signal = el("div", tr("Midiendo WebRTC…"), "badge");
   signal.id = "signal";
   section.append(signal);
@@ -557,7 +557,8 @@ async function jetDiagnostics() {
   if (v?.width) p(v.width + " × " + v.height + (v.fps ? " · " + v.fps + " fps" : ""));
   if (v?.error) p(v.error);
   p(tr("USB · {0} · Extensión · {1}", usb || jetEvents.usbState || tr("sin datos"), ext || tr("ninguna")));
-  if (jetUSB) p(Object.entries(portNames()).filter(([k]) => jetUSB[k]).map(([,v])=>v).join(" · "));
+  const ports = jetUSB;
+  if (ports) p(Object.entries(portNames()).filter(([k]) => ports[k]).map(([,v])=>v).join(" · "));
   row("reload", tr("Actualizar"), "", jetDiagnostics);
   row("external",tr("Consola local"),tr("Estado de red y registros"),localConsole);
 }
@@ -604,7 +605,7 @@ async function powerPanel() {
     ? (ext === "atx-power" ? await optional(rpc("getATXState")) : undefined)
     : await optional(gl("atx"));
   if (!visible()) return;
-  if (!(jet() ? state : state?.enabled)) {
+  if (!state || (!jet() && !state.enabled)) {
     p(tr("No se ha detectado un controlador ATX disponible."));
     return;
   }
@@ -639,13 +640,13 @@ async function videoPanel() {
       optional(rpc("getVideoCodecPreference")),
     ]);
     if (!visible()) return;
-    if (Number.isFinite(quality)) {
+    if (typeof quality === "number" && Number.isFinite(quality)) {
       exclusive(tr("Ancho de banda"),"jet",tr("JetKVM ajusta la calidad en tres niveles. No permite fijar una tasa exacta."));
       const factor = choices([[tr("Alta"),1],[tr("Media"),0.5],[tr("Baja"),0.1]],quality,tr("Calidad de imagen"));
       section.append(btn(tr("Aplicar calidad"),()=>confirmed(tr("Calidad de vídeo"),factor.selectedOptions[0].text,()=>rpc("setStreamQualityFactor",{factor:+factor.value})), "secondary"));
     }
     if (Array.isArray(codecs) && codecs.includes("h264")) {
-      const list = choices([[tr("Automático"),"auto"],...codecs.filter(k=>["h264","h265"].includes(k)).map<Choice>(k=>[k.toUpperCase(),k])],codec,tr("Códec remoto"));
+      const list = choices([[tr("Automático"),"auto"],...codecs.filter(k=>["h264","h265"].includes(k)).map<Choice>(k=>[k.toUpperCase(),k])],codec ?? "auto",tr("Códec remoto"));
       row("monitor",tr("Cambiar códec"),tr("H.264 ofrece mayor compatibilidad"),()=>confirmed(tr("Cambiar códec"),tr("Comprueba que el cliente admite {0}. Podrías perder la imagen.", list.selectedOptions[0].text),()=>rpc("setVideoCodecPreference",{codec:list.value})));
     }
     if (display?.rotation || light) exclusive(tr("Pantalla del JetKVM"),"jet",tr("Cambia la pantalla integrada en la carcasa del KVM. La imagen HDMI permanece igual."));
@@ -684,7 +685,7 @@ async function jetStorage() {
   try {
     [media,storage,list] = await Promise.all([rpc("getVirtualMediaState"), optional(rpc("getStorageSpace")),optional(rpc("listStorageFiles"))]);
   } catch (e) {
-    if (visible()) label.textContent = e.message;
+    if (visible()) label.textContent = errorText(e);
     return;
   }
   if (!visible()) return;
@@ -705,7 +706,7 @@ async function jetStorage() {
     if (list?.files?.some(s => s.filename === file.name)) return toast(tr("Ya hay una imagen con ese nombre."));
     const partial = list?.files?.find(s => s.filename === file.name + ".incomplete");
     const remaining = file.size - (partial?.size || 0);
-    if (remaining > storage?.bytesFree) return toast(tr("No hay suficiente espacio en el JetKVM."));
+    if (storage && remaining > storage.bytesFree) return toast(tr("No hay suficiente espacio en el JetKVM."));
     const session = call;
     if (!isJetCall(session)) return;
     if (!await ask(tr("Subir imagen"), tr("Si hay una transferencia parcial con este nombre y tamaño, JetKVM puede reanudarla. Comprueba que sea exactamente el mismo archivo."), tr("Subir"), file.name+" · "+size(file.size)) || session !== call) return;
@@ -721,7 +722,7 @@ async function jetStorage() {
         label.textContent = tr("Subiendo · {0} %", Math.floor(sent * 100 / total));
       });
       toast(tr("Imagen disponible en JetKVM."));
-    } catch (e) { toast(e.message); }
+    } catch (e) { toast(errorText(e)); }
     finally {
       uploadView = null;
       usbBusy = false;
@@ -765,7 +766,7 @@ function closeTrack() {
   $("track").replaceChildren();
 }
 async function openTrack() {
-  if (!demo && (!actual.video || hid.status() !== "ready")) throw Error(tr("Espera a que haya imagen y control."));
+  if (!demo && (!actual.video || hid?.status() !== "ready")) throw Error(tr("Espera a que haya imagen y control."));
   if (jet() && !demo && jetUSB?.relative_mouse === false) {
     if (!await changeJetUSB("relative_mouse", true)) return;
   }
@@ -775,12 +776,13 @@ async function openTrack() {
   const close = btn("", closeTrack, "round", "x");
   close.setAttribute("aria-label",tr("Cerrar panel de ratón"));
   let finger: {id: number; x: number; y: number; distance: number; button: number} | null = null;
-  const ready = () => online && !activeView && !track.hidden && actual.video && hid.status() === "ready";
+  const ready = () => online && !activeView && !track.hidden && actual.video && hid?.status() === "ready" ? hid : null;
   const click = (key: string) => {
-    if (!ready()) return;
-    if (jet() && !demo) hid.relative(0,0);
-    hid.button(key,true);
-    hid.button(key,false);
+    const input = ready();
+    if (!input) return;
+    if (jet() && !demo) input.relative(0,0);
+    input.button(key,true);
+    input.button(key,false);
   };
   zone.oncontextmenu = e => e.preventDefault();
   zone.onpointerdown = e => {
@@ -789,11 +791,12 @@ async function openTrack() {
     finger = {id:e.pointerId,x:e.clientX,y:e.clientY,distance:0,button:e.button};
   };
   zone.onpointermove = e => {
-    if (!ready() || finger?.id !== e.pointerId) return;
+    const input = ready();
+    if (!input || finger?.id !== e.pointerId) return;
     const dx = Math.round(e.clientX-finger.x), dy = Math.round(e.clientY-finger.y);
     finger.x += dx; finger.y += dy; finger.distance += Math.abs(dx)+Math.abs(dy);
     if (demo) $("lastKey").textContent = "Δ " + dx + " · " + dy;
-    else hid.relative(dx,dy);
+    else input.relative(dx,dy);
   };
   zone.onpointerup = e => {
     if (finger?.id !== e.pointerId) return;

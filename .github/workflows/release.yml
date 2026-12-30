@@ -184,6 +184,30 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             python tests/resilience.py --seconds 240
           fi
+  upgrade:
+    if: github.event_name == 'pull_request' && github.head_ref == 'rewrite/0.9.0-rust-typescript'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
+        with:
+          repository: javipelopi/cielo-kvm
+          ref: 2676b453241849d7e42a14ccfc0d7b6a71a861f0
+          persist-credentials: false
+          path: build/baseline
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # setup-node@v6
+        with:
+          node-version: '24'
+      - name: Compare the compiled client with 0.8.3 Final
+        run: |
+          bash tools/compile.sh
+          node tests/upgrade.cjs build/baseline
+          node tests/upgrade-input.cjs build/baseline
+          npm install --prefix "$RUNNER_TEMP/test-ui" --ignore-scripts --no-audit --no-fund jsdom@27.4.0
+          NODE_PATH="$RUNNER_TEMP/test-ui/node_modules" node tests/upgrade-ui.cjs build/baseline
   agent-permissions:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     # The unpacked Electron test runtime needs Linux user namespaces.
@@ -253,7 +277,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
   desktop:
-    if: github.ref == 'refs/heads/main' && inputs.check_signing != true
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && inputs.check_signing != true)
     strategy:
       fail-fast: false
       matrix:
@@ -287,6 +311,7 @@ jobs:
       - name: Test, package and verify desktop clients
         run: bash mac/release.sh ${{ matrix.targets }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v6
+        if: github.ref == 'refs/heads/main'
         with:
           name: release-${{ matrix.bundle }}
           path: mac/dist/*.zip
