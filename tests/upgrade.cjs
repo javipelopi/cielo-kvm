@@ -106,10 +106,11 @@ function load(dir) {
   script("media", code => code.replace("root.Conference = Conference", "root.rewrite = mediaSDP; root.Conference = Conference"));
   const api = vm.runInContext(`(() => {
     globalThis.Keys = window.Keys;
-    return {normalize: CieloBackup.normalize, tuning: CieloTuning, keys: window.Keys,
+    return {core: typeof CieloCore === "undefined" ? undefined : CieloCore,
+      normalize: CieloBackup.normalize, tuning: CieloTuning, keys: window.Keys,
       rewrite: window.rewrite, camera: window.cameraConstraints};
   })()`, context);
-  return {...api, catalog, display: require(join(base, "display-profiles.js"))};
+  return {...api, catalog, pointer:require(join(base,"extras.js")), edid:require(join(base,"edid.js")), display: require(join(base, "display-profiles.js"))};
 }
 const a = load(before), b = load(current);
 assert.deepEqual(plain(b.catalog), plain(a.catalog));
@@ -135,7 +136,18 @@ for (const provider of ["gl","jet"]) {
   const old = a.display.profiles(provider), next = b.display.profiles(provider);
   assert.deepEqual(next.map(m => m.id), old.map(m => m.id));
   for (const [i, mode] of old.entries()) {
-    assert.deepEqual(b.display.encode(next[i]), a.display.encode(mode), mode.id);
+    const encoded = a.display.encode(mode);
+    assert.deepEqual(b.display.encode(next[i]), encoded, mode.id);
+    for (const value of [encoded.buffer, new TextEncoder().encode(a.edid.edidHex(encoded)).buffer])
+      assert.deepEqual(b.edid.parseEDIDFile(value),a.edid.parseEDIDFile(value));
+    for (let j=0; j<encoded.length; j++) {
+      const invalid = encoded.slice();
+      invalid[j] ^= 1;
+      let error;
+      try { a.edid.parseEDIDFile(invalid.buffer); } catch (e) { error=e.message; }
+      assert.ok(error);
+      assert.throws(() => b.edid.parseEDIDFile(invalid.buffer), e => e.message === error);
+    }
     for (const experimental of [true,false]) {
       assert.equal(a.display.best(old, mode, experimental)?.id,
         b.display.best(next, mode, experimental)?.id, mode.id);
@@ -143,6 +155,18 @@ for (const provider of ["gl","jet"]) {
   }
   console.log(provider, old.length, "identical EDID binaries and display choices");
 }
+let points = 0;
+for (const [sx,sy,ox,oy] of [[1,1,0,0],[1,1,-.05,.01],[.8,.9,.1,.05],[1.15,1.07,-.1,-.04]]) {
+  const observe = (n) => [ox+n*sx,oy+n*sy];
+  const fit = p => p.fitPointer(observe(.2),observe(.8));
+  const old = fit(a.pointer), next = fit(b.pointer);
+  assert.deepEqual(next,old);
+  for (let x=-32768; x<=32767; x++) {
+    assert.deepEqual(b.pointer.mappedPointer(next,x,-1-x), a.pointer.mappedPointer(old,x,-1-x));
+    points++;
+  }
+}
+console.log(points, "calibrated pointer positions matched");
 for (const angle of [0, 90, 180, 270]) {
   for (const x of [-32768,-30000,-1,0,1,30000,32767]) {
     for (const y of [-32768,-1,0,1,32767])
@@ -183,6 +207,18 @@ for (const direction of ["recvonly","sendonly","sendrecv"]) {
         descriptions++;
       }
     }
+  }
+}
+// A large description can grow Wasm memory and detach old views. The
+// input adapter must reacquire the page with its previous contents intact.
+b.core.buffer()[0] = 0xaa;
+for (const count of [545, 1120, 2400]) {
+  const candidate = "a=candidate:1 1 UDP 1000 192.0.2.1 49152 typ host generation 0\r\n";
+  const long = "v=0\r\nm=video 9 RTP 96\r\na=recvonly\r\n" + candidate.repeat(count);
+  for (const offer of [true, false]) {
+    assert.equal(b.rewrite(long,offer), a.rewrite(long,offer));
+    assert.equal(b.core.buffer()[0], 0xaa);
+    descriptions++;
   }
 }
 console.log("12 camera constraint sets and", descriptions, "local SDP transforms matched");

@@ -1,11 +1,15 @@
 //! Apply Comet playback preferences to a browser-generated local WebRTC
 //! description. No remote offer or answer is rewritten. Keep the sender's
 //! camera codecs and the browser's ICE attributes intact.
-use crate::with_buffer;
+use std::cell::RefCell;
 use std::io::Write;
 use std::str;
 
-const MAX_SDP: usize = 32 * 1024;
+thread_local! {
+    // Descriptions can exceed a Wasm page with many codecs and candidates.
+    // Keep this storage independent of HID and display scratch data.
+    static DESCRIPTION: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
 const CRLF: &[u8] = b"\r\n";
 
 /// Choose an unoccupied payload across *all* media sections, including senders
@@ -147,21 +151,53 @@ fn rewrite(input: &[u8], offer: bool, mut output: &mut [u8]) -> Option<usize> {
     Some(capacity - output.len())
 }
 
-/// Input and output occupy disjoint halves of a shared page. Clear all
-/// transient SDP, including ICE credentials, except the returned output.
-/// The caller clears that final range immediately after decoding it.
+/// Reserve disjoint input and output ranges. Only the local browser can
+/// supply an SDP here. Calling with zero releases the previous description.
+/// No exported function retains references across calls into JavaScript.
 #[no_mangle]
-pub extern "C" fn sdp_rewrite(length: i32, offer: i32) -> i32 {
-    with_buffer(|page| {
-        let (input, output) = page.split_at_mut(MAX_SDP);
-        let count = match (input.get(..length as usize), offer) {
-            (Some(bytes), 0 | 1) => rewrite(bytes, offer == 1, output).unwrap_or(0),
+pub extern "C" fn sdp_buffer(length: u32) -> usize {
+    DESCRIPTION.with(|cell| {
+        let mut data = cell.borrow_mut();
+        data.fill(0);
+        data.clear();
+        if length == 0 {
+            return 0;
+        }
+        // Room for CRLF expansion and a stereo line per audio section,
+        // plus the single video repair payload.
+        let Some(total) = (length as usize)
+            .checked_mul(3)
+            .and_then(|n| n.checked_add(128))
+        else {
+            return 0;
+        };
+        if data.try_reserve_exact(total).is_err() {
+            return 0;
+        }
+        data.resize(total, 0);
+        data.as_mut_ptr() as usize
+    })
+}
+
+/// Return the length of the rewritten description at the same address.
+/// A zero length requests the browser's unmodified offer or answer.
+#[no_mangle]
+pub extern "C" fn sdp_rewrite(length: u32, offer: i32) -> usize {
+    DESCRIPTION.with(|cell| {
+        let mut data = cell.borrow_mut();
+        let len = length as usize;
+        if data.len().checked_sub(128) != len.checked_mul(3) || len == 0 || len > data.len() {
+            data.fill(0);
+            return 0;
+        }
+        let (input, output) = data.split_at_mut(len);
+        let count = match offer {
+            0 | 1 => rewrite(input, offer == 1, output).unwrap_or(0),
             _ => 0,
         };
-        input[..count].copy_from_slice(&output[..count]);
-        input[count..].fill(0);
-        output.fill(0);
-        count as i32
+        data.copy_within(len..len + count, 0);
+        data[count..].fill(0);
+        count
     })
 }
 
@@ -170,7 +206,7 @@ mod tests {
     use super::*;
 
     fn transform(sdp: &str, offer: bool) -> String {
-        let mut out = [0; MAX_SDP];
+        let mut out = vec![0; sdp.len() * 2 + 128];
         let size = rewrite(sdp.as_bytes(), offer, &mut out).unwrap();
         String::from_utf8(out[..size].to_vec()).unwrap()
     }
@@ -225,18 +261,35 @@ mod tests {
             b"v=0\nmalformed",
             b"v=0\nm=video 9 RTP 96\na=\0",
         ] {
-            with_buffer(|buf| buf[..bytes.len()].copy_from_slice(bytes));
-            assert_eq!(sdp_rewrite(bytes.len() as i32, 1), 0);
-            assert!(with_buffer(|buf| buf.iter().all(|b| *b == 0)));
+            assert_ne!(sdp_buffer(bytes.len() as u32), 0);
+            DESCRIPTION.with(|buf| buf.borrow_mut()[..bytes.len()].copy_from_slice(bytes));
+            assert_eq!(sdp_rewrite(bytes.len() as u32, 1), 0);
+            assert!(DESCRIPTION.with(|buf| buf.borrow().iter().all(|b| *b == 0)));
         }
-        let base = "v=0\nm=video 9 RTP 96\na=recvonly\ns=";
-        with_buffer(|buf| {
-            buf[..base.len()].copy_from_slice(base.as_bytes());
-            buf[base.len()..MAX_SDP].fill(b'x');
-        });
-        for len in [MAX_SDP as i32, MAX_SDP as i32 + 1, -1] {
+        for len in [0, 127, 129, u32::MAX] {
+            assert_ne!(sdp_buffer(128), 0);
             assert_eq!(sdp_rewrite(len, 1), 0);
-            assert!(with_buffer(|buf| buf.iter().all(|b| *b == 0)));
         }
+        sdp_buffer(0);
+    }
+
+    #[test]
+    fn lengthy_descriptions_keep_fec_and_clear_transient_data() {
+        let input = format!(
+            "v=0\r\nm=video 9 RTP 96\r\na=recvonly\r\n{}",
+            "a=candidate:example\r\n".repeat(4000)
+        );
+        let len = input.len();
+        assert!(len > 65536);
+        assert_ne!(sdp_buffer(len as u32), 0);
+        DESCRIPTION.with(|buf| buf.borrow_mut()[..len].copy_from_slice(input.as_bytes()));
+        let size = sdp_rewrite(len as u32, 1);
+        assert!(size > len);
+        DESCRIPTION.with(|buf| {
+            assert_eq!(&buf.borrow()[..size], transform(&input, true).as_bytes());
+            assert!(buf.borrow()[size..].iter().all(|b| *b == 0));
+        });
+        sdp_buffer(0);
+        assert!(DESCRIPTION.with(|buf| buf.borrow().is_empty()));
     }
 }

@@ -4,6 +4,8 @@
  * use a second peer. Each peer offers separate receive and send sections.
  */
 interface CieloExports {
+  memory: WebAssembly.Memory;
+  sdp_buffer(length: number): number;
   sdp_rewrite(length: number, offer: number): number;
 }
 interface MediaState { video: boolean; speaker: boolean; mic: boolean; camera: boolean }
@@ -43,21 +45,21 @@ interface Window { Conference: typeof Conference }
     return {type: message.type, sdp: desc.sdp};
   }
 
-  // Rust uses the second half of the page for output before returning it in
-  // the first half. Keep the browser's exact SDP on malformed or large input.
-  // No ICE credentials can survive this synchronous call in the shared page.
+  // SDP can exceed a page when the browser includes many ICE candidates.
+  // Reserve before taking views because growing Wasm memory detaches them.
   function mediaSDP(sdp: string, offer: boolean): string {
-    const max = 32 * 1024;
-    if (!sdp || sdp.length > max || /[\ud800-\udfff]/u.test(sdp)) return sdp;
+    if (!sdp || /[\ud800-\udfff]/u.test(sdp)) return sdp;
+    const input = encoder.encode(sdp);
     try {
-      const input = CieloCore.buffer().subarray(0,max);
-      const {read,written} = encoder.encodeInto(sdp,input);
-      if (read !== sdp.length) return sdp;
-      const length = CieloCore.sdp_rewrite(written,Number(offer));
-      if (length<=0 || length>max) return sdp;
-      return decoder.decode(CieloCore.buffer().subarray(0,length));
+      const offset = CieloCore.sdp_buffer(input.length) >>> 0;
+      if (!offset) return sdp;
+      new Uint8Array(CieloCore.memory.buffer, offset, input.length).set(input);
+      const length = CieloCore.sdp_rewrite(input.length,Number(offer));
+      if (length <= 0) return sdp;
+      return decoder.decode(new Uint8Array(CieloCore.memory.buffer, offset, length));
     } finally {
-      CieloCore.buffer().fill(0);
+      input.fill(0);
+      CieloCore.sdp_buffer(0);
     }
   }
 

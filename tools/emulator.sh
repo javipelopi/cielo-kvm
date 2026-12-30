@@ -104,9 +104,21 @@ done
 timeout 45 bash -c 'until adb shell pm path android 2>/dev/null | grep -q "^package:"; do sleep 2; done'
 adb shell wm dismiss-keyguard
 adb shell dumpsys webviewupdate
-for file in client test; do
-    timeout 75 adb install -t "$tmp/$file.apk"
-done
-timeout 220 adb shell am instrument -w -r dev.cielo.kvm.smoke/.Smoke | tr -d '\r' | tee "$tmp/results"
-grep -Fxq 'INSTRUMENTATION_RESULT: cielo=PASS' "$tmp/results"
-grep -Fxq 'INSTRUMENTATION_CODE: -1' "$tmp/results"
+run_smoke() {
+    timeout 220 adb shell am instrument -w -r -e phase "$1" dev.cielo.kvm.smoke/.Smoke |
+        tr -d '\r' | tee "$tmp/results"
+    grep -Fxq 'INSTRUMENTATION_RESULT: cielo=PASS' "$tmp/results"
+    grep -Fxq 'INSTRUMENTATION_CODE: -1' "$tmp/results"
+}
+if [[ -n "${CIELO_UPGRADE_FROM:-}" ]]; then
+    sign_copy "$CIELO_UPGRADE_FROM" "$tmp/previous.apk"
+    timeout 75 adb install -t "$tmp/previous.apk"
+    timeout 75 adb install -t "$tmp/test.apk"
+    run_smoke seed
+    timeout 75 adb install -r -t "$tmp/client.apk"
+    run_smoke upgrade
+else
+    timeout 75 adb install -t "$tmp/client.apk"
+    timeout 75 adb install -t "$tmp/test.apk"
+    run_smoke clean
+fi

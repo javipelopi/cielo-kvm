@@ -142,6 +142,19 @@ jobs:
         with:
           name: unsigned-android
           path: build
+      - name: Check out the exact 0.8.3 Final client for an in-place update
+        if: matrix.api == 34 && github.event_name == 'pull_request' && github.head_ref == 'rewrite/0.9.0-rust-typescript'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
+        with:
+          repository: javipelopi/cielo-kvm
+          ref: 2676b453241849d7e42a14ccfc0d7b6a71a861f0
+          persist-credentials: false
+          path: build/baseline
+      - name: Build 0.8.3 Final with the same SDK
+        if: matrix.api == 34 && github.event_name == 'pull_request' && github.head_ref == 'rewrite/0.9.0-rust-typescript'
+        run: |
+          (cd build/baseline && CIELO_UNSIGNED=1 ./build.sh)
+          echo "CIELO_UPGRADE_FROM=$PWD/build/baseline/build/Cielo-unsigned.apk" >> "$GITHUB_ENV"
       - name: Enable KVM on the disposable hosted runner
         run: |
           sudo chgrp "$(id -gn)" /dev/kvm
@@ -170,6 +183,9 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome)"
           python tests/assistant.py
           python tests/screenshots.py
+      - name: Exercise both directions of local WebRTC with synthetic devices
+        if: github.event_name == 'pull_request' && github.head_ref == 'rewrite/0.9.0-rust-typescript'
+        run: CHROME_BIN="$(command -v google-chrome)" python tests/media.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v6
         if: failure() || github.event_name == 'pull_request'
         with:
@@ -206,6 +222,9 @@ jobs:
           bash tools/compile.sh
           node tests/upgrade.cjs build/baseline
           node tests/upgrade-input.cjs build/baseline
+          cp mac/tests/contracts.test.cjs build/baseline/mac/tests/
+          (cd build/baseline/mac && npm ci --ignore-scripts --no-audit --no-fund &&
+            node --test --test-name-pattern='The preload exposes|A pending media|JetKVM login|A JSON acknowledgement|Main forwards|Desktop permission|An oversized export|Desktop shortcut handling' tests/contracts.test.cjs)
           npm install --prefix "$RUNNER_TEMP/test-ui" --ignore-scripts --no-audit --no-fund jsdom@27.4.0
           NODE_PATH="$RUNNER_TEMP/test-ui/node_modules" node tests/upgrade-ui.cjs build/baseline
   agent-permissions:
