@@ -1,4 +1,4 @@
-**Cielo KVM 0.8.3 beta** adds one-tap symbols and fixes repeated “a” characters during macOS Auto-Type. The Android APK updates 0.7.0 and previous 0.8.x releases in place.
+**Cielo KVM 0.8.3** adds one-tap symbols and fixes repeated “a” characters during macOS Auto-Type. The Android APK updates 0.7.0 and previous 0.8.x releases in place.
 
 ## Try the keyboard
 
@@ -10,7 +10,7 @@ If **Typing paused** appears, wait for Auto-Type to finish, dismiss the message 
 
 ## Display profiles and testing
 
-This beta includes the 0.8.2 Mac and ultrawide profiles under **More → Video and display → Monitor EDID → Match my display**. Save the current EDID and keep a second way to reach the target before applying a change. There is no timed rollback.
+This release includes the 0.8.2 Mac and ultrawide profiles under **More → Video and display → Monitor EDID → Match my display**. Save the current EDID and keep a second way to reach the target before applying a change. There is no timed rollback.
 
 Automated checks simulate macOS key events for JetKVM and Comet Pro. Auto-Type with a real Mac and physical KVM still needs verification. The Mac packages use ad hoc signatures without notarization. The Windows package has no project signing certificate.
 

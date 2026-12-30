@@ -1,4 +1,4 @@
-# Cielo KVM 0.8.3 beta user guide
+# Cielo KVM 0.8.3 user guide
 
 Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
 
@@ -28,7 +28,7 @@ On Android 9 or later, install `Cielo-KVM-0.8.3-Android.apk` from [GitHub Releas
 
 On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad hoc signed packages because Apple has not notarized them. Windows may warn that the publisher is unknown.
 
-## Explore the beta
+## Explore the controls
 
 Open **Testing assistant** from the sliders on the home screen for offline tests, or from Settings during a session for the current KVM. Each check describes an action and an expected result. Choose **Try now**, try the action and return using **Record result** on the shortcut bar. Open the assistant again from Settings if the bar is hidden. Select **Pass**, **Fail** or **Skip**. You can review the report at any time after recording your first result. [Full instructions](hardware-testing.md#use-the-testing-assistant)
 

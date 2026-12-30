@@ -2,7 +2,7 @@
 
 Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
 
-**[Try the 0.8.3 beta](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.3) · [Download 0.7.0](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.7.0) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+**[Download 0.8.3](https://github.com/javipelopi/cielo-kvm/releases/latest) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
 The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
 
@@ -10,7 +10,7 @@ The interface is available in **English, Spanish, German and French**. Use the g
 
 **Android 0.8.3 updates 0.7.0, 0.8.0, 0.8.1 and 0.8.2 in place.** These versions install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
 
-## Try the 0.8.3 beta
+## What’s new in 0.8.3
 
 **Type an email address.** Tap `@` on the virtual keyboard or open `#+=` to enter several symbols. On a Mac, [try KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry. Choose the keyboard layout used by the remote computer.
 

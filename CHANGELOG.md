@@ -1,6 +1,6 @@
 # Cielo KVM changes
 
-## 0.8.3 beta · 2026-12-30
+## 0.8.3 · 2026-12-30
 
 - Send `@` in one tap and keep a panel of layout-specific symbols open for repeated input.
 - Fix repeated “a” characters when macOS Auto-Type supplies different text with the same physical key code. Pause input if a character cannot be sent so a later Enter cannot submit a partial field.
