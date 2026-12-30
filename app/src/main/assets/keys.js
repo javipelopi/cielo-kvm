@@ -66,6 +66,46 @@
     },
   };
 
+  // Cache only the fixed layout tables. Typed text is never kept here.
+  const tables = new Map();
+  function characterTable(layout, target) {
+    if (!Object.hasOwn(layouts, layout)) throw Error(tr("Comprueba el texto y la distribución de teclado."));
+    const apple = target === "mac" || target === "ipad";
+    const android = target === "android" && !!host.AndroidTarget;
+    const name = layout + (apple ? "-apple" : android ? "-android" : "-pc");
+    if (tables.has(name)) return tables.get(name);
+    const keys = new Keys({});
+    const map = new Map([[" ", [["Space"]]], ["\n", [["Enter"]]], ["\t", [["Tab"]]]]);
+    const accents = { "´":"\u0301", "\u0060":"\u0300", "¨":"\u0308", "^":"\u0302", "~":"\u0303" };
+    const dead = new Map();
+    const alt = apple ? "AltLeft" : "AltRight";
+    for (const mod of [null, "ShiftLeft", alt]) {
+      keys.held.clear();
+      if (mod) keys.held.add(mod);
+      const rows = android ? host.AndroidTarget.layout(keys,layout) : keys.layout(layout,!apple);
+      for (const [code, label] of rows.flat()) {
+        if (!/^(Key[A-Z]|Digit[0-9])$/.test(code) && !marks.includes(code)) continue;
+        if (label.length !== 1 || map.has(label)) continue;
+        const chord = mod ? [mod,code] : [code];
+        const isDead = label === "~" ? layout === "CH" || (apple && layout === "ES")
+          : layout !== "US" || mod === alt;
+        if (isDead && accents[label]) {
+          dead.set(accents[label],chord);
+          map.set(label,[chord,["Space"]]);
+        } else map.set(label,[chord]);
+      }
+    }
+    if (apple && layout === "US") {
+      for (const [accent,code] of [["~","KeyN"],["^","KeyI"],["\u0060","Backquote"]])
+        dead.set(accents[accent],[alt,code]);
+      map.set("€",[[alt,"ShiftLeft","Digit2"]]);
+    }
+    if (apple && layout === "CH") map.set("\\",[[alt,"ShiftLeft","Digit7"]]);
+    const table = {map,dead};
+    tables.set(name,table);
+    return table;
+  }
+
   class Keys {
     constructor(hid) {
       this.hid = hid;
@@ -155,6 +195,36 @@
         this.clearLatches();
       }
       return ok;
+    }
+
+    // The virtual keyboard, macOS Unicode input and JetKVM text sender must
+    // agree on the remote positions, including dead accent + letter pairs.
+    static textPlan(text, layout, target) {
+      if (typeof text !== "string") throw Error(tr("Comprueba el texto y la distribución de teclado."));
+      const {map,dead} = characterTable(layout,target);
+      const plan = [];
+      for (const c of text.replace(/\r\n?/g,"\n").normalize("NFC")) {
+        if (map.has(c)) plan.push(...map.get(c));
+        else {
+          const [base,accent,more] = c.normalize("NFD");
+          if (more || !dead.has(accent) || !map.has(base))
+            throw Error(tr("El texto contiene caracteres que este teclado no puede escribir."));
+          plan.push(dead.get(accent),...map.get(base));
+        }
+      }
+      return plan;
+    }
+
+    static symbols(layout, target) {
+      const {map} = characterTable(layout,target);
+      const order = "@#_-.+:/\\|!?$%&*()[]{}<>=,;'\"~^\u0060";
+      return [...new Set([...order,...map.keys()])].filter(c => map.has(c) && !/[a-zA-Z0-9\s]/.test(c));
+    }
+
+    character(c, layout, target) {
+      if (this.held.size) throw Error(tr("Suelta las teclas físicas para enviar un símbolo."));
+      if (typeof c !== "string" || [...c].length !== 1 || /[\u0000-\u001f\u007f]/.test(c)) return false;
+      return Keys.textPlan(c,layout,target).every(chord => this.combo(chord));
     }
 
     layout(name, windows = false) {

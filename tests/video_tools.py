@@ -1,4 +1,4 @@
-"""Exercise the EDID editor and pointer alignment in the real session UI with fake KVMs."""
+"""Exercise display tools, pointer alignment and desktop typing with fake KVMs."""
 import base64
 import os
 import shutil
@@ -34,7 +34,7 @@ PRESET = edid('Preset')
 # Delay a read on demand to simulate a late response after closing a panel/session.
 MOCKS = """
 ([current,preset]) => {
-  const k = window.kvm = {current, writes:[], moves:[], buttons:[]};
+  const k = window.kvm = {current, writes:[], moves:[], buttons:[], keys:[]};
   const presets = [{name:'Modelo HDMI', edid:preset}];
   async function read() {
     const value = k.current;
@@ -66,6 +66,7 @@ MOCKS = """
     constructor(args) { this.args = args; this.peers = {}; }
     status() { return 'ready'; }
     releaseAll() {}
+    key(code,down) { k.keys.push([code,down]); return true; }
     button(key,down) { k.buttons.push([key,down]); return true; }
     move(x,y) {
       k.moves.push([x,y]);
@@ -134,6 +135,56 @@ def connect(page, host, provider):
     page.wait_for_selector('#pass')
     page.locator('#join').click()
     page.wait_for_function('() => online && actual.video && $("remote").videoWidth===1280')
+
+
+def check_mac_autotype(page):
+    # macOS Unicode events can carry the same physical KeyA position for
+    # each character. Use a mixed synthetic sample with no clipboard access.
+    assert page.evaluate("desktopClient && CieloPlatform==='darwin' && targetOS==='mac'")
+    page.evaluate("setLayout('ES')")
+
+    def autotype(sample):
+        page.evaluate("""s => {
+          for (const key of s) {
+            for (const type of ['keydown','keyup']) {
+              document.activeElement.dispatchEvent(new KeyboardEvent(type, {
+                code:'KeyA', key, bubbles:true, cancelable:true
+              }));
+            }
+          }
+        }""", sample)
+
+    def chord(*codes):
+        return [[c, True] for c in codes] + [[c, False] for c in reversed(codes)]
+
+    autotype('aB7@.z')
+    page.keyboard.press('Tab')
+    page.keyboard.press('Enter')
+    page.keyboard.press('Control+a')
+    assert page.evaluate('kvm.keys.splice(0)') == (
+        chord('KeyA') + chord('ShiftLeft', 'KeyB') + chord('Digit7') +
+        chord('AltLeft', 'Digit2') + chord('Period') + chord('KeyZ') +
+        chord('Tab') + chord('Enter') + chord('ControlLeft', 'KeyA')
+    )
+    assert page.evaluate('!keys.held.size && !keys.latched.size')
+
+    open_editor(page)
+    page.locator('#edidHex').focus()
+    autotype('B@a')
+    assert page.evaluate('kvm.keys') == []
+    page.locator('#close').click()
+    autotype('漢')
+    assert page.evaluate('kvm.keys') == []
+    expect(page.locator('#toast')).to_be_visible()
+    expect(page.locator('#toast')).not_to_contain_text('漢')
+    page.keyboard.press('Tab')
+    page.keyboard.press('Enter')
+    autotype('B@a')
+    assert page.evaluate("activeView==='inputPaused' && kvm.keys.length===0")
+    assert '漢' not in page.locator('#contents').inner_text()
+    page.locator('#close').click()
+    autotype('z')
+    assert page.evaluate('kvm.keys.splice(0)') == chord('KeyZ')
 
 
 def check_display_profiles(page, provider):
@@ -370,24 +421,36 @@ def check_pointer(page):
     assert page.evaluate('kvm.buttons') == []
 
 
+def session_page(browser, provider, errors, desktop=False):
+    page = browser.new_page(locale='es-ES', viewport={'width': 412, 'height': 850}, has_touch=not desktop)
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.set_default_timeout(5000)
+    page.route('**/*', lambda r: r.fulfill(path=ASSETS/r.request.url.split('/')[-1]))
+    page.add_init_script('window.CieloNative={post(){}}')
+    if desktop:
+        page.add_init_script("window.CieloDesktop=true; window.CieloPlatform='darwin'")
+    page.goto('https://cielo.invalid/index.html')
+    page.evaluate(MOCKS, [ORIGINAL, PRESET])
+    connect(page, provider + '.local', provider)
+    return page
+
+
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN') or shutil.which('chromium'),
                                      args=['--no-sandbox'])
         for provider in ('gl', 'jet'):
-            page = browser.new_page(locale='es-ES', viewport={'width': 412, 'height': 850}, has_touch=True)
             errors = []
-            page.on('pageerror', lambda err: errors.append(str(err)))
-            page.set_default_timeout(5000)
-            page.route('**/*', lambda r: r.fulfill(path=ASSETS/r.request.url.split('/')[-1]))
-            page.add_init_script('window.CieloNative={post(){}}')
-            page.goto('https://cielo.invalid/index.html')
-            page.evaluate(MOCKS, [ORIGINAL, PRESET])
-            connect(page, provider + '.local', provider)
+            page = session_page(browser, provider, errors)
             check_display_profiles(page, provider)
             check_editor(page, provider)
             check_pointer(page)
             assert not errors, errors
             page.close()
             print(f'OK • {provider} EDID matching, import, restore, cancellation, stale sessions and pointer alignment')
+            desktop = session_page(browser, provider, errors, desktop=True)
+            check_mac_autotype(desktop)
+            assert not errors, errors
+            desktop.close()
+            print(f'OK • {provider} simulated macOS Unicode Auto-Type, physical shortcuts and local dialog isolation')
         browser.close()

@@ -1,7 +1,7 @@
 {
   "name": "cielo-kvm",
   "productName": "Cielo KVM",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "description": "Desktop client for GLKVM and JetKVM",
   "main": "main.cjs",

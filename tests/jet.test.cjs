@@ -402,3 +402,11 @@ test("temporary route loss blocks stale clicks and cancels a text transfer", asy
   assert.equal(jet.status(), "ready");
   assert.equal(hid.sent.length, count);
 });
+
+test("Swiss Mac backslash uses both Option and Shift in a single JetKVM report", async t => {
+  const {jet,hid,run} = await connect(t);
+  const paste = jet.paste("\\","CH","mac");
+  assert.deepEqual(hid.sent.slice(-2), [[2,6,36,0,0,0,0,0],[2,0,0,0,0,0,0,0]]);
+  run(24);
+  await paste;
+});

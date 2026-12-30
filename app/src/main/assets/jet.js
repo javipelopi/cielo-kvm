@@ -60,41 +60,6 @@
     try { obj?.close(); } catch (_) { /* Already detached. */ }
   }
 
-  // Build text from the same legends as the visible keyboard. Preflight
-  // the whole input to avoid typing a truncated or substituted string.
-  function textPlan(text, layout, windows) {
-    if (typeof text !== "string" || !["US", "ES", "CH"].includes(layout))
-      throw Error(tr("Comprueba el texto y la distribución de teclado."));
-    const keys = new host.Keys({});
-    const map = new Map([[" ", [["Space"]]], ["\n", [["Enter"]]], ["\t", [["Tab"]]]]);
-    const accents = { "´": "\u0301", "\u0060": "\u0300", "¨": "\u0308", "^": "\u0302" };
-    const dead = new Map();
-    for (const mod of [null, "ShiftLeft", windows ? "AltRight" : "AltLeft"]) {
-      keys.held.clear();
-      if (mod) keys.held.add(mod);
-      for (const [code, label] of keys.layout(layout, windows).flat()) {
-        if (!usages.has(code) || !/^(Key[A-Z]|Digit[0-9]|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash|IntlBackslash)$/.test(code)) continue;
-        if (label.length !== 1 || map.has(label)) continue;
-        const chord = mod ? [mod, code] : [code];
-        if (layout !== "US" && accents[label]) {
-          dead.set(accents[label], chord);
-          map.set(label, [chord, ["Space"]]);
-        } else map.set(label, [chord]);
-      }
-    }
-    const plan = [];
-    for (const c of text.replace(/\r\n?/g, "\n").normalize("NFC")) {
-      if (map.has(c)) plan.push(...map.get(c));
-      else {
-        const [base, accent, more] = c.normalize("NFD");
-        if (more || !dead.has(accent) || !map.has(base))
-          throw Error(tr("El texto contiene caracteres que este teclado no puede escribir."));
-        plan.push(dead.get(accent), ...map.get(base));
-      }
-    }
-    return plan;
-  }
-
   class JetSession {
     // Shared by the URL editor and RPC validation. Keep query strings (some
     // image servers need them), but never copy them into the file name.
@@ -808,9 +773,9 @@
       this.reset();
     }
 
-    async paste(text, layout = "ES", windows = false) {
+    async paste(text, layout = "ES", target = "mac") {
       if (this.state !== "ready" || this.pasting) throw Error(tr("El teclado no está disponible."));
-      const plan = textPlan(text, layout, windows);
+      const plan = host.Keys.textPlan(text,layout,typeof target === "boolean" ? (target ? "win" : "mac") : target);
       this.releaseAll();
       const task = this.pasting = {};
       try {
@@ -818,7 +783,7 @@
           if (this.pasting !== task || this.state !== "ready") throw Error(tr("Pegado interrumpido."));
           // One complete press and release per glyph. No remote macro
           // persists on the device if this window loses focus.
-          const modifier = chord.length > 1 ? 1 << (usages.get(chord[0]) - 224) : 0;
+          const modifier = chord.slice(0,-1).reduce((bits,code) => bits | (1 << (usages.get(code) - 224)), 0);
           const key = usages.get(chord[chord.length - 1]);
           const send = (mod, code) => this.link.binary ?
             this.transmit(this.link.hid, new Uint8Array([2, mod, code, 0, 0, 0, 0, 0])) :
