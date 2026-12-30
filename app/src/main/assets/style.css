@@ -1258,3 +1258,22 @@ h1 strong { font-weight: inherit; }
   #options[open] #net button, #options[open] #providers button { min-height: 32px; height: 32px; }
   #connect:has(#options[open]) #join { margin-top: 12px; }
 }
+
+/* Local display bounds and proposed HDMI image, kept at the same scale. */
+.edidPreview { text-align: center; margin: 6px 0; }
+.edidPreview b { color: var(--mint); font-size: 17px; }
+.edidPreview p { font-size: 13px; }
+.edidPreview .edidRisk { color: #ffd299; }
+.edidMonitor {
+  display: grid;
+  place-items: center;
+  width: min(52%, 164px);
+  margin: 12px auto;
+  border-radius: 5px;
+  outline: 2px solid #8396ae;
+  background: var(--bg);
+  overflow: hidden;
+}
+.edidMonitor div { background: linear-gradient(135deg, #72dbc5, #7198eb); }
+#edidChoices { text-overflow: ellipsis; }
+#edidAlternative { font-size: 13px; height: auto; min-height: 40px; padding: 6px; }

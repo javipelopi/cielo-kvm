@@ -462,6 +462,20 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         private final int generation = page;
         private final ControlSurface.DeviceFeatures features = surface.features;
 
+        private final int clientDisplay = displayId;
+
+        // Query the output mode for this task, including external DeX displays.
+        // The WebView's own dimensions can reflect only a small window.
+        @JavascriptInterface public String displayPixels() {
+            if (generation != page) return null;
+            Display display = getSystemService(android.hardware.display.DisplayManager.class)
+                    .getDisplay(clientDisplay);
+            if (display == null) return null;
+            Display.Mode mode = display.getMode();
+            return "{\"width\":" + mode.getPhysicalWidth()
+                    + ",\"height\":" + mode.getPhysicalHeight() + "}";
+        }
+
         @JavascriptInterface public String deviceFeatures() {
             try {
                 return new JSONObject(features.json()).put("biometric", passwords.available())

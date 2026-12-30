@@ -1,5 +1,10 @@
 # Cielo KVM changes
 
+## Unreleased
+
+- Preview HDMI profiles for the client display, including 16:10 Mac sizes, whole-number scaling and opt-in ultrawide timings. Load a profile in the existing EDID editor before confirming any device change.
+- Export Cielo presets in binary and hexadecimal formats for clients that already support EDID import.
+
 ## 0.8.1 beta · 2026-12-29
 
 - Guide testers through offline practice and hardware checks in English, Spanish, German and French. Keep per-KVM progress and separate passed, failed, skipped and pending results.

@@ -55,7 +55,9 @@ async function applyEDID(candidate, current) {
   const target = candidate === null && jet() ? "" : readEDID(candidate).hex;
   const old = validEDID(current);
   if (old?.hex === target) return toast(tr("Ese perfil ya está activo."));
-  const warning = tr("Se renegociará la señal HDMI. Puedes perder la imagen. Ten a mano otra vía de acceso.") + " " +
+  const customMode = target && CieloDisplays.profiles(provider).some(m =>
+    m.experimental && edidHex(CieloDisplays.encode(m)) === target);
+  const warning = (customMode ? tr("Experimental. El equipo o el KVM podrían rechazar esta señal.") + " " : "") + tr("Se renegociará la señal HDMI. Puedes perder la imagen. Ten a mano otra vía de acceso.") + " " +
     (old ? tr("Se guardará una copia local del perfil anterior.") : tr("No hay un perfil anterior legible para recuperar.")) +
     (!jet() && target.length===256 ? " " + tr("Comet añadirá una extensión a los 128 bytes.") : "");
   if (!await ask(tr("Cambiar EDID"), warning, tr("Aplicar EDID"),target ? readEDID(target).summary : tr("Perfil de fábrica")) || id!==epoch) return;
@@ -73,6 +75,104 @@ async function applyEDID(candidate, current) {
     toast(target && validEDID(actual)?.hex === target ? tr("EDID confirmado por el KVM.") :
       tr("Solicitud aceptada. Comprueba la señal HDMI y el perfil actual."));
   } finally { changingEDID=false; }
+}
+function clientPixels() {
+  // Android can expose the current output mode even in a small DeX window.
+  try {
+    const pixels = JSON.parse(native?.displayPixels?.() || "null");
+    if (pixels) {
+      const size = CieloDisplays.dimensions(pixels.width, pixels.height);
+      if (size) return size;
+    }
+  } catch (_) {}
+  return CieloDisplays.dimensions(screen.width, screen.height, window.devicePixelRatio || 1);
+}
+function displayChooser(edit, visible) {
+  const modes = CieloDisplays.profiles(provider);
+  const size = m => m.width + " × " + m.height;
+  const label = m => size(m) + " · " + m.hz + " Hz";
+  const title = tr("Ajustar a mi pantalla");
+  const experimental = tr("Experimental");
+  heading(tr("Perfiles de Cielo"));
+  const choices = el("select", null, "toolInput");
+  choices.id = "edidChoices";
+  choices.setAttribute("aria-label",tr("Perfiles de Cielo"));
+  choices.add(new Option(title, "auto"));
+  for (const risk of [false,true]) {
+    const group = el("optgroup");
+    group.label = risk ? experimental : tr("Estándar");
+    for (const m of modes.filter(m => m.experimental === risk)) {
+      const shape = m.width * 10 === m.height * 16 ? "16:10" :
+        m.width * 9 === m.height * 16 ? "16:9" : m.width > 2 * m.height ? tr("Ultrapanorámica") : "Mac";
+      group.append(new Option(label(m) + " · " + shape, m.id));
+    }
+    choices.append(group);
+  }
+  const box = el("div",null,"featureNote edidPreview");
+  box.id = "edidMatch";
+  box.setAttribute("aria-live","polite");
+  const monitor = el("div",null,"edidMonitor");
+  monitor.setAttribute("aria-hidden","true");
+  const picture = el("div");
+  monitor.append(picture);
+  const sizes = el("p"), timing = el("b"), info = el("p"), risk = el("p",null,"edidRisk");
+  const better = btn("", () => {
+    choices.value = better.value;
+    render();
+  },"secondary");
+  better.id = "edidAlternative";
+  const load = btn(tr("Cargar en el editor"), () => {
+    if (!visible()) return;
+    render();
+    edit.value = edidHex(CieloDisplays.encode(selected));
+    edit.oninput();
+    edit.scrollIntoView({block:"center"});
+  },"secondary","edit");
+  load.id = "edidLoad";
+  box.append(sizes,monitor,timing,info,risk,better);
+  section.append(choices,box,load);
+  if (targetOS === "mac")
+    p(tr("En el Mac, selecciona la pantalla del KVM en Ajustes del Sistema → Pantallas. El EDID propone un modo HDMI. macOS decide la resolución y si ofrece HiDPI."));
+  let selected, last;
+  function render() {
+    if (!visible()) return;
+    const display = clientPixels(), video = $("remote");
+    const state = [display?.width,display?.height,video.videoWidth,video.videoHeight,choices.value].join("/");
+    if (state === last) return;
+    last = state;
+    const m = selected = modes.find(item => item.id === choices.value) || CieloDisplays.best(modes,display);
+    const local = display ? tr("Pantalla local ≈ {0}",size(display)) : tr("Tamaño de pantalla desconocido");
+    sizes.textContent = video.videoWidth ? local + " · " + tr("Vídeo recibido {0}", video.videoWidth + " × " + video.videoHeight) : local;
+    timing.textContent = label(m);
+    risk.hidden = !m.experimental;
+    risk.textContent = m.experimental ? tr("Experimental. El equipo o el KVM podrían rechazar esta señal.") : "";
+    better.hidden = true;
+    monitor.hidden = !display;
+    info.textContent = "";
+    if (!display) return;
+    const {scale,fill,integer} = CieloDisplays.fit(m,display);
+    monitor.style.aspectRatio = display.width + " / " + display.height;
+    picture.style.width = (100 * m.width * scale / display.width) + "%";
+    picture.style.height = (100 * m.height * scale / display.height) + "%";
+    info.textContent = integer ? tr("Escala {0}× en pantalla completa",integer) :
+      tr("Ocupa el {0} % de la pantalla sin estirar",Math.round(fill * 100));
+    const extra = CieloDisplays.best(modes,display,true);
+    if (choices.value === "auto" && extra) {
+      const other = CieloDisplays.fit(extra,display);
+      if (other.fill > fill + 0.005 || (other.integer && (!integer || other.integer < integer))) {
+        better.hidden = false;
+        better.value = extra.id;
+        better.textContent = tr("Ver {0} · Experimental",size(extra));
+      }
+    }
+  }
+  choices.onchange = render;
+  render();
+  // A window can move to another display without changing its size.
+  const watch = setInterval(() => {
+    if (!visible() || !choices.isConnected) clearInterval(watch);
+    else render();
+  },1000);
 }
 async function edidPanel() {
   sheet(tr("EDID del monitor"),"edid");
@@ -95,7 +195,6 @@ async function edidPanel() {
   if (previous && previous.hex !== active?.hex)
     row("reload",tr("Recuperar perfil anterior"),previous.summary,()=>applyEDID(previous.hex,current));
   if (jet()) row("reload",tr("Restaurar EDID de fábrica"),tr("Predeterminado de JetKVM"),()=>applyEDID(null,current));
-  heading(tr("Perfil personalizado"));
   const picker=el("input"), edit=el("textarea",null,"toolInput");
   picker.type="file"; picker.hidden=true; picker.accept=".bin,.edid,.txt";
   edit.placeholder=tr("Pega aquí el EDID hexadecimal");
@@ -123,6 +222,8 @@ async function edidPanel() {
       edit.value=parsed.hex; edit.oninput();
     } catch (error) { status.textContent=error.message; }
   };
+  displayChooser(edit,visible);
+  heading(tr("Perfil personalizado"));
   section.append(picker,btn(tr("Importar .bin, .edid o .txt"),()=>{picker.value="";picker.click();},"secondary","upload"));
   if (active) row("edit",tr("Editar el actual"),tr("Cargar el hexadecimal en el editor"),()=>{edit.value=active.hex;edit.oninput();edit.focus();});
   section.append(edit,status,apply);

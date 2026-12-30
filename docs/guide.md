@@ -127,6 +127,8 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 
 ## Edit the monitor EDID
 
+See [Cielo display profiles](display-profiles.md) for Mac scaling, experimental ultrawide timings and examples for each KVM.
+
 In the additional tools menu, open video and display settings, then the monitor EDID editor. Save the current EDID, import a 128-byte or 256-byte binary file or edit the hexadecimal text. Review the summary before applying.
 
 Changing EDID can interrupt the HDMI signal. Keep a second way to reach the target. Cielo stores the previous profile locally when it can read and validate it.

@@ -46,6 +46,12 @@ The language selector stores `uiLanguage` locally. Automatic mode tries the syst
 
 `tests/i18n.test.cjs` checks the catalogs and error bridge. The provider suite runs `tests/language_shortcuts.py` to verify live switching, regional preferences, shortcut capture, editing, persistence and reordering. Keep action indexes stable when changing presets. The bar uses the same per-target keys as version 0.5.0.
 
+## Export EDID profiles
+
+Run `node tools/export-edids.cjs` from the repository root to write binary and text pairs to a new or empty `build/Cielo-EDID` folder. Pass another empty directory as the first argument to choose the destination. The exporter uses the app's timing table. The [display guide](docs/display-profiles.md) is included in the pack.
+
+Run `node --test tests/display-profiles.test.cjs` for the timing, audio and matching checks. The dedicated profile workflow also checks every binary with `edid-decode --check`. Use the [hardware checks](docs/hardware-testing.md) to verify signal, sound and pointer behavior separately.
+
 ## Run the tests
 
 After building the APK, install Node.js 22 or later, npm, a JDK, OpenSSL, Python 3.10 or later, aiohttp, Playwright and Chromium. Set `CHROME_BIN` to the local browser executable if it differs from the path below. The network tests use temporary certificates and simulated devices on loopback. The Java test harness downloads a JSON library from Maven Central and verifies its SHA-256 digest.

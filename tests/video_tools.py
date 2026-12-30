@@ -136,6 +136,68 @@ def connect(page, host, provider):
     page.wait_for_function('() => online && actual.video && $("remote").videoWidth===1280')
 
 
+def check_display_profiles(page, provider):
+    # The client monitor, the 412-pixel window and the incoming 720p picture
+    # are intentionally different. Moving the window must never change HDMI.
+    def monitor(width, height):
+        page.evaluate("""([width,height]) => {
+          Object.defineProperties(window.screen, {
+            width:{value:width,configurable:true}, height:{value:height,configurable:true}
+          });
+          window.dispatchEvent(new Event('resize'));
+        }""", [width, height])
+
+    match = page.locator('#edidMatch')
+    choices = page.locator('#edidChoices')
+    field = page.locator('#edidHex')
+
+    def load():
+        page.locator('#edidLoad').click()
+        # Decode the preferred timing independently of Cielo's preview.
+        data = bytes.fromhex(field.input_value())
+        assert len(data) in (128, 256) and data[126] == len(data) // 128 - 1
+        assert all(sum(data[i:i + 128]) % 256 == 0 for i in range(0, len(data), 128))
+        expect(action(page, 'Aplicar perfil personalizado')).to_be_enabled()
+        return data[56] + ((data[58] & 0xf0) << 4), data[59] + ((data[61] & 0xf0) << 4)
+
+    monitor(2880, 1800)
+    open_editor(page)
+    expect(choices).to_have_value('auto')
+    expect(match).to_contain_text('1440 × 900')
+    expect(field).to_have_value('')
+    expect(choices.locator('option[value="3440x1440"]')).to_have_count(int(provider == 'gl'))
+    assert load() == (1440, 900)
+    first = field.input_value()
+    monitor(3840, 2160)
+    width, height = (1920, 1080) if provider == 'jet' else (3840, 2160)
+    expect(match).to_contain_text(f'{width} × {height}')
+    expect(field).to_have_value(first)
+    assert load() == (width, height)
+
+    # Explicit ultrawide modes must stay opt-in, including on an ultrawide monitor.
+    monitor(3440, 1440)
+    expect(choices).to_have_value('auto')
+    alternative = page.locator('#edidAlternative')
+    expected = '1720 × 720' if provider == 'jet' else '3440 × 1440'
+    expect(alternative).to_contain_text(expected)
+    width, height = load()
+    assert width < 2 * height
+    second = field.input_value()
+    alternative.click()
+    expect(match).to_contain_text(expected)
+    expect(field).to_have_value(second)
+    choices.select_option('1920x800')
+    expect(field).to_have_value(second)
+    assert load() == (1920, 800)
+    action(page, 'Aplicar perfil personalizado').click()
+    expect(page.locator('#contents code')).to_contain_text('1920 × 800')
+    expect(page.locator('#contents')).to_contain_text('Experimental')
+    assert page.evaluate('kvm.writes.length===0 && get(editorKey(),null)===null')
+    action(page, 'Cancelar').click()
+    assert page.evaluate('kvm.writes.length===0 && get(editorKey(),null)===null')
+    page.evaluate('() => {delete screen.width; delete screen.height}')
+
+
 def check_editor(page, provider):
     write_method = 'setEDID' if provider == 'jet' else 'setEdid'
     status = page.locator('#contents [role=status]')
@@ -322,9 +384,10 @@ if __name__ == '__main__':
             page.goto('https://cielo.invalid/index.html')
             page.evaluate(MOCKS, [ORIGINAL, PRESET])
             connect(page, provider + '.local', provider)
+            check_display_profiles(page, provider)
             check_editor(page, provider)
             check_pointer(page)
             assert not errors, errors
             page.close()
-            print(f'OK • {provider} EDID import, restore, cancellation, stale sessions and pointer alignment')
+            print(f'OK • {provider} EDID matching, import, restore, cancellation, stale sessions and pointer alignment')
         browser.close()
