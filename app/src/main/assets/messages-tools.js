@@ -361,3 +361,20 @@ CieloI18n.add({
   "Escribir otra dirección": ["Enter another address", "Andere Adresse eingeben", "Saisir une autre adresse"],
   "Tab": ["Tab", "Tab", "Tab"]
 });
+
+CieloI18n.add({
+  "Perfiles de Cielo": ["Cielo presets", "Cielo-Profile", "Préréglages Cielo"],
+  "Ajustar a mi pantalla": ["Match my display", "An meinen Bildschirm anpassen", "Adapter à mon écran"],
+  "Estándar": ["Standard", "Standard", "Standard"],
+  "Experimental": ["Experimental", "Experimentell", "Expérimental"],
+  "Ultrapanorámica": ["Ultrawide", "Ultrabreit", "Ultralarge"],
+  "Pantalla local ≈ {0}": ["Local display ≈ {0}", "Lokaler Bildschirm ≈ {0}", "Écran local ≈ {0}"],
+  "Tamaño de pantalla desconocido": ["Display size unavailable", "Bildschirmgröße unbekannt", "Taille de l’écran inconnue"],
+  "Vídeo recibido {0}": ["Incoming video {0}", "Empfangenes Video {0}", "Vidéo reçue {0}"],
+  "Cargar en el editor": ["Load into editor", "In den Editor laden", "Charger dans l’éditeur"],
+  "Escala {0}× en pantalla completa": ["{0}× at full screen", "{0}× im Vollbild", "Échelle ×{0} en plein écran"],
+  "Ocupa el {0} % de la pantalla sin estirar": ["Fills {0}% of the display without stretching", "Nutzt {0} % des Bildschirms ohne Verzerrung", "Couvre {0} % de l’écran sans déformation"],
+  "Ver {0} · Experimental": ["Preview {0} · Experimental", "Vorschau {0} · Experimentell", "Aperçu {0} · Expérimental"],
+  "Experimental. El equipo o el KVM podrían rechazar esta señal.": ["Experimental. The computer or KVM may reject this signal.", "Experimentell. Der Computer oder KVM akzeptiert dieses Signal möglicherweise nicht.", "Expérimental. L’ordinateur ou le KVM peut refuser ce signal."],
+  "En el Mac, selecciona la pantalla del KVM en Ajustes del Sistema → Pantallas. El EDID propone un modo HDMI. macOS decide la resolución y si ofrece HiDPI.": ["On the Mac, select the KVM display in System Settings → Displays. EDID suggests an HDMI mode. macOS chooses the resolution and whether to offer HiDPI.", "Wähle auf dem Mac unter Systemeinstellungen → Displays den KVM-Bildschirm. EDID schlägt einen HDMI-Modus vor. macOS bestimmt die Auflösung und ob HiDPI verfügbar ist.", "Sur le Mac, sélectionnez l’écran du KVM dans Réglages Système → Moniteurs. L’EDID propose un mode HDMI. macOS détermine la résolution et la disponibilité du HiDPI."],
+});

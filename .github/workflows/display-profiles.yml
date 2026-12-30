@@ -1,0 +1,41 @@
+name: Check HDMI profiles
+on:
+  pull_request:
+    paths:
+      - 'app/src/main/assets/display-profiles.js'
+      - 'app/src/main/assets/edid.js'
+      - 'tools/export-edids.cjs'
+      - 'tests/display-profiles.test.cjs'
+      - '.github/workflows/display-profiles.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  decode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
+        with:
+          persist-credentials: false
+      - name: Export display profiles
+        run: |
+          node --test tests/display-profiles.test.cjs
+          node tools/export-edids.cjs
+      - name: Verify timings and CTA extensions with an independent decoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends edid-decode
+          failed=0
+          for profile in build/Cielo-EDID/*/*/*.bin; do
+            echo "::group::$profile"
+            edid-decode --check "$profile" || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v7
+        with:
+          name: Cielo-EDID
+          path: build/Cielo-EDID
+          retention-days: 14
+          if-no-files-found: error
