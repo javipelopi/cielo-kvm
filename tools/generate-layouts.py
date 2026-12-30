@@ -10,7 +10,7 @@ import unicodedata
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
-CATALOG = ROOT / "app/src/main/assets/extra-layouts.js"
+CATALOG = ROOT / "web/extra-layouts.ts"
 NOTICE = ROOT / "THIRD_PARTY/xkeyboard-config.txt"
 XKB = Path("/usr/share/X11/xkb")
 CREDIT = Path("/usr/share/doc/xkb-data/copyright")
@@ -203,13 +203,12 @@ Original package notices follow.
     serialized = ",\n".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in rows)
     CATALOG.write_text("/*\n" + notice + "*/\n" + """(() => {
   "use strict";
-  const rows = [
+  const rows: [string,string,string,string,string,string,string,number[],boolean][] = [
 """ + serialized + """
   ];
   window.CieloExtraLayouts = Object.freeze(Object.fromEntries(rows.map(
-    ([id, name, lang, ...data]) => {
-      const [plain, shift, alt, altShift] = data.slice(0, 4).map(s => s.padEnd(48, " "));
-      const [deadPositions, iso] = data.slice(4);
+    ([id, name, lang, base, caps, option, both, deadPositions, iso]) => {
+      const [plain, shift, alt, altShift] = [base,caps,option,both].map(s => s.padEnd(48, " "));
       const glyphs = plain + shift + alt + altShift;
       const dead = [...new Set(deadPositions.map(i => glyphs[i]))].join("");
       return [id, Object.freeze({name, lang, plain, shift, alt, altShift, dead, deadPositions, iso})];

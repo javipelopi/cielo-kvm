@@ -17,6 +17,14 @@ on:
       - '.github/workflows/endurance.yml'
       - 'build.sh'
       - 'app/**'
+      - 'web/**'
+      - 'desktop/**'
+      - 'core/**'
+      - 'Cargo.*'
+      - 'package*.json'
+      - 'tsconfig.json'
+      - 'tools/build-client.mjs'
+      - 'tools/compile.sh'
       - 'mac/**'
       - 'tests/**'
       - 'release/version.txt'
@@ -60,6 +68,11 @@ jobs:
           bash tools/android-sdk.sh "$ANDROID_HOME"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           CIELO_UNSIGNED=1 ./build.sh
+      - name: Check Rust formatting, lints and native protocol behavior
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
       - name: Build and validate the HTTPS-only Play bundle
         run: bash tools/play-bundle.sh
       - name: Identify the unsigned APK
@@ -149,6 +162,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # setup-python@v6
         with:
           python-version: '3.12'
+      - name: Compile shared and desktop clients
+        run: bash tools/compile.sh
       - name: Compare screenshots and exercise tester decisions
         run: |
           python -m pip install playwright pillow
@@ -184,6 +199,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # setup-python@v6
         with:
           python-version: '3.12'
+      - name: Compile shared and desktop clients
+        run: bash tools/compile.sh
       - name: Exercise consent, isolation and revocation in two Electron windows
         shell: bash
         run: |

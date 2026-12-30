@@ -42,6 +42,12 @@ elif [[ $# -gt 0 ]]; then
     echo 'Usage: ./build.sh [verify [file.apk]]' >&2
     exit 1
 fi
+# The Play-only temporary copy contains the compiled assets and no sources.
+if [[ -d web ]]; then bash tools/compile.sh; fi
+test -s "$src/assets/core.js" && test -s "$src/assets/app.js" || {
+    echo 'Compile the shared client first.' >&2
+    exit 1
+}
 mkdir -p "$out"
 tmp="$(mktemp -d "$out/.tmp.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT

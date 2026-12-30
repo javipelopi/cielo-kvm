@@ -16,6 +16,7 @@ fi
 echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $tool" | sha256sum -c
 tool=$(realpath "$tool")
 mkdir -p build "$work/tools" "$work/module"
+bash tools/compile.sh
 cp -R app THIRD_PARTY build.sh "$work/"
 cp tools/dependencies.lock "$work/tools/"
 cd "$work"

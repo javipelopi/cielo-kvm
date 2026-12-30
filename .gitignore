@@ -20,3 +20,10 @@ dist/
 *.mobileprovision
 *.log
 *.zip
+
+# Compiled by npm run build
+/target/
+/app/src/main/assets/*.js
+/mac/*.js
+/mac/*.cjs
+/mac/node_modules

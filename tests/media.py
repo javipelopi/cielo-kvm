@@ -21,6 +21,7 @@ with sync_playwright() as playwright:
         content_type='text/html',
         body='<video id="screen" playsinline></video><audio id="speaker"></audio><video id="preview" playsinline></video>'))
     page.goto('https://cielo.invalid/')
+    page.add_script_tag(path=str(script.with_name("core.js")))
     page.add_script_tag(path=str(script))
     page.evaluate("""async () => {
       window.errors=[]; window.sessions=[]; window.historyStates=[];
@@ -113,6 +114,7 @@ with sync_playwright() as playwright:
     check("!state.mic && !state.camera && !state.speaker")
     check("sessions[0].config.offerer && sessions[0].config.flexfecLevel===20 && sessions[0].config.orientation===0")
     check("sessions[0].sdp.includes('flexfec-03/90000')")
+    check("CieloCore.buffer().every(byte => byte === 0)")
     page.evaluate("()=>conf.configure({camera:true, speaker:true,mic:true})")
     negotiated(True,True,True,True)
     check("sessions.length===3")

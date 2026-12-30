@@ -34,6 +34,7 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     exit 1
 fi
 
+bash ../tools/compile.sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
 # package.py checks upstream SHA-256, signed bundle structure, the executable

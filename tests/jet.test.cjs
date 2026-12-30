@@ -75,7 +75,7 @@ function setup(t, media = false) {
     clearTimeout: n => timers.delete(n), clearInterval: n => timers.delete(n),
     requestAnimationFrame: fn => schedule(fn, 16), cancelAnimationFrame: n => timers.delete(n),
   });
-  for (const asset of ["keys", "jet"]) {
+  for (const asset of ["core", "input", "keys", "jet"]) {
     const filename = path.resolve(__dirname, "../app/src/main/assets/" + asset + ".js");
     vm.runInContext(fs.readFileSync(filename, "utf8"), context, { filename });
   }

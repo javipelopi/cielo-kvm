@@ -68,7 +68,7 @@ function rig(isJet = true) {
     drive() { context.sheet("", "drive"); },
     setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout() {},
   });
-  for (const file of ["jet.js", "remote.js"]) {
+  for (const file of ["core.js", "input.js", "jet.js", "remote.js"]) {
     const filename = path.resolve(__dirname, "../app/src/main/assets", file);
     vm.runInContext(fs.readFileSync(filename, "utf-8"), context, { filename });
   }
