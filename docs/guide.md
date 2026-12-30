@@ -1,4 +1,4 @@
-# Cielo KVM 0.8.2 beta user guide
+# Cielo KVM 0.8.3 beta user guide
 
 Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
 
@@ -15,14 +15,14 @@ The UI language leaves your remote keyboard layout, shortcuts, device names and 
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.8.2-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.2).
+On Android 9 or later, install `Cielo-KVM-0.8.3-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.3).
 
-**Already using 0.7.0, 0.8.0 or 0.8.1?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+**Already using 0.7.0, 0.8.0, 0.8.1 or 0.8.2?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
 
 **Moving from Android 0.4.0–0.6.0**
 
 1. Keep your previous app installed for now. Note the KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.8.2 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.8.3 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. After verifying the new app, you may uninstall the old one. Check the version in Android's app info first. Uninstalling removes that installation's local data.
 
@@ -117,6 +117,14 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 | Switch between DeX and the phone | Wait for dialogs and transfers to finish. Cielo rebuilds the view and resets zoom. The camera and microphone remain off after a rebuild. Use the display refit option in Settings if the view is cropped. |
 | Set up the keyboard | Match ES, CH or US to the keyboard layout on the target. Virtual modifiers apply to the next key. The pencil on the shortcut bar lets you create and reorder shortcuts. |
 | Send special keys or text | The additional tools menu includes F1–F12, navigation keys and text entry. BIOS shortcuts vary by manufacturer. Text entry simulates keystrokes in the focused field. Check tabs and line breaks. Some layouts cannot represent every character. |
+
+## Type symbols and use macOS Auto-Type
+
+Choose **Remote computer** and match the system and active input layout at the far end. For example, when using a Mac to control a Windows PC with a Spanish keyboard, choose **Windows** and **ES**. Changing the interface language leaves these settings alone.
+
+- Tap `@` on the virtual keyboard to send it directly. Tap `#+=` for the symbols available on that layout. The panel stays open while you type. Tap **ABC** to return to letters.
+- On a Mac running Cielo, first try KeePassXC Auto-Type with a dummy entry. Set the username to `aB7@.z` and the Auto-Type sequence to `{USERNAME}` only. Focus a blank text editor in the remote video and run Auto-Type. Check the exact text before using real data.
+- If **Typing paused** appears, wait for Auto-Type to finish. Dismiss the message, clear any partial input on the remote computer and check the target layout. Some characters have no keystroke on the selected layout. A layout mismatch can also produce a different printable character without a warning.
 
 ## Align two pointers that stay apart
 

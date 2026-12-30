@@ -234,3 +234,60 @@ test("relative USB mouse splits large deltas without signed overflow", () => {
   assert.deepEqual(socket.sent.slice(1), [[4, 0, 127, 141], [4, 0, 127, 141]]);
   assert.equal(hid.relative(NaN, 0), false);
 });
+
+test('one-tap symbols and text use the remote layout and release unrelated latches', () => {
+  const {socket,keys} = rig();
+  socket.open();
+  for (const [layout,target,mod,code] of [
+    ['ES','mac','AltLeft','Digit2'], ['ES','ipad','AltLeft','Digit2'],
+    ['CH','mac','AltLeft','KeyG'], ['CH','win','AltRight','Digit2'],
+    ['ES','linux','AltRight','Digit2'], ['US','mac','ShiftLeft','Digit2'],
+    ['US','win','ShiftLeft','Digit2']
+  ]) {
+    keys.tap('MetaLeft');
+    assert.ok(keys.character('@',layout,target));
+    assert.deepEqual(socket.sent.slice(-5),[
+      key('MetaLeft',false),key(mod,true),key(code,true),key(code,false),key(mod,false)
+    ]);
+    assert.equal(keys.latched.size,0);
+    assert.equal(keys.held.size,0);
+  }
+  keys.physical('ControlLeft',true);
+  assert.throws(()=>keys.character('@','ES','mac'));
+  assert.deepEqual(socket.sent.at(-1),key('ControlLeft',true));
+  keys.physical('ControlLeft',false);
+});
+
+test('all supported layouts cover printable ASCII and never substitute unsupported characters', () => {
+  const {window,keys,socket} = rig();
+  socket.open();
+  for (const target of ['mac','win','linux','ipad','bios']) {
+    for (const name of ['ES','CH','US']) {
+      const symbols = window.Keys.symbols(name,target);
+      assert.equal(symbols.length,new Set(symbols).size);
+      for (let i=32;i<127;i++) {
+        const c = String.fromCharCode(i);
+        if (!/[a-zA-Z0-9 ]/.test(c)) assert.ok(symbols.includes(c));
+        assert.ok(keys.character(c,name,target));
+      }
+      assert.equal(keys.held.size+keys.latched.size,0);
+    }
+  }
+  const before = socket.sent.length;
+  assert.throws(()=>keys.character('漢','ES','mac'),/caracteres/);
+  assert.throws(()=>window.Keys.textPlan('start💫','CH','win'),/caracteres/);
+  assert.equal(keys.character('\t','ES','mac'),false);
+  assert.equal(keys.character('abc','ES','mac'),false);
+  assert.equal(socket.sent.length,before);
+});
+
+test('dead keys type literal accents or compose once, including Swiss and US Mac layouts', () => {
+  const {window} = rig();
+  const plan = (str,layout,target='mac') => JSON.parse(JSON.stringify(window.Keys.textPlan(str,layout,target)));
+  assert.deepEqual(plan('á´','ES'),[['Quote'],['KeyA'],['Quote'],['Space']]);
+  assert.deepEqual(plan('~','US'),[['ShiftLeft','Backquote']]);
+  assert.deepEqual(plan('~','ES'),[['AltLeft','Semicolon'],['Space']]);
+  assert.deepEqual(plan('~','CH','win'),[['AltRight','Equal'],['Space']]);
+  assert.deepEqual(plan('ñ','US'),[['AltLeft','KeyN'],['KeyN']]);
+  assert.deepEqual(plan('yzYZ','CH'),[['KeyZ'],['KeyY'],['ShiftLeft','KeyZ'],['ShiftLeft','KeyY']]);
+});

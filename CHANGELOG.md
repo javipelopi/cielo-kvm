@@ -1,5 +1,11 @@
 # Cielo KVM changes
 
+## 0.8.3 beta · 2026-12-30
+
+- Send `@` in one tap and keep a panel of layout-specific symbols open for repeated input.
+- Fix repeated “a” characters when macOS Auto-Type supplies different text with the same physical key code. Pause input if a character cannot be sent so a later Enter cannot submit a partial field.
+- Use the same ES, CH and US key combinations for symbols, macOS Unicode events and JetKVM text entry, including dead keys and multi-modifier combinations.
+
 ## 0.8.2 beta · 2026-12-30
 
 - Preview HDMI profiles for the client display, including 16:10 Mac sizes, whole-number scaling and opt-in ultrawide timings. Load a profile in the existing EDID editor before confirming any device change.

@@ -10,10 +10,10 @@ Extract the entire ZIP archive. On Windows and Linux, keep the executable in the
 
 | Platform | Release archive | Open |
 | --- | --- | --- |
-| Mac with Apple silicon | `Cielo-KVM-0.8.2-macOS-arm64.zip` | `Cielo KVM.app` |
-| Intel Mac | `Cielo-KVM-0.8.2-macOS-x64.zip` | `Cielo KVM.app` |
-| Windows x64 | `Cielo-KVM-0.8.2-Windows-x64.zip` | `Cielo KVM.exe` |
-| Linux x64 | `Cielo-KVM-0.8.2-Linux-x64.zip` | `cielo-kvm` |
+| Mac with Apple silicon | `Cielo-KVM-0.8.3-macOS-arm64.zip` | `Cielo KVM.app` |
+| Intel Mac | `Cielo-KVM-0.8.3-macOS-x64.zip` | `Cielo KVM.app` |
+| Windows x64 | `Cielo-KVM-0.8.3-Windows-x64.zip` | `Cielo KVM.exe` |
+| Linux x64 | `Cielo-KVM-0.8.3-Linux-x64.zip` | `cielo-kvm` |
 
 The Mac builds have ad hoc signatures and lack Apple notarization. The Windows build carries no project signing certificate. If your system blocks the app, you can [run it from source](#development-and-testing) in a development environment. Linux requires Electron’s desktop libraries and support for its process sandbox.
 

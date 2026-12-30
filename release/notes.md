@@ -1,17 +1,17 @@
-**Cielo KVM 0.8.2 beta** adds display matching and 21 built-in HDMI profiles. The original JetKVM has 13 choices and Comet Pro has all 21. The Android APK updates 0.7.0, 0.8.0 and 0.8.1 in place.
+**Cielo KVM 0.8.3 beta** adds one-tap symbols and fixes repeated “a” characters during macOS Auto-Type. The Android APK updates 0.7.0 and previous 0.8.x releases in place.
 
-## Match your display
+## Try the keyboard
 
-1. Connect and open **More → Video and display → Monitor EDID**. Save the current EDID and keep another way to reach the remote computer. A change can interrupt HDMI and there is no timed rollback.
-2. Under **Cielo presets**, choose **Match my display**. Compare the incoming picture with the proposed full-screen fit. Moving to another display updates the suggestion without changing the KVM.
-3. Choose **Load into editor**, review the resolution, select **Apply custom profile** and confirm. On a remote Mac, check **System Settings → Displays**. macOS decides which modes and HiDPI options are available.
+1. Choose **Remote computer** and select the system and active keyboard layout on the remote machine. ES, CH and US use different key combinations.
+2. Tap `@` on the virtual keyboard. Tap `#+=` to enter several symbols, then **ABC** to return to letters.
+3. On a Mac running Cielo, try a dummy KeePassXC entry with username `aB7@.z` and the Auto-Type sequence `{USERNAME}` only. Focus a blank remote text editor and check for those exact six characters before using real data.
 
-## What to test
+If **Typing paused** appears, wait for Auto-Type to finish, dismiss the message and clear any partial input. Check the remote keyboard layout. Some characters cannot be sent on every layout.
 
-- For a 2880 × 1800 display, try 1440 × 900 at 60 Hz on either KVM for 2× scaling.
-- For a 3440 × 1440 ultrawide, preview the experimental 1720 × 720 at 60 Hz on JetKVM or 3440 × 1440 at 30 Hz on Comet Pro.
-- Check the received resolution, pointer alignment and audio. Use **Restore previous profile** when available or import your saved EDID to revert.
+## Display profiles and testing
 
-All 21 profiles passed independent EDID validation. Physical KVM capture and Samsung DeX handoffs still need testing. Experimental modes are opt-in. The Mac packages use ad hoc signatures without notarization. The Windows package has no project signing certificate.
+This beta includes the 0.8.2 Mac and ultrawide profiles under **More → Video and display → Monitor EDID → Match my display**. Save the current EDID and keep a second way to reach the target before applying a change. There is no timed rollback.
 
-[Display profiles](https://github.com/javipelopi/cielo-kvm/blob/v0.8.2/docs/display-profiles.md) · [Hardware testing](https://github.com/javipelopi/cielo-kvm/blob/v0.8.2/docs/hardware-testing.md) · [Installation](https://github.com/javipelopi/cielo-kvm/blob/v0.8.2/docs/guide.md#install-the-client) · [Privacy](https://github.com/javipelopi/cielo-kvm/blob/v0.8.2/docs/privacy.md)
+Automated checks simulate macOS key events for JetKVM and Comet Pro. Auto-Type with a real Mac and physical KVM still needs verification. The Mac packages use ad hoc signatures without notarization. The Windows package has no project signing certificate.
+
+[Keyboard guide](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/guide.md#type-symbols-and-use-macos-auto-type) · [Hardware testing](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/hardware-testing.md) · [Display profiles](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/display-profiles.md) · [Installation](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/guide.md#install-the-client) · [Privacy](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/privacy.md)

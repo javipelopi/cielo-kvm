@@ -2,7 +2,7 @@
 import os
 import shutil
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 assets=Path(__file__).resolve().parents[1]/'app/src/main/assets'
 def bridge(route):
     src=assets/route.request.url.split('/')[-1]
@@ -10,6 +10,37 @@ def bridge(route):
         route.fulfill(path=src)
     else:
         raise AssertionError('Unexpected resource '+str(src))
+
+
+def check_keyboard_fit(page):
+    # Body overflow is hidden. A crowded toolbar can still scroll on its own,
+    # taking the layout picker or the dismiss button out of reach.
+    problems = page.evaluate("""() => {
+      const issues = [];
+      for (const selector of ['#keys', '.keyTools', '#layouts', '#rows']) {
+        const area = document.querySelector(selector);
+        if (area.scrollWidth > area.clientWidth + 1) issues.push(selector + ' scrolls');
+      }
+      for (const id of ['quickAt','symbolKeys']) {
+        const r = document.getElementById(id).getBoundingClientRect();
+        if (r.width < 24 || r.height < 24) issues.push(id + ' is too small');
+      }
+      for (const b of document.querySelectorAll('.keyTools button, #rows [data-symbol]')) {
+        const r = b.getBoundingClientRect();
+        if (r.left < -1 || r.right > innerWidth + 1 || !r.width || !r.height)
+          issues.push((b.id || b.textContent) + ' is clipped');
+      }
+      return issues;
+    }""")
+    assert not problems, (page.viewport_size, problems)
+
+
+def check_character(page, selector, expected):
+    page.locator(selector).click()
+    expect(page.locator('#lastKey')).to_have_text(expected)
+    page.wait_for_function('() => !keys.held.size && !keys.latched.size && hid.idle()')
+
+
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROME_BIN') or shutil.which('chromium'),
         args=['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'])
@@ -43,12 +74,29 @@ with sync_playwright() as pw:
         click('#practice')
         p.evaluate("()=>receive('input','button','right',true)")
         assert p.inner_text('#lastKey')=='Clic derecho'
+        p.evaluate("()=>receive('input','button','right',false)")
         click('#t-keyboard')
         click('[data-code=MetaLeft]')
         click('[data-code=KeyC]')
         assert p.inner_text('#lastKey')=='⌘ + C'
         click('#layouts button:has-text("CH")')
         assert p.inner_text('[data-code=KeyY]')=='z'
+        check_keyboard_fit(p)
+        if w == 320:
+            check_character(p, '#quickAt', '⌥ + G')
+        click('#symbolKeys')
+        p.wait_for_selector('#rows [data-symbol="@"]')
+        check_keyboard_fit(p)
+        if w == 320:
+            check_character(p, '#rows [data-symbol="#"]', '⌥ + 3')
+            check_character(p, '#rows [data-symbol="@"]', '⌥ + G')
+            check_character(p, '#rows [data-symbol="["]', '⌥ + 5')
+        click('#symbolKeys')
+        assert p.inner_text('#rows [data-code=KeyY]') == 'z'
+        if w == 320:
+            click('#layouts button:has-text("US")')
+            check_character(p, '#quickAt', '⇧ + 2')
+            click('#layouts button:has-text("CH")')
         click('#dismissKeys')
         click('#expand')
         p.evaluate("()=>receive('back')")
@@ -68,6 +116,10 @@ with sync_playwright() as pw:
     assert p.inner_text('#lastKey')=='Ctrl + C'
     click('#t-keyboard')
     assert p.inner_text('[data-code=MetaLeft]')=='Win'
+    click('[data-code=ShiftLeft]')
+    assert p.inner_text('[data-code=Digit2]') == '"'
+    check_character(p, '#quickAt', 'AltGr + 2')
+    assert p.inner_text('[data-code=Digit2]') == '2'
     click('[data-code=AltRight]'); assert p.inner_text('[data-code=Digit2]')=='@'
     click('#keyOS')
     click('#sheet [data-os=mac]')
@@ -165,5 +217,5 @@ with sync_playwright() as pw:
     click('#t-sliders');click('#refreshDisplay')
     assert p.evaluate("()=>observed.includes('refreshDisplay')")
     assert not errors,errors
-    print("OK • 6 viewports, local tests, background camera / mic release, TLS confirmation, USB and ISO, exit")
+    print("OK • 6 viewports, quick @, symbol keys, background camera / mic release, TLS confirmation, USB and ISO, exit")
     b.close()

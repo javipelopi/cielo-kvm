@@ -1,6 +1,6 @@
 "use strict";
 const Journey = (() => {
-  const version = "0.8.2";
+  const version = "0.8.3";
   let failure="", downSince=0, sessionEpoch=-1, lastAttempt=0, attempts=0, networkTimer;
   const canOpen = () => desktopClient || deviceFeatures().multiSession === true;
   const enabled = () => online && !demo;

@@ -1277,3 +1277,27 @@ h1 strong { font-weight: inherit; }
 .edidMonitor div { background: linear-gradient(135deg, #72dbc5, #7198eb); }
 #edidChoices { text-overflow: ellipsis; }
 #edidAlternative { font-size: 13px; height: auto; min-height: 40px; padding: 6px; }
+
+.keyTools { gap: clamp(4px, 1.5vw, 12px); }
+#layouts { flex: none; }
+#quickAt, #symbolKeys {
+  flex: none;
+  min-width: 36px;
+  height: 34px;
+  padding: 0 8px;
+  background: var(--soft);
+  color: var(--mint);
+  border-radius: 9px;
+  font-size: 13px;
+}
+#quickAt { font-size: 18px; }
+#symbolKeys[aria-pressed="true"] { background: var(--mint); color: #052522; }
+#rows .key[data-symbol] { background: #233044; font-size: 17px; }
+#rows .key[data-symbol]:active { background: #436886; }
+#dismissKeys { flex: none; min-width: 30px; min-height: 32px; }
+@media (max-width: 390px) {
+  .keyTools { padding-inline: 0; gap: 4px; }
+  #layouts button { padding: 0 6px; }
+  #symbolKeys, #quickAt { padding: 0 5px; min-width: 32px; }
+  #keyOS { font-size: 11px; padding-inline: 0; }
+}

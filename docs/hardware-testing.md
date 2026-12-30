@@ -36,6 +36,13 @@ GitHub issues are public. Leave out addresses, hostnames, identifiers, passwords
 
 If you can repeat a test on a future build, mention that in your report. If you maintain a hardware lab, a comparison across firmware versions is particularly useful. Other models remain outside the current test scope.
 
+## Beta checks for 0.8.3
+
+1. On JetKVM and Comet Pro, choose the remote OS and active ES, CH or US layout. Focus a blank text editor on the remote computer. Tap `@` and check for one at sign. Open `#+=`, type `[]_+-`, switch back with **ABC** and type a lowercase letter. Check for extra characters or stuck modifiers.
+2. In the Mac client, try a dummy KeePassXC entry with username `aB7@.z` and the Auto-Type sequence `{USERNAME}` only. Check that the remote editor receives those six characters in order. Try a normal shortcut and the letter A separately.
+3. In the same editor, use the dummy username `a漢b` and sequence `{USERNAME}{ENTER}`. Check that **Typing paused** appears and the remote editor gets neither the trailing letter nor a newline. Wait for Auto-Type to finish, dismiss the warning and clear the field.
+4. Record the client, KVM, target system, input layout and outcome. Use only synthetic test data. Never include real credentials in a report.
+
 ## Beta checks for 0.8.2
 
 1. Keep another way to reach the target. On each KVM, open **More → Video and display → Monitor EDID** and save the original profile. Note the incoming resolution and the local display size.

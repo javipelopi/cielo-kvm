@@ -344,7 +344,7 @@ function textPanel() {
     const active = currentPanel();
     b.disabled = writingText = true;
     try {
-      if (jet()) await session.paste(contents, opts[layoutKey()] || "ES", !appleTarget());
+      if (jet()) await session.paste(contents, opts[layoutKey()] || "ES", targetOS);
       else await gl("print", { text: contents, keymap: map?.value || "" });
       if (active()) dismiss();
       toast(tr("Texto enviado."));

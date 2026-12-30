@@ -609,6 +609,32 @@ function sendShortcut(codes) {
   post("vibrate");
   if (!keys.combo(codes.split(" "))) toast(tr("No se ha podido enviar el atajo."));
 }
+let symbolMode = false;
+function typeSymbol(c) {
+  if (!online || activeView || (!demo && !actual.video) || hid.status() !== "ready")
+    return toast(tr("Espera a que haya imagen y control."));
+  post("vibrate");
+  try {
+    if (!keys.character(c,opts[layoutKey()] || "ES",targetOS)) toast(tr("Sin conexión de teclado."));
+  } catch (error) { toast(error.message); }
+}
+$("quickAt").onclick = () => typeSymbol("@");
+$("symbolKeys").onclick = () => {
+  symbolMode = !symbolMode;
+  keys.clearLatches();
+  drawKeys();
+};
+function symbolRows(layout) {
+  const glyphs = Keys.symbols(layout,targetOS);
+  const rows = [];
+  for (let i=0; i<4; i++) {
+    rows.push(glyphs.slice(Math.floor(i*glyphs.length/4),Math.floor((i+1)*glyphs.length/4))
+      .map(c => [null,c,1]));
+  }
+  rows.push([["Tab","⇥",1],["ArrowLeft","←",1],["Space",tr("espacio"),3],["ArrowRight","→",1],
+    ["Backspace","⌫",1.4],["Enter","↵",1.4]]);
+  return rows;
+}
 function drawKeys() {
   if (!keys || $("keys").hidden) return;
   $("layouts").replaceChildren(
@@ -623,13 +649,20 @@ function drawKeys() {
       ),
     ),
   );
+  const toggle = $("symbolKeys"), layout = opts[layoutKey()] || "ES";
+  toggle.textContent = symbolMode ? "ABC" : "#+=";
+  toggle.setAttribute("aria-pressed",String(symbolMode));
+  toggle.setAttribute("aria-label",symbolMode ? tr("Letras") : tr("Símbolos"));
+  const rows = symbolMode ? symbolRows(layout) : android ? AndroidTarget.layout(keys, layout)
+    : keys.layout(layout, !appleTarget());
   $("rows").replaceChildren(
-    ...(android ? AndroidTarget.layout(keys, opts[layoutKey()] || "ES") : keys.layout(opts[layoutKey()] || "ES", !appleTarget()).map(row => row.map(([key,label,width]) => [key, key === "MetaLeft" && targetOS === "linux" ? "Super" : label,width]))).map((row) => {
+    ...rows.map((row) => {
       const r = el("div", null, "keyRow");
       for (const [code, label, size] of row) {
         const b = btn(
-          label,
+          code === "MetaLeft" && targetOS === "linux" ? "Super" : label,
           () => {
+            if (code === null) return typeSymbol(label);
             if (!demo && (!actual.video || hid.status() !== "ready")) {
               toast(tr("Espera a que haya imagen y control."));
               return;
@@ -639,7 +672,8 @@ function drawKeys() {
           },
           "key" + (keys.active(code) ? " on" : ""),
         );
-        b.dataset.code = code;
+        if (code === null) b.dataset.symbol = label;
+        else b.dataset.code = code;
         b.style.flex = size + " 1 0";
         r.append(b);
       }
@@ -649,7 +683,7 @@ function drawKeys() {
 }
 function keyboard(show = $("keys").hidden) {
   if (show) closeTrack();
-  if (!show) keys?.releaseAll();
+  if (!show) { symbolMode = false; keys?.releaseAll(); }
   $("keys").hidden = !show;
   $("session").classList.toggle("typing", show);
   drawKeys();
@@ -658,6 +692,11 @@ function keyboard(show = $("keys").hidden) {
 }
 $("dismissKeys").onclick = () => keyboard(false);
 function physical(e, down) {
+  // A later Tab or Enter from an interrupted sequence must not dismiss this warning.
+  if (activeView === "inputPaused" && e.code !== "Escape") {
+    e.preventDefault();
+    return;
+  }
   if (activeView && captureShortcutKey(e, down)) return;
   if (!online || activeView || !e.code) return;
 
@@ -675,6 +714,23 @@ function physical(e, down) {
     return;
   e.preventDefault();
   if (e.repeat) return;
+  // macOS Unicode events (including KeePassXC Auto-Type) can report virtual
+  // key 0, i.e. KeyA, for every character. Convert just the mismatched glyph.
+  // Ordinary hardware shortcuts, Tab and Enter stay on the physical path.
+  if (desktopClient && window.CieloPlatform === "darwin" && e.code === "KeyA" &&
+      !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.key && e.key !== "a" &&
+      !(e.key === "A" && e.getModifierState?.("CapsLock")) && !keys.held.has("KeyA")) {
+    if (!down || e.isComposing) return;
+    try {
+      if (keys.character(e.key,opts[layoutKey()] || "ES",targetOS)) return;
+    } catch (_) { /* Never include the event's text in diagnostics. */ }
+    // Block the rest of the sequence, including submission of a partial field.
+    const reason = tr("No se pudo enviar un carácter. Comprueba el campo remoto y la distribución del teclado antes de continuar.");
+    sheet(tr("Entrada interrumpida"),"inputPaused");
+    p(reason);
+    toast(tr("Entrada interrumpida"));
+    return;
+  }
   CieloTuning.physical(CieloTuning.modKey(e.code, targetOS === "mac" && opts.ctrl),down);
 }
 addEventListener("keydown", (e) => physical(e, true), true);

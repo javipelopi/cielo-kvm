@@ -333,3 +333,12 @@ CieloI18n.add({
   "La distribución del teclado remoto se ajusta por separado.": ["The remote keyboard layout is set separately.", "Die Tastaturbelegung des Zielgeräts wird separat eingestellt.", "La disposition du clavier distant se règle séparément."],
   "No se pudo guardar el idioma en este dispositivo.": ["Could not save the language on this device.", "Die Sprache konnte nicht gespeichert werden.", "Impossible d’enregistrer la langue sur cet appareil."],
 });
+
+CieloI18n.add({
+  "Enviar @": ["Type @", "@ eingeben", "Saisir @"],
+  "Símbolos": ["Symbols", "Symbole", "Symboles"],
+  "Letras": ["Letters", "Buchstaben", "Lettres"],
+  "Suelta las teclas físicas para enviar un símbolo.": ["Release the physical keys before typing a symbol.", "Lasse die physischen Tasten los, bevor du ein Symbol eingibst.", "Relâchez les touches physiques avant de saisir un symbole."],
+  "Entrada interrumpida": ["Typing paused", "Eingabe angehalten", "Saisie interrompue"],
+  "No se pudo enviar un carácter. Comprueba el campo remoto y la distribución del teclado antes de continuar.": ["A character could not be sent. Check the remote field and keyboard layout before continuing.", "Ein Zeichen konnte nicht gesendet werden. Prüfe vor dem Fortfahren das Eingabefeld auf dem Zielgerät und die Tastaturbelegung.", "Impossible d’envoyer un caractère. Vérifiez le champ distant et la disposition du clavier avant de continuer."]
+});
