@@ -40,7 +40,7 @@ test("CTA data advertise LPCM stereo, HDMI, fallback video and the correct UHD t
   for (const m of gl) {
     const data = displays.encode(m), cta = data.slice(128);
     assert.deepEqual([...cta.slice(0,2)],[2,3]);
-    assert.equal(cta[3]&64,64);
+    assert.equal(cta[3],0xc1, "underscan, basic audio and one native DTD");
     const blocks = {};
     let i = 4;
     while (i < cta[2]) {
@@ -57,7 +57,7 @@ test("CTA data advertise LPCM stereo, HDMI, fallback video and the correct UHD t
     if (m.id === "3840x2160") {
       assert.deepEqual(blocks[2],[95,4,1]);
       assert.deepEqual(blocks[3].slice(7),[32,0,32,1]);
-      assert.equal(data[63],88);
+      assert.deepEqual([...data.slice(62,65)],[176,88,0x8a]);
     }
     if (m.id === "2560x1080") assert.deepEqual(blocks[2],[90,4,1]);
   }
