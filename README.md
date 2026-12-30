@@ -1,26 +1,47 @@
 # Cielo KVM
 
-Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
+Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS, Windows or Linux. You can keep both computers open side by side, use a different keyboard layout for each and switch between them without signing out. Connect over your local network or Tailscale.
 
-**[Download 0.9.0](https://github.com/javipelopi/cielo-kvm/releases/latest)** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+[Download 0.9.0](https://github.com/javipelopi/cielo-kvm/releases/latest) · [User guide](docs/guide.md) · [Check your model](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [Hardware fundraiser](https://gofund.me/c6227bfb9) · [Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
-The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
+![Cielo KVM connection screen in the HTTPS-only build](docs/desktop.png)
 
-![Cielo KVM connection screen at desktop width in the HTTPS-only build](docs/desktop.png)
+## Quick start
 
-**Android 0.9.0 updates 0.7.0 and 0.8.x in place.** These versions install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
+1. Install the [app for your device](https://github.com/javipelopi/cielo-kvm/releases/latest). If you don't have a KVM handy, open the sliders on the connection screen and choose **Testing assistant**. You can practice moving the pointer and try simulated video, virtual media and power controls.
+2. Connect the remote computer's HDMI output and USB data port to the KVM. On a Comet Pro, select **WebRTC (FEC)** in its web console. On a JetKVM, finish the local setup first.
+3. Enter the KVM address or choose a saved device in **My KVMs**. Cielo checks only the address you give it. Under **Connection**, you can pick the model yourself and switch between your LAN and Tailscale lists. Choose **Set up step by step** if you'd like a walkthrough.
+4. In **Remote computer**, choose the operating system and keyboard layout of the computer you're controlling. If you're using your phone to connect to a Windows PC with a US keyboard, choose Windows and US. You can change these later by selecting the session title.
+5. Select **Connect**. Check the HTTPS certificate fingerprint the first time you connect. Only JetKVM accepts an explicit `http://` address, and Cielo asks you to confirm it. HTTP leaves your login and signaling traffic unencrypted.
+6. Check the model and address, then select **Sign in**. If your JetKVM allows access without a password, leave that field blank. On Android, you can unlock a saved password with biometrics.
+
+To use Cielo in English, Spanish, German or French, select the globe on the connection screen or open **Settings → Interface language**. Changing the language leaves the remote keyboard layout alone.
 
 ## What’s new in 0.9.0
 
-The shared client and Electron sources now use TypeScript. Rust runs locally in each window through WebAssembly. The Android host still uses Java. See the [build instructions](DEVELOPMENT.md#build-the-shared-client) and [comparisons with the 0.8.3 Final code](docs/upgrade-0.9.0.md). If you installed the 0.9.0 prerelease, you already have the final build.
+If you installed the 0.9.0 prerelease, you're up to date. On Android you can install 0.9.0 over 0.7.0 or 0.8.x. Versions 0.4.0 through 0.6.0 stay installed separately. Both icons say Cielo KVM, so keep the old app until you've copied your settings and connected with the new one. [Android installation guide](docs/guide.md#install-the-client)
+
+The shared client and Electron app now use TypeScript. Each window runs Rust locally through WebAssembly. The Android host still uses Java. See [how to build Cielo](DEVELOPMENT.md#build-the-shared-client) and [what we checked against 0.8.3 Final](docs/upgrade-0.9.0.md).
+
+## Everyday use
+
+If your clicks land a little off, open **Settings** and start pointer calibration. Mark the tip of the remote pointer in two positions and give the profile a name. Cielo remembers your choice for each KVM address, operating system and video resolution.
+
+To keep a second computer open, choose **Settings → New session**. Each window has its own connection, video and input. You can use [Android tasks, DeX or home screen shortcuts](docs/android-sessions.md), or arrange [desktop windows](mac/README.md) side by side.
+
+You can name each KVM in the list beside the address field. Android 11 and later can save passwords if you use strong biometrics and a verified HTTPS connection. Choose the saved device the next time you want to sign in.
 
 ## Explore the controls
 
-**Find a control.** Search **More** or **Settings** for a feature such as EDID, scheduled jiggle or scroll direction. Select a result to jump to the matching panel. [Search the menus](docs/guide.md#find-a-control)
+[Search **More** or **Settings**](docs/guide.md#find-a-control) for a setting like scroll direction, scheduled jiggle or EDID. Selecting a result takes you to the control. It won't change the setting.
 
-**Pick the remote layout.** Search 194 layouts by language, country, key order or code. The 17 primary layouts and 177 additional XKB maps work offline. Use an XKB profile only with a matching input source. [Find a keyboard layout](docs/guide.md#find-a-keyboard-layout)
+### Keyboard and shortcuts
 
-**Type an email address.** Tap `@` on the virtual keyboard or open **Special characters** to enter several symbols. On a Mac, [try KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry. Choose the keyboard layout used by the remote computer.
+[Find the remote keyboard layout](docs/guide.md#find-a-keyboard-layout) by country, language, key order or code. All 194 layouts work offline. The 177 XKB maps need a matching input source on the remote computer. You can also choose from 17 standard layouts.
+
+Tap `@` on the virtual keyboard to type an email address. **Special characters** stays open while you enter several symbols. On a Mac, [test KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry first.
+
+Select the pencil to [customize the shortcut bar](docs/guide.md#customize-the-shortcut-bar). Drag a handle or use the arrows to move a shortcut. Choose keys onscreen or record a combination on a physical keyboard. Each remote operating system has its own bar.
 
 <p>
   <img src="docs/menu-search.png" width="245" alt="Search results for scroll speed and direction with paths to the mouse settings">
@@ -28,34 +49,21 @@ The shared client and Electron sources now use TypeScript. Rust runs locally in 
   <img src="docs/special-characters.png" width="245" alt="Special characters on the Spanish ISO keyboard with a shortcut back to ABC">
 </p>
 
-**Match a Mac or ultrawide display.** Connect and open **More → Video and display → Monitor EDID**. Save the current EDID, then preview **Match my display** or choose a [Cielo preset](docs/display-profiles.md). Experimental timings require a manual selection. Keep another way to reach your target before applying a profile.
+### Video, USB and power
 
-**Help test Cielo in a few minutes.** Open the sliders on the home screen and choose **Testing assistant** for offline practice. Once connected, use **Settings → Testing assistant** to check the actual KVM. You can test just one feature, review the results and save a report without device addresses. [How to test and share results](docs/hardware-testing.md#use-the-testing-assistant)
+**More** includes text entry, video, virtual media, power and diagnostics. Select an information icon to see what your KVM supports. **Local console** opens the manufacturer's web interface in your browser. Sign in there separately.
 
-Open **Settings → New session** to keep several computers connected. Each window keeps its own video, input and connection. Use [Android tasks, DeX and home screen shortcuts](docs/android-sessions.md) or open [desktop windows](mac/README.md) side by side.
+For a Mac or ultrawide monitor, open **More → Video and display → Monitor EDID**. Save the current EDID before you preview **Match my display** or a [Cielo preset](docs/display-profiles.md). You have to select experimental timings yourself. Keep another way to reach the computer in case the picture disappears.
 
-- **Set up step by step** walks you through LAN or Tailscale, the KVM address and the target keyboard. The **Testing assistant** includes an offline pointer challenge and simulated virtual media, video and power controls.
-- **Controls and bandwidth** includes [scheduled mouse movement, scrolling, orientation and live video statistics](docs/controls.md).
-- **Troubleshoot** helps diagnose connection failures. Review the technical report locally before saving. **Privacy and data** lets you [transfer your settings](docs/guide.md#transfer-settings) without exporting passwords.
-- **Agents and API** offers [temporary local MCP access](docs/agents.md) on desktop. Access starts off. You approve every requested click or shortcut.
+In [**Controls and bandwidth**](docs/controls.md) you can schedule mouse movement, adjust scrolling, rotate the picture and see live video statistics.
+
+### Connection problems and privacy
+
+Open **Troubleshoot** if a connection fails. You can review a diagnostic report on your device before saving it. Under **Privacy and data** you can [transfer settings](docs/guide.md#transfer-settings) without exporting passwords.
+
+Desktop users can give an agent [temporary local MCP access](docs/agents.md) under **Agents and API**. Access is off by default. You approve each click or shortcut.
 
 [Privacy policy](docs/privacy.md) · [Google Play test preparation](docs/play.md) · [Hardware checks](docs/hardware-testing.md)
-
-## Quick start
-
-1. Install a [release](https://github.com/javipelopi/cielo-kvm/releases/latest) for Android, macOS, Windows or Linux. For offline practice, open the sliders on the connection screen and choose **Testing assistant**.
-2. Connect the target's HDMI output and USB data port to the KVM. For Comet Pro, select **WebRTC (FEC)** in the device console. For JetKVM, finish local setup first.
-3. Pick a saved device in **My KVMs** or enter the KVM address. Cielo checks only that address. Open **Connection** to change Auto to Comet or JetKVM, or to change the LAN or Tailscale group.
-4. Open **Remote computer** to match the target OS and keyboard layout. For example, choose Windows and US for a Windows machine with a US keyboard, even if Cielo runs on Android. You can also select the session title to change this later.
-5. Select **Connect** and check the HTTPS fingerprint on first use. Only JetKVM can use an explicit `http://` address with confirmation. HTTP leaves login and signaling traffic unencrypted.
-6. Check the identified KVM and address, then **Sign in**. If the JetKVM allows access without a password, leave the field empty. Cielo asks for biometric confirmation when a saved Android password is available.
-
-## Everyday use
-
-- **Shortcut bar.** Select the pencil to move shortcuts with the handles or arrows. Create your own by choosing keys or recording a combination with a physical keyboard. Each target system remembers its own bar. [Customize shortcuts](docs/guide.md#customize-the-shortcut-bar)
-- **Saved connections.** Open the list next to the address field to name each KVM. On Android 11 or later with strong biometrics and verified HTTPS, you can save a password. Select the device to unlock it on your next visit.
-- **Pointer alignment.** If the pointers stay apart even when stationary, open Settings and start pointer calibration. Mark the remote pointer tip in two positions. Save a named profile per computer. Cielo remembers the last selection for each KVM address, target system and video resolution.
-- **Session tools.** Open the additional tools menu for text entry, video settings, virtual media, power and diagnostics. Information icons explain model-specific features. The local console opens the manufacturer's interface in your browser and requires a separate login.
 
 ## Hardware and features
 
@@ -71,26 +79,30 @@ Open **Settings → New session** to keep several computers connected. Each wind
 | Video tools | Custom EDID, H.264 bitrate and FPS, HDMI privacy, OCR if available | Custom EDID, quality, codec, HDMI idle behavior and device display controls |
 | Administration | Vendor console for networking, firmware, terminal and advanced settings | Vendor console for networking, firmware, terminal and advanced settings |
 
-The integrations target [GLKVM](https://github.com/gl-inet/glkvm) with Comet Pro 1.10.x and [JetKVM 0.5.12](https://github.com/jetkvm/kvm/tree/release/0.5.12). Ports, USB resources and APIs differ by firmware. Older firmware and JetKVM Mini have not been validated. The app does not include vendor cloud sign-in.
+Cielo targets [GLKVM](https://github.com/gl-inet/glkvm) on Comet Pro firmware 1.10.x and [JetKVM 0.5.12](https://github.com/jetkvm/kvm/tree/release/0.5.12). Ports, USB resources and APIs vary by firmware. I haven't verified older firmware or the JetKVM Mini. Cielo connects directly to the KVM and doesn't offer vendor cloud sign-in.
 
 ### Phones and tablets as targets
 
-A phone or tablet needs video output and USB host support at the same time. Use a suitable powered USB-C adapter. Select mirroring or desktop mode on the target. The target must accept a USB keyboard and mouse. External cameras and microphones also depend on the target app. No ADB or remote software agent is used.
+To control a phone or tablet, it must support video output and USB host mode at the same time. Connect a powered USB-C adapter, turn on mirroring or desktop mode and check that the device accepts a USB keyboard and mouse. The app you're using on the phone or tablet also has to support external cameras or microphones if you want to use them. You don't need ADB or a remote access app on the target.
 
 ### Controls that adapt to the client
 
-The Android client distinguishes touch, mouse and pen events. Samsung DeX uses the current display geometry. S Pen options only appear on Samsung devices with pen support. If the OS intercepts a pen-button press, use the stationary long press. Desktop clients support mouse buttons, scrolling, keyboard input and trackpad zoom.
+On Android, Cielo tells touch, mouse and pen input apart. It uses the current screen dimensions in Samsung DeX. S Pen options appear only on Samsung devices that support a pen. If Android intercepts the pen button, hold the tip still for a long press. On desktop you can use mouse buttons, scrolling, a physical keyboard and trackpad zoom.
 
 ## Help test Cielo
 
-Have a Comet Pro or original JetKVM? [Try a short test on your own equipment](docs/hardware-testing.md) and share what worked or where you got stuck. You can help by checking one task, such as reconnecting to a saved computer or switching between Samsung DeX and the phone. We never need your login or network access.
+I can test a Comet Pro and an original JetKVM here. To check what happens when I switch between two JetKVMs running different firmware, I need a second one. The [GoFundMe for the Cielo test lab](https://gofund.me/c6227bfb9) will help pay for matching pairs of KVMs, two refurbished computers and the switches to connect them. I'll post what I buy, what manufacturers lend or donate and which features work on each model.
+
+You can also [try one thing on your own KVM](docs/hardware-testing.md) and tell me how it went. For example, did the pointer still line up after you switched from DeX to your phone?
+
+While connected, open **Settings → Testing assistant**. [Choose a check](docs/hardware-testing.md#use-the-testing-assistant), review the result and save a report without device addresses. I don't need your login or access to your network.
 
 ## Validation and feedback
 
-The source includes input, local HTTP/HTTPS and WebSocket fixtures, browser UI tests, media negotiation tests and an Electron smoke test. Results can vary by KVM model, firmware, client platform and target computer. Keep a second access path available when testing power, video modes and USB changes.
+The [automated tests](DEVELOPMENT.md) cover input, local HTTP, HTTPS and WebSocket connections, the browser interface, media negotiation and Electron startup. Your hardware and firmware can still behave differently. Keep a second way to reach the computer when testing power, video modes or USB changes.
 
-[Report a compatibility result](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml) with the KVM model, firmware, client and target. Remove addresses, credentials, private screenshots and connection logs.
+[Report what worked or failed](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml). Include the KVM model and firmware, the device running Cielo and the computer you controlled. Remove addresses, credentials, private screenshots and connection logs.
 
 ## Licensing and attribution
 
-Cielo KVM is an independent project. GL.iNet and JetKVM are unaffiliated with it. The repository currently includes [third-party notices](THIRD_PARTY/NOTICE.txt) and [license texts for bundled components](THIRD_PARTY/). Desktop packages also contain the licenses for their runtime. No license has been specified for Cielo KVM's own source code.
+Cielo KVM is independent of GL.iNet and JetKVM. The repository includes [third-party notices](THIRD_PARTY/NOTICE.txt) and [licenses for bundled components](THIRD_PARTY/). Desktop packages also include their runtime licenses. The project hasn't specified a license for Cielo KVM's own source code.
