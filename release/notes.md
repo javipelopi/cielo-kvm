@@ -1,20 +1,17 @@
-**Cielo KVM 0.8.1 beta** adds an in-app testing assistant for Comet Pro and JetKVM. Install the Android APK over 0.7.0 or 0.8.0. Earlier installations use a separate identity. See the [installation guide](https://github.com/javipelopi/cielo-kvm/blob/v0.8.1/docs/guide.md#install-the-client).
+**Cielo KVM 0.8.2 beta** adds display matching and 21 built-in HDMI profiles. The original JetKVM has 13 choices and Comet Pro has all 21. The Android APK updates 0.7.0, 0.8.0 and 0.8.1 in place.
 
-## Try one check
+## Match your display
 
-1. Open the sliders on the connection screen for offline practice, or open **Settings → Testing assistant** during a live session.
-2. Choose a check, read the expected result and select **Try now**. Use **Record result** in the shortcut bar or open the assistant again from Settings.
-3. Mark a pass, record a failure with a symptom, or skip the check. Progress stays on your device. Each KVM and offline practice have separate results.
-4. Choose **Review report**. Technical diagnostics are optional. Review the exact JSON and save it or use Android’s share menu. No automatic uploads.
+1. Connect and open **More → Video and display → Monitor EDID**. Save the current EDID and keep another way to reach the remote computer. A change can interrupt HDMI and there is no timed rollback.
+2. Under **Cielo presets**, choose **Match my display**. Compare the incoming picture with the proposed full-screen fit. Moving to another display updates the suggestion without changing the KVM.
+3. Choose **Load into editor**, review the resolution, select **Apply custom profile** and confirm. On a remote Mac, check **System Settings → Displays**. macOS decides which modes and HiDPI options are available.
 
-The assistant supports English, Spanish, German and French. Client-specific checks include Samsung DeX, S Pen, Android biometrics and desktop MCP permissions.
+## What to test
 
-## Other changes
+- For a 2880 × 1800 display, try 1440 × 900 at 60 Hz on either KVM for 2× scaling.
+- For a 3440 × 1440 ultrawide, preview the experimental 1720 × 720 at 60 Hz on JetKVM or 3440 × 1440 at 30 Hz on Comet Pro.
+- Check the received resolution, pointer alignment and audio. Use **Restore previous profile** when available or import your saved EDID to revert.
 
-- Stop automatic recovery from reclaiming a JetKVM session after another viewer takes over.
-- Show feedback when a scheduled movement runs in offline practice.
-- Test Android 14 and Android 16 in emulators, compare 48 screenshots, exercise four simultaneous simulated sessions, monitor retained memory and verify MCP permissions in two Electron windows.
+All 21 profiles passed independent EDID validation. Physical KVM capture and Samsung DeX handoffs still need testing. Experimental modes are opt-in. The Mac packages use ad hoc signatures without notarization. The Windows package has no project signing certificate.
 
-Physical video calls, Samsung display handoffs, USB and real network changes still need hardware feedback. The macOS builds use ad hoc signatures without notarization. Windows has no project distribution signature. Google Play submission remains separate.
-
-[Testing guide](https://github.com/javipelopi/cielo-kvm/blob/v0.8.1/docs/hardware-testing.md) · [Privacy policy](https://github.com/javipelopi/cielo-kvm/blob/v0.8.1/docs/privacy.md) · [Report a hardware result](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml)
+[Display profiles](https://github.com/javipelopi/cielo-kvm/blob/v0.8.2/docs/display-profiles.md) · [Hardware testing](https://github.com/javipelopi/cielo-kvm/blob/v0.8.2/docs/hardware-testing.md) · [Installation](https://github.com/javipelopi/cielo-kvm/blob/v0.8.2/docs/guide.md#install-the-client) · [Privacy](https://github.com/javipelopi/cielo-kvm/blob/v0.8.2/docs/privacy.md)

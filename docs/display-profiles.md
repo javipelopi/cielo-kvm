@@ -5,8 +5,8 @@ An EDID tells the remote computer which HDMI signals it can send. The preferred 
 ## Try a profile
 
 1. Keep a second way to access the remote computer. Open **More → Video and display → Monitor EDID** and save the current EDID first. A change affects every client and may leave the screen blank.
-2. In Cielo 0.8.1, extract the pack, choose **Import .bin, .edid or .txt** and select one file. The binary and text versions describe the same monitor. Start in **Both-KVMs → Standard**. Only use **Comet-Pro-only** with a GL-RM10.
-3. In builds with **Cielo presets**, put the client on the intended display and choose **Match my display**. Review the full-screen preview. If an experimental mode fits better, you can preview it separately. **Load into editor** copies the profile to the custom field. Moving the window leaves a loaded draft and the KVM unchanged.
+2. If you use 0.8.1 with an exported profile pack, extract it, choose **Import .bin, .edid or .txt** and select one file. The binary and text versions describe the same monitor. Start in **Both-KVMs → Standard**. Only use **Comet-Pro-only** with a GL-RM10.
+3. In Cielo 0.8.2, put the client on the intended display and choose **Match my display**. Review the full-screen preview. If an experimental mode fits better, you can preview it separately. **Load into editor** copies the profile to the custom field. Moving the window leaves a loaded draft and the KVM unchanged.
 4. Check the custom profile summary, choose **Apply custom profile** and confirm. On the remote Mac, open **System Settings → Displays**, select the KVM screen and check the resolution and refresh rate. Try **Show all resolutions** if offered. For the closest match, use an extended display and view Cielo full screen. Mirroring can constrain the available modes.
 5. Check the incoming video size in Cielo. Verify sound, pointer alignment and all four edges. If the image disappears, use **Restore previous profile** when available, import the saved file or use the manufacturer's console. Original JetKVM also offers **Restore factory EDID**. There is no timed rollback.
 

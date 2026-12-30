@@ -36,7 +36,15 @@ GitHub issues are public. Leave out addresses, hostnames, identifiers, passwords
 
 If you can repeat a test on a future build, mention that in your report. If you maintain a hardware lab, a comparison across firmware versions is particularly useful. Other models remain outside the current test scope.
 
-## Beta checks for 0.8.1
+## Beta checks for 0.8.2
+
+1. Keep another way to reach the target. On each KVM, open **More → Video and display → Monitor EDID** and save the original profile. Note the incoming resolution and the local display size.
+2. Preview **Match my display**. Try moving the app to a second screen. Confirm that the recommendation follows the display and the KVM signal stays unchanged. Reopen the editor if DeX rebuilds the session.
+3. Start with a standard timing such as 1440 × 900 at 60 Hz on a 2880 × 1800 display. Load it, review it and confirm. On the target Mac check **System Settings → Displays**. Compare the actual video size in Cielo, then test audio and pointer alignment.
+4. For an optional 3440 × 1440 test, try 1720 × 720 at 60 Hz on original JetKVM or 3440 × 1440 at 30 Hz on Comet Pro. Record the requested mode, the Mac output, the received video size and any black bars or distortion. These [experimental profiles](display-profiles.md) have no timed rollback.
+5. Restore the previous profile or import your backup. Verify the original image and audio return before testing another KVM.
+
+## Other beta checks
 
 - Open two different KVMs. Type a harmless character in an empty editor on each. Switch focus while holding a modifier, then move between the phone and DeX. Check the target address, fit and all four corners in each window. Close one window and check that the other still works.
 - Check a pinned Android shortcut with biometrics. Cancel a prompt, remove the saved device and try the old shortcut. It must never silently connect to a different host.

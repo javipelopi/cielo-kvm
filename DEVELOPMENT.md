@@ -1,4 +1,4 @@
-# Developing and testing Cielo KVM 0.8.1
+# Developing and testing Cielo KVM 0.8.2
 
 For connection instructions, see the [user guide](docs/guide.md). The [compatibility guide](docs/compatibility.md) lists the features available on each KVM and client platform.
 
@@ -94,7 +94,7 @@ If no network interface is suitable for ICE, replace the final command with `SIG
 
 ## Publish a release with GitHub Actions
 
-Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.8.1 uses version code 11 and the Android 0.7.0 package and certificate.
+Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.8.2 uses version code 12 and the Android 0.7.0 package and certificate.
 
 On Linux, run `bash tools/play-bundle.sh` with the Android SDK configured. This builds the HTTPS-only variant in a temporary directory, checks the pinned bundletool digest, validates the resulting bundle and inspects its manifest, assets and code. Set `BUNDLETOOL` to a local copy of the pinned JAR to reuse it. The release run retains the unsigned AAB for 14 days as `play-unsigned`. It is outside the public release assets. See [Play preparation](docs/play.md) for the remaining upload steps.
 

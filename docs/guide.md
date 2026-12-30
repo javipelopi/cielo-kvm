@@ -1,4 +1,4 @@
-# Cielo KVM 0.8.1 beta user guide
+# Cielo KVM 0.8.2 beta user guide
 
 Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
 
@@ -15,14 +15,14 @@ The UI language leaves your remote keyboard layout, shortcuts, device names and 
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.8.1-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.1).
+On Android 9 or later, install `Cielo-KVM-0.8.2-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.2).
 
-**Already using 0.7.0 or 0.8.0?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+**Already using 0.7.0, 0.8.0 or 0.8.1?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
 
 **Moving from Android 0.4.0–0.6.0**
 
 1. Keep your previous app installed for now. Note the KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.8.1 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.8.2 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. After verifying the new app, you may uninstall the old one. Check the version in Android's app info first. Uninstalling removes that installation's local data.
 
@@ -129,7 +129,7 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 
 See [Cielo display profiles](display-profiles.md) for Mac scaling, experimental ultrawide timings and examples for each KVM.
 
-In the additional tools menu, open video and display settings, then the monitor EDID editor. Save the current EDID, import a 128-byte or 256-byte binary file or edit the hexadecimal text. Review the summary before applying.
+Open **More → Video and display → Monitor EDID** and save the current EDID. Under **Cielo presets**, choose **Match my display** or a specific resolution. The preview shows the estimated local display size, incoming video and proposed full-screen fit. Choose **Load into editor**, review the summary, then select **Apply custom profile** and confirm. You can also import a 128-byte or 256-byte binary file or edit the hexadecimal text.
 
 Changing EDID can interrupt the HDMI signal. Keep a second way to reach the target. Cielo stores the previous profile locally when it can read and validate it.
 
