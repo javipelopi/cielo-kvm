@@ -26,7 +26,7 @@ See the [user guide](guide.md) for setup instructions and the [development guide
 
 **Auto** identifies the KVM at the address you enter. If detection fails, select the model manually. For Tailscale, establish connectivity between the networks first. In **My KVMs**, you can rename a device or forget its address. On Android, leave the password field blank to use biometric authentication with a saved password. The desktop client does not save passwords.
 
-**Choose the profile for the device you control.** Mac, Windows, Android, Linux, iPad and BIOS profiles support saved shortcuts and custom key combinations. Match the on-screen keyboard layout (ES, CH or US) to the target. An Android device or iPad must support video output and USB host mode simultaneously. The device and its apps determine which keys and peripherals they accept.
+**Choose the profile for the device you control.** Mac, Windows, Android, Linux, iPad and BIOS profiles support saved shortcuts and custom key combinations. Match the [on-screen keyboard layout](guide.md#find-a-keyboard-layout) to the target. Extended XKB profiles expect the matching PC layout. The Comet text tool uses the separate keymaps supplied by its firmware. An Android device or iPad must support video output and USB host mode simultaneously. The device and its apps determine which keys and peripherals they accept.
 
 On a Galaxy, Cielo distinguishes between touch, mouse and stylus input for each event. If One UI intercepts the S Pen button, hold the tip still against the screen to right-click. Cielo resets the zoom when you switch displays. If it needs to rebuild the session, check the camera and microphone before continuing.
 

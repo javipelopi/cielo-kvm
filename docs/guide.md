@@ -1,4 +1,4 @@
-# Cielo KVM 0.8.3 user guide
+# Cielo KVM 0.8.3 Final user guide
 
 Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
 
@@ -15,14 +15,14 @@ The UI language leaves your remote keyboard layout, shortcuts, device names and 
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.8.3-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.3).
+On Android 9 or later, install `Cielo-KVM-0.8.3-final-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.3-final).
 
-**Already using 0.7.0, 0.8.0, 0.8.1 or 0.8.2?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+**Already using 0.7.0 or any 0.8.x build, including 0.8.3?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
 
 **Moving from Android 0.4.0–0.6.0**
 
 1. Keep your previous app installed for now. Note the KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.8.3 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.8.3 Final and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. After verifying the new app, you may uninstall the old one. Check the version in Android's app info first. Uninstalling removes that installation's local data.
 
@@ -34,7 +34,7 @@ Open **Testing assistant** from the sliders on the home screen for offline tests
 
 On a fresh installation, choose **Set up step by step**. Later, open the sliders in the top bar to return to the guide. The three steps cover the network and model, the KVM address, and the target OS and keyboard. **Verify and connect** starts normal verification. Cielo never scans your network.
 
-To get familiar with the controls offline, choose **Try the controls**. Try the pointer challenge in Settings, mount and eject an example ISO with **USB**, change the simulated bitrate or turn the test computer off and on. The estimate shows the approximate size of one hour of video at the chosen rate.
+To get familiar with the controls offline, open **Testing assistant**, select a check and choose **Try now**. Try the pointer challenge in Settings, mount and eject an example ISO with **USB**, change the simulated bitrate or turn the test computer off and on. The estimate shows the approximate size of one hour of video at the chosen rate.
 
 For a second live connection, select **Settings → New session** and choose another computer. Check the window title before typing. Disconnect each session separately. Follow the [Android guide](android-sessions.md) for split screen, DeX and launcher shortcuts, or the [desktop guide](../mac/README.md) for multiple monitors. See [Controls and bandwidth](controls.md) for schedules and client settings, and [Agents and API](agents.md) for optional desktop MCP access.
 
@@ -52,7 +52,7 @@ Use **Reconnect now** for a manual rebuild. Camera and microphone stay off after
 
 ## Connect for the first time
 
-1. Try the practice button below the connection form. It lets you test the keyboard, camera and microphone without a KVM.
+1. Open the sliders on the connection screen and choose **Testing assistant**. It lets you test the keyboard, camera and microphone without a KVM.
 2. Connect the target's HDMI output to the KVM. Connect the KVM's USB control cable to a data port on the target. On Comet Pro, select **WebRTC (FEC)**. Camera forwarding requires compatible 1.10-series firmware. On JetKVM, complete local setup first. Cielo targets version 0.5.12.
 3. If you use Tailscale, connect it on your phone or computer. Enter the KVM's private IP address or hostname. Cielo checks only this address.
 4. Open **Remote computer** to choose Mac, Windows, Android, Linux, iPad or BIOS. Use the keyboard layout configured on that device. The title at the top of a session and the system button on the virtual keyboard open the same picker.
@@ -67,7 +67,7 @@ Use **Reconnect now** for a manual rebuild. Camera and microphone stay off after
 | KVM model | Connection | Leave Auto on unless identification fails. This selects the device protocol. |
 | Network | Connection | Groups saved addresses. Cielo suggests Tailscale for its IPv4 range and names ending in `.ts.net`. For subnet routes or short MagicDNS names, choose the group yourself. The operating system handles routing. |
 | Target OS | Remote computer or the session title | Changes keys and shortcuts for the device connected to the KVM. Cielo remembers the target for each saved address. |
-| Keyboard layout | Remote computer, Settings or the virtual keyboard | Sets the input layout for that target OS across saved KVMs. ES is Spanish ISO, CH is Swiss German and US is US English. |
+| Keyboard layout | Remote computer, Settings or the virtual keyboard | Sets the input layout for that target OS across saved KVMs. Tap the layout name to [search the catalog](#find-a-keyboard-layout). |
 | Camera, audio and USB | Session toolbar | Available controls depend on the KVM and firmware. Use More for additional tools. |
 
 <p>
@@ -105,6 +105,26 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 4. Choose a quality setting. Comet uses WebRTC and requests 640 × 480 at 24 fps in the low-bandwidth mode, 960 × 720 at 30 fps in Auto or 1920 × 1080 at 30 fps in Full HD. Network and firmware limits may reduce the actual rate. On JetKVM, the target negotiates the USB camera resolution. Cielo compresses frames to MJPEG on the client, and the quality setting controls compression.
 5. Cielo turns off the camera and microphone when you move the Android app into the background or minimize the desktop window. Check their state when you return.
 
+## Find a control
+
+Open **More** or **Settings** during a session. Both search fields cover both menus. Type a control name or a common abbreviation, then click a result or use the arrow keys and Enter. The path below each result shows where the option lives. Cielo opens the corresponding panel and highlights individual controls. You still choose whether to change a setting or run a command.
+
+For example, search for `EDID` to open the monitor editor, `jiggle` to see the schedule or `scroll direction` to locate the scrolling preference. Searching for `Portuguese` opens the layout picker with that filter ready. Options depend on the session and KVM. Press Escape or clear the text to return to the menu. Searches run locally and do not send keystrokes to the remote computer.
+
+## Find a keyboard layout
+
+Choose **Remote computer → Remote keyboard layout** or tap the layout code on the virtual keyboard. The same chooser appears in setup and Settings. Start typing a name, country, language, code or keyboard family. Select a row to apply it. In guided setup the choice applies when you finish the last step. Cielo remembers a layout for each target OS.
+
+| Search | What to look for |
+| --- | --- |
+| `Swiss` | Swiss German (CH) or Swiss French (CH-FR) |
+| `AZERTY` | French (FR) and variants such as Belgian (BE) |
+| `QWERTZ` | German (DE) and Swiss layouts |
+| `US` | US English, international and alternative US variants |
+| `русский` | Russian, phonetic and typewriter layouts |
+
+The 17 primary profiles cover Spanish ISO, Swiss German, US and UK English, German, French, Italian, Portuguese, Swiss French, Swedish, Finnish, Danish, Norwegian, Latin American Spanish, Polish (programmers), Dvorak and Colemak. The 177 profiles marked **XKB** are PC maps intended for the matching XKB input source, typically on Linux. They cover standard character keys, Shift, AltGr and Shift with AltGr. Dedicated regional hardware keys, input method editors and arbitrary Unicode input are outside this set. A Mac or Windows layout with a similar name can use different combinations. Cielo never changes the active input source on the remote machine.
+
 ## Mouse, touch and keyboard
 
 | Task | How to do it |
@@ -115,14 +135,14 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 | Use relative mouse input | Open the relative mouse pad in the additional tools menu. The KVM must support this mode. Enable it in the Comet console when needed. |
 | Right-click with S Pen | On a supported Samsung device, press the pen button while hovering, or touch with the button held down. If One UI opens Air Command, hold the tip still on the screen for a long press. Cielo leaves global pen settings unchanged. |
 | Switch between DeX and the phone | Wait for dialogs and transfers to finish. Cielo rebuilds the view and resets zoom. The camera and microphone remain off after a rebuild. Use the display refit option in Settings if the view is cropped. |
-| Set up the keyboard | Match ES, CH or US to the keyboard layout on the target. Virtual modifiers apply to the next key. The pencil on the shortcut bar lets you create and reorder shortcuts. |
+| Set up the keyboard | Select the active input layout on the target. Virtual modifiers apply to the next key. The pencil on the shortcut bar lets you create and reorder shortcuts. |
 | Send special keys or text | The additional tools menu includes F1–F12, navigation keys and text entry. BIOS shortcuts vary by manufacturer. Text entry simulates keystrokes in the focused field. Check tabs and line breaks. Some layouts cannot represent every character. |
 
 ## Type symbols and use macOS Auto-Type
 
 Choose **Remote computer** and match the system and active input layout at the far end. For example, when using a Mac to control a Windows PC with a Spanish keyboard, choose **Windows** and **ES**. Changing the interface language leaves these settings alone.
 
-- Tap `@` on the virtual keyboard to send it directly. Tap `#+=` for the symbols available on that layout. The panel stays open while you type. Tap **ABC** to return to letters.
+- Tap `@` on the virtual keyboard to send it directly. The button is disabled when the layout has no `@` mapping. Choose **Special characters** for the available punctuation, currency symbols and accented letters. Scroll or tap the arrows to see more. The panel stays open while you type. Tap **ABC** to return to letters.
 - On a Mac running Cielo, first try KeePassXC Auto-Type with a dummy entry. Set the username to `aB7@.z` and the Auto-Type sequence to `{USERNAME}` only. Focus a blank text editor in the remote video and run Auto-Type. Check the exact text before using real data.
 - If **Typing paused** appears, wait for Auto-Type to finish. Dismiss the message, clear any partial input on the remote computer and check the target layout. Some characters have no keystroke on the selected layout. A layout mismatch can also produce a different printable character without a warning.
 
@@ -143,7 +163,7 @@ Changing EDID can interrupt the HDMI signal. Keep a second way to reach the targ
 
 ## Customize the shortcut bar
 
-Choose the target OS first. Open the pencil at the end of the bar or select **Settings → Shortcuts** for the current system. Try this in **Try the controls** before connecting.
+Choose the target OS first. Open the pencil at the end of the bar or select **Settings → Shortcuts** for the current system. You can also do this during offline practice in the Testing assistant.
 
 - Drag a handle or use the up and down arrows. The order saves automatically for each target system on this client.
 - Select **×** to hide a shortcut. Add it back from the list below. Restoring the default bar keeps your custom shortcuts available.

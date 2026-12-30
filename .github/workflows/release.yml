@@ -156,7 +156,7 @@ jobs:
           python tests/assistant.py
           python tests/screenshots.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v6
-        if: failure()
+        if: failure() || github.event_name == 'pull_request'
         with:
           name: visual-review
           path: build/screenshots

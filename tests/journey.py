@@ -100,7 +100,7 @@ with sync_playwright() as pw:
       save("custom.shortcuts",[["Test","Ctrl K","ControlLeft KeyK"]]);
       save("tuning.lan.gl.desk.local",{rate:10,armed:true,schedule:{start:"20:00",end:"04:30",days:[6]}});
       save("sessionToken","sensitive-token");
-      save("opts",{layout:"ES",linuxLayout:"US-INTL",winLayout:"DE",biosLayout:"invalid",device:"sensitive-camera"});
+      Object.assign(opts,{layout:"ES",linuxLayout:"US-INTL",winLayout:"DE",biosLayout:"invalid",device:"sensitive-camera"});
     }""")
     click("#hub")
     click("#privacy")
@@ -114,6 +114,7 @@ with sync_playwright() as pw:
     assert "biosLayout" not in data["options"]
     val("""() => {
       window.backupText=JSON.stringify(saved);
+      delete opts.linuxLayout; delete opts.biosLayout; delete opts.winLayout;
       localStorage.clear();
       save("library",[{name:"Other",os:"win",provider:"gl",host:"second.local",network:"lan",mode:"auto",unlock:true}]);
     }""")
@@ -123,6 +124,7 @@ with sync_playwright() as pw:
     assert val("get('custom.shortcuts')[0][2]")== "ControlLeft KeyK"
     assert val("get('pointer.gl.desk.local@mac.1920x1080').active")=="Work"
     assert val("get('tuning.lan.gl.desk.local').rate")==10
+    assert val("opts.winLayout==='DE' && get('opts').linuxLayout==='US-INTL'")
     val("window.backupText=JSON.stringify({...saved,alignment:{'uiLanguage':{}}})")
     click("#hub")
     click("#privacy")

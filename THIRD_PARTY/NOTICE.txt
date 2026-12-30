@@ -31,3 +31,8 @@ User interface
 
 • Manrope Variable, The Manrope Project Authors. SIL OFL 1.1. See Manrope-OFL.txt.
 • Lucide 0.468.0, Lucide and Feather. ISC and MIT. See Lucide.txt.
+
+Extended keyboard profiles
+
+Cielo generates the additional XKB character maps from xkeyboard-config.
+See xkeyboard-config.txt for attribution and license notices.

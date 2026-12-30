@@ -42,13 +42,13 @@ const KeyboardCatalog = (() => {
       const extra = window.CieloExtraLayouts?.[code], spec = core[code];
       const lang = spec?.[0] || extra?.lang;
       const country = /^[A-Z]{2}(?:-|$)/.test(code) ? code.slice(0,2) : "";
-      const English = spec?.[1] || extra?.name || code;
+      const english = spec?.[1] || extra?.name || code;
       const local = display(ui,"language",lang);
-      const name = spec ? tr(spec[2]) : English;
+      const name = spec ? tr(spec[2]) : english;
       const family = spec?.[3]?.split(" ")[0] || (extra && [...extra.plain].slice(13,19).join("").toUpperCase());
       const details = [extra ? "XKB" : "", family && /^(QWERTY|QWERTZ|AZERTY)$/.test(family) ? family : "",
         extra && local && !normalize(name).includes(normalize(local)) ? local : ""].filter(Boolean).join(" · ");
-      const terms = [name, English, details, spec?.[3], code, lang, display(lang,"language",lang),
+      const terms = [name, english, spec?.[2], details, spec?.[3], code, lang, display(lang,"language",lang),
         display(lang,"region",country), ...["en","de","fr","es"].flatMap(locale =>
           [display(locale,"region",country), display(locale,"language",lang)])].filter(Boolean);
       return {name,code,extra:!!extra,details,terms:normalize(terms.join(" ")),id:normalize(code)};
@@ -66,9 +66,6 @@ const KeyboardCatalog = (() => {
   return {all,find};
 })();
 
-function layoutOptions() {
-  return KeyboardCatalog.all().map(r=>[r.name+" · "+r.code,r.code]);
-}
 function layoutName(code=opts[layoutKey()] || "ES") {
   return KeyboardCatalog.all().find(r=>r.code===code)?.name || code;
 }

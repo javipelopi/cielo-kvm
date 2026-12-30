@@ -45,6 +45,34 @@ def compare(actual, reference):
         return f"mean error {average:.2f}, {changed} changed cells"
 
 
+def inspect_keyboard(page, lang, width):
+    # These are synthetic views using the in-memory practice session only.
+    def review(name):
+        assert page.evaluate("""() => ['sheet','layouts','keys','symbolKeys','rows','layoutResults','menuMatches']
+            .map(id=>document.getElementById(id)).filter(node=>node?.offsetWidth)
+            .every(node=>node.scrollWidth<=node.clientWidth+1)"""), (lang, width, name)
+        page.screenshot(path=OUTPUT/f'{lang}-{width}-{name}.png', animations='disabled')
+
+    page.click('#targetPicker')
+    page.click('#targetLayout')
+    page.fill('#layoutSearch','Swiss')
+    assert page.is_visible('[data-layout="CH-FR"]')
+    review('layout-search')
+    page.click('#close')
+    page.evaluate("start(true)")
+    page.click('#t-keyboard')
+    review('keyboard')
+    page.click('#symbolKeys')
+    review('special-characters')
+    page.click('#dismissKeys')
+    page.click('#t-sliders')
+    page.fill('#menuSearch','scroll')
+    assert page.is_visible('#menuMatch0')
+    review('menu-search')
+    page.click('#close')
+    page.click('#exit')
+
+
 def run(update):
     OUTPUT.mkdir(parents=True, exist_ok=True)
     failures = []
@@ -96,6 +124,8 @@ def run(update):
                 page.mouse.move(0,0)
                 capture('step')
                 page.click('#close')
+                if w in (320, 412):
+                    inspect_keyboard(page, lang, w)
                 assert not errors, errors
             page.close()
             print(lang, len(samples), "screens", flush=True)

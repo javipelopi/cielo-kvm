@@ -23,7 +23,7 @@ Use a system you have permission to control. Start with an empty text editor and
 | Task | What to try | What to report |
 | --- | --- | --- |
 | First connection | Connect over LAN or Tailscale with Auto selected. Verify the certificate using a trusted device. Close the session and reconnect from My KVMs. | Did Cielo recognize the correct model and restore the right computer profile? Where did you hesitate? |
-| Keyboard and shortcuts | Choose the remote OS. Match the ES, CH or US layout to the remote keyboard. Type a sample phrase, select it and try Copy and Paste. | Which keys, labels or characters were unexpected? Did changing the app language affect the keyboard? |
+| Keyboard and shortcuts | Choose the remote OS. Match the layout to the remote keyboard. Type a sample phrase, select it and try Copy and Paste. | Which keys, labels or characters were unexpected? Did changing the app language affect the keyboard? |
 | Mouse alignment | Compare the pointer tips at the center and corners. Wait for both to stop. Repeat after resizing the window. | Report the resolution, direction and approximate distance of any offset. Mention any active calibration. |
 | Samsung DeX | Switch from the phone to DeX and back. Check framing, zoom and right-click with a mouse. | Which direction failed? Did the image fit after the switch? |
 | Video call | In a private test call, turn on the camera and microphone separately, rotate the phone and switch lenses. End the call and close the session. | Which channels appeared? Did the picture rotate and did capture stop? |
@@ -36,9 +36,13 @@ GitHub issues are public. Leave out addresses, hostnames, identifiers, passwords
 
 If you can repeat a test on a future build, mention that in your report. If you maintain a hardware lab, a comparison across firmware versions is particularly useful. Other models remain outside the current test scope.
 
-## Beta checks for 0.8.3
+## Checks for 0.8.3 Final
 
-1. On JetKVM and Comet Pro, choose the remote OS and active ES, CH or US layout. Focus a blank text editor on the remote computer. Tap `@` and check for one at sign. Open `#+=`, type `[]_+-`, switch back with **ABC** and type a lowercase letter. Check for extra characters or stuck modifiers.
+- From both **More** and **Settings**, search for `jiggle`, `EDID` and `scroll direction`. Check the destination, verify the values are unchanged and confirm no search text appears in the remote editor.
+- Look for `CH-FR`, `AZERTY` and a native language name in the keyboard picker. Check that the previous choice survives cancellation. Select a layout matching the target. Change the target OS, switch back and check that the layout is restored.
+- On a target with a matching XKB input source, try US International and a non-Latin layout. Verify Shift, AltGr and accented letters. Check that a layout without `@` disables its button.
+
+1. On JetKVM and Comet Pro, choose the remote OS and active ES, CH or US layout. Focus a blank text editor on the remote computer. Tap `@` and check for one at sign. Open **Special characters**, type `[]_+-`, switch back with **ABC** and type a lowercase letter. Check for extra characters or stuck modifiers.
 2. In the Mac client, try a dummy KeePassXC entry with username `aB7@.z` and the Auto-Type sequence `{USERNAME}` only. Check that the remote editor receives those six characters in order. Try a normal shortcut and the letter A separately.
 3. In the same editor, use the dummy username `a漢b` and sequence `{USERNAME}{ENTER}`. Check that **Typing paused** appears and the remote editor gets neither the trailing letter nor a newline. Wait for Auto-Type to finish, dismiss the warning and clear the field.
 4. Record the client, KVM, target system, input layout and outcome. Use only synthetic test data. Never include real credentials in a report.

@@ -1,6 +1,6 @@
 # Controls and bandwidth
 
-Open **Settings → Controls and bandwidth** or **More → Controls and bandwidth** in a session. Each saved KVM has its own pointer, video and schedule preferences on this client. **Try the controls** uses temporary preferences. A demonstration never changes a remote KVM.
+Open **Settings → Controls and bandwidth** or **More → Controls and bandwidth** in a session. Each saved KVM has its own pointer, video and schedule preferences on this client. Offline practice in the Testing assistant uses temporary preferences. A demonstration never changes a remote KVM.
 
 ## Schedule a small mouse movement
 

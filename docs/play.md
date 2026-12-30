@@ -23,6 +23,6 @@ Try the controls offline without a KVM. Live sessions require a compatible GL.iN
 
 ## Reviewer path without hardware
 
-Choose **Try the controls** below Connect. Enter a few keys, open **Settings → Pointer challenge** and tap all four targets. Choose **USB** and mount the sample ISO, then eject it. Open the video tools and change the simulated rate. Camera and microphone are optional local tests. Leave practice to try **Set up step by step**. The demo performs no remote power, USB or login operations.
+Open the sliders on the connection screen, choose **Testing assistant**, select the keyboard check and tap **Try now**. Enter a few keys, open **Settings → Pointer challenge** and tap all four targets. Choose **USB** and mount the sample ISO, then eject it. Open the video tools and change the simulated rate. Camera and microphone are optional local tests. Leave practice to try **Set up step by step**. The demo performs no remote power, USB or login operations.
 
 [Android App Bundles](https://developer.android.com/guide/app-bundle) · [Play App Signing](https://developer.android.com/studio/publish/app-signing) · [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469)
