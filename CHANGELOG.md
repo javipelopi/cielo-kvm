@@ -1,6 +1,6 @@
 # Cielo KVM changes
 
-## 0.9.0 · Unreleased
+## 0.9.0 · 2026-12-30
 
 - Move the shared client and Electron sources to strict TypeScript. Run Rust locally in every window for input reports, calibration, display profiles, media negotiation and session policy.
 - Keep the existing Android application ID and native host. Increment the Android version code to 15. Retain saved devices, layouts, shortcuts and calibration profiles.
