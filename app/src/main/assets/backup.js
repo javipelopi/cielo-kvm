@@ -41,7 +41,7 @@ const CieloBackup = (() => {
       if (typeof data.options[key]==="boolean") options[key]=data.options[key];
     for (const os of Object.keys(titles)) {
       const lk=os==="mac"?"layout":os+"Layout", k=os==="mac"?"shortcuts":os+"Shortcuts";
-      if (["US","ES","CH"].includes(data.options[lk])) options[lk]=data.options[lk];
+      if (Keys.layouts.includes(data.options[lk])) options[lk]=data.options[lk];
       if (data.keyboard[k]) {
         const val=data.keyboard[k];
         keyboard[k]=list(val,200).map(i=>{check(Number.isInteger(i)&&i>=0&&i<200);return i;});

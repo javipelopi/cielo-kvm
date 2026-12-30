@@ -319,7 +319,6 @@ CieloI18n.add({
   "Contraseña": ["Password", "Passwort", "Mot de passe"],
   "Ver contraseña": ["Show password", "Passwort anzeigen", "Afficher le mot de passe"],
   "Ocultar contraseña": ["Hide password", "Passwort ausblenden", "Masquer le mot de passe"],
-  "Probar los controles": ["Try the controls", "Steuerung testen", "Tester les commandes"],
   "Restablecer zoom": ["Reset zoom", "Zoom zurücksetzen", "Réinitialiser le zoom"],
   "Mostrar controles": ["Show controls", "Steuerung anzeigen", "Afficher les commandes"],
   "Cambiar cámara": ["Switch camera", "Kamera wechseln", "Changer de caméra"],
@@ -341,4 +340,27 @@ CieloI18n.add({
   "Suelta las teclas físicas para enviar un símbolo.": ["Release the physical keys before typing a symbol.", "Lasse die physischen Tasten los, bevor du ein Symbol eingibst.", "Relâchez les touches physiques avant de saisir un symbole."],
   "Entrada interrumpida": ["Typing paused", "Eingabe angehalten", "Saisie interrompue"],
   "No se pudo enviar un carácter. Comprueba el campo remoto y la distribución del teclado antes de continuar.": ["A character could not be sent. Check the remote field and keyboard layout before continuing.", "Ein Zeichen konnte nicht gesendet werden. Prüfe vor dem Fortfahren das Eingabefeld auf dem Zielgerät und die Tastaturbelegung.", "Impossible d’envoyer un caractère. Vérifiez le champ distant et la disposition du clavier avant de continuer."]
+});
+
+CieloI18n.add({
+  "Caracteres especiales": ["Special characters","Sonderzeichen","Caractères spéciaux"],
+  "Buscar por idioma, país o distribución": ["Search language, country or layout","Sprache, Land oder Belegung suchen","Rechercher une langue, un pays ou une disposition"],
+  "Los mapas XKB requieren la misma distribución en el equipo remoto. Algunas teclas pueden variar según el sistema.": ["XKB maps need the matching remote layout. Some keys vary by system.","XKB-Belegungen müssen zum Zielgerät passen. Einige Tasten sind systemabhängig.","Les dispositions XKB doivent correspondre à celles de l’appareil distant. Certaines touches varient selon le système."],
+  "Distribuciones disponibles · {0}": ["Available layouts · {0}","Verfügbare Belegungen · {0}","Dispositions disponibles · {0}"],
+  "No se encontró ninguna distribución.": ["No matching layouts.","Keine passenden Belegungen.","Aucune disposition trouvée."],
+  "Inglés británico": ["UK English","Englisch (GB)","Anglais britannique"],
+  "Alemán": ["German","Deutsch","Allemand"],
+  "Francés": ["French","Französisch","Français"],
+  "Italiano": ["Italian","Italienisch","Italien"],
+  "Portugués de Portugal": ["Portuguese (Portugal)","Portugiesisch (Portugal)","Portugais (Portugal)"],
+  "Suizo francés": ["Swiss French","Französisch (Schweiz)","Français suisse"],
+  "Sueco": ["Swedish","Schwedisch","Suédois"],
+  "Finés": ["Finnish","Finnisch","Finnois"],
+  "Danés": ["Danish","Dänisch","Danois"],
+  "Noruego": ["Norwegian","Norwegisch","Norvégien"],
+  "Español latinoamericano": ["Latin American Spanish","Spanisch (Lateinamerika)","Espagnol (Amérique latine)"],
+  "Polaco (programadores)": ["Polish (programmers)","Polnisch (Programmierer)","Polonais (programmeurs)"],
+  "Caracteres anteriores": ["Previous characters","Vorherige Zeichen","Caractères précédents"],
+  "Más caracteres": ["More characters","Weitere Zeichen","Plus de caractères"],
+  "No disponible en esta distribución": ["Unavailable on this layout","In dieser Belegung nicht verfügbar","Indisponible pour cette disposition"]
 });

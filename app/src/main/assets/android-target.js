@@ -1,6 +1,6 @@
 // Android as the USB keyboard's destination, independent of the client OS.
 // Shortcut reference: AOSP SystemUI keyboard/shortcut/data/source/SystemShortcutsSource.kt.
-// Character maps: AOSP InputDevices/res/raw/keyboard_layout_{spanish,swiss_german}.kcm.
+// Character maps: AOSP InputDevices/res/raw/keyboard_layout_*.kcm.
 (function (host) {
   "use strict";
   const tr = globalThis.tr || (text => text);
@@ -40,24 +40,34 @@
     Escape: "Esc", get Space() { return tr("Espacio"); }, ArrowLeft: "←", ArrowRight: "→",
     ArrowUp: "↑", ArrowDown: "↓", Enter: "↵", Slash: "/",
   });
-  const altGr = {
-    ES: { Digit5: "€", Digit6: "¬" },
-    CH: { Digit1: "¦", Digit4: "°", Digit5: "§", Digit6: "¬", Digit8: "¢", Minus: "´" },
+  // Android physical keyboard maps add their own AltGr combinations.
+  // Resolve once for both the virtual keyboard and the character sender.
+  function nordic(letters) {
+    const alt = {KeyQ:"â",KeyT:"ŧ",KeyI:"ï",KeyO:"õ",KeyA:"á",KeyS:"š",KeyD:"đ",KeyF:"ǥ",KeyG:"ǧ",
+      KeyH:"ȟ",KeyK:"ǩ",KeyZ:"ž",KeyC:"č",KeyV:"ǯ",KeyB:"ʒ",KeyN:"ŋ",Semicolon:letters[0],Quote:letters[1]};
+    const altShift = Object.fromEntries(Object.entries(alt).map(([k,v])=>[k,v.toUpperCase()]));
+    return {alt,altShift};
+  }
+  const overlays = {
+    SE:nordic("øæ"), FI:nordic("øæ"), NO:nordic("öä"), DK:nordic("äö"),
+    PT:{alt:{Digit5:"",IntlBackslash:"\\"}},
+    PL:{alt:{KeyU:""}},
+    LATAM:{shift:{Backquote:"º"},alt:{BracketLeft:"["},dead:[null,null,"~^`"]},
+    GB:{alt:{KeyY:"ý",KeyC:"ç",KeyW:"ẃ",Digit2:"¨",Digit6:"^",Quote:"´",Backslash:"~"},
+        altShift:{KeyY:"Ý",KeyC:"Ç",KeyW:"Ẃ",Quote:"`",Backslash:"\\"},
+        dead:["`","","¨^´~",""]},
   };
 
-  function layout(keys, lang) {
-    const hints = keys.active("AltRight") && !keys.active("ShiftLeft") && !keys.active("ShiftRight")
-      ? altGr[lang] : null;
-    return keys.layout(lang, true).map((row) => row.map(([code, legend, width]) => {
-      if (code === "MetaLeft") return [code, labels[code], 1.7];
-      return [code, hints?.[code] || legend, width];
-    }));
+  function layout(keys,lang) {
+    return keys.layout(lang,true,true).map(row => row.map(entry =>
+      entry[0] === "MetaLeft" ? ["MetaLeft",labels.MetaLeft,1.7] : entry));
   }
 
   host.AndroidTarget = Object.freeze({
     get actions() { return getActions(); },
     favorites: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]),
     labels,
+    overlays,
     layout,
     get help() {
       return tr("Conecta el HDMI y el cable USB de datos del KVM a un adaptador USB-C del Android de destino. Necesita salida de vídeo y USB en modo host. Elige duplicar pantalla o el modo escritorio si está disponible. Meta es la tecla Windows o ⌘. Los atajos dependen de la versión de Android y del fabricante.");

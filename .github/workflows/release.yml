@@ -20,10 +20,11 @@ on:
       - 'mac/**'
       - 'tests/**'
       - 'release/version.txt'
+      - 'release/revision.txt'
       - 'release/android/signer.sha256'
   push:
     branches: [main]
-    paths: ['release/version.txt']
+    paths: ['release/version.txt', 'release/revision.txt']
 
 permissions:
   contents: read
@@ -155,7 +156,7 @@ jobs:
           python tests/assistant.py
           python tests/screenshots.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # upload-artifact@v6
-        if: failure()
+        if: failure() || github.event_name == 'pull_request'
         with:
           name: visual-review
           path: build/screenshots
@@ -298,18 +299,27 @@ jobs:
           set -euo pipefail
           version="$(cat release/version.txt)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          cd dist
-          files=("Cielo-KVM-$version-Android.apk")
-          for platform in Linux-x64 Windows-x64 macOS-arm64 macOS-x64; do
-            files+=("Cielo-KVM-$version-$platform.zip")
-          done
-          for file in "${files[@]}"; do test -s "$file"; done
-          sha256sum "${files[@]}" > SHA256SUMS.txt
+          release="$version"
+          title="Cielo KVM $version"
           channel=(--latest)
-          if [[ -f ../release/prerelease.txt ]] && [[ "$(cat ../release/prerelease.txt)" == "$version" ]]; then
+          # Keep an already published tag and its assets intact for a final build.
+          if [[ -f release/revision.txt && "$(cat release/revision.txt)" == "$version-final" ]]; then
+            release="$version-final"
+            title+=" Final"
+          elif [[ -f release/prerelease.txt && "$(cat release/prerelease.txt)" == "$version" ]]; then
             channel=(--prerelease --latest=false)
           fi
-          gh release create "v$version" "${files[@]}" SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title "Cielo KVM $version" "${channel[@]}" \
+          cd dist
+          files=()
+          for package in Android.apk Linux-x64.zip Windows-x64.zip macOS-arm64.zip macOS-x64.zip; do
+            source="Cielo-KVM-$version-$package"
+            file="Cielo-KVM-$release-$package"
+            test -s "$source"
+            if [[ "$source" != "$file" ]]; then mv "$source" "$file"; fi
+            files+=("$file")
+          done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "v$release" "${files[@]}" SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "$title" "${channel[@]}" \
             --notes-file "../release/notes.md"
-          gh release view "v$version" --json url,assets,tagName,isDraft
+          gh release view "v$release" --json url,assets,tagName,isDraft

@@ -94,16 +94,20 @@ If no network interface is suitable for ICE, replace the final command with `SIG
 
 ## Publish a release with GitHub Actions
 
-Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.8.3 uses version code 13 and the Android 0.7.0 package and certificate.
+Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.8.3 Final uses version code 14 and the Android 0.7.0 package and certificate.
 
 On Linux, run `bash tools/play-bundle.sh` with the Android SDK configured. This builds the HTTPS-only variant in a temporary directory, checks the pinned bundletool digest, validates the resulting bundle and inspects its manifest, assets and code. Set `BUNDLETOOL` to a local copy of the pinned JAR to reuse it. The release run retains the unsigned AAB for 14 days as `play-unsigned`. It is outside the public release assets. See [Play preparation](docs/play.md) for the remaining upload steps.
 
-The workflow in `.github/workflows/release.yml` runs when a push to `main` changes `release/version.txt`. Update the Android manifest (including the numeric version code), both desktop version files, changelog and `release/notes.md` alongside the release number. A normal release does not require a locally signed APK or a new signing block. To run manually, select **Run workflow** on `main`. Manual runs default to a signing check. Clear `check_signing` only to publish a new version.
+The workflow in `.github/workflows/release.yml` runs when a push to `main` changes `release/version.txt` or `release/revision.txt`. When the revision contains the current version followed by `-final`, the publisher uses a separate final tag and filenames, keeping the first release intact. Other version numbers use the normal release path. Update the Android manifest (including the numeric version code), both desktop version files, changelog and `release/notes.md` alongside the release number. A normal release does not require a locally signed APK or a new signing block. To run manually, select **Run workflow** on `main`. Manual runs default to a signing check. Clear `check_signing` only to publish a new version.
 
 The test and build jobs have read-only repository access. Only the publishing job receives write access, and it runs after verification succeeds. It creates the version tag at the tested commit and publishes all five packages together with their SHA-256 digests in `SHA256SUMS.txt`.
 
 - The Android job builds from source on Ubuntu with JDK 21, Android SDK Platform 36 revision 2 and Build Tools 36.0.0. On Linux, `bash tools/android-sdk.sh "$ANDROID_HOME"` downloads these tools into an empty directory specified by an absolute path and checks their SHA-256 digests.
 - Two Ubuntu runners package the desktop clients. One builds Windows x64 and Linux x64. The other builds macOS arm64 and x64, applies ad hoc signatures with `rcodesign`, and verifies the architectures and signatures. The ZIP archives retain the Electron licenses.
+
+### Keyboard catalog
+
+Run `python3 tools/generate-layouts.py` on a Debian machine with libxkbcommon0, xkb-data and iso-codes to regenerate the offline XKB profiles and bundled notice. Review the generated changes before committing. Run `node --test tests/*layouts.test.cjs` to check character positions, dead keys and composition. Only the generated layout data ships with the client.
 
 ### Automatic Android signing
 

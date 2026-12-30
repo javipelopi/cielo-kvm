@@ -68,9 +68,12 @@ def exercise_editor(browser):
     assert page.input_value("#host") == "demo.local"
     page.reload()
     assert text("#join") == "Connect"
-    click("#practice")
+    page.evaluate("start(true)")
     click("#t-keyboard")
-    click('#layouts button:has-text("CH")')
+    assert text("#symbolKeys")=="Special characters"
+    click("#layouts")
+    page.fill("#layoutSearch","Swiss")
+    click('[data-layout="CH"]')
     click("#dismissKeys")
     click("#t-sliders")
     click("#languageSettings")
@@ -129,14 +132,14 @@ def exercise_editor(browser):
     click("#targetPicker")
     click("#sheet [data-os=win]")
     click("#doneTarget")
-    click("#practice")
+    page.evaluate("start(true)")
     assert js("!actions.some(a => a[0] === 'Copiar {0}')")
     click("#exit")
     click("#targetPicker")
     click("#sheet [data-os=mac]")
     click("#doneTarget")
     page.reload()
-    click("#practice")
+    page.evaluate("start(true)")
     assert order() == moved + [custom]
     assert js("actions[favorites.at(-1)]") == ["Copiar {0}", "⌘ Space", "MetaLeft Space"]
     click(edit)

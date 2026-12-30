@@ -167,6 +167,10 @@ def check_mac_autotype(page):
         chord('Tab') + chord('Enter') + chord('ControlLeft', 'KeyA')
     )
     assert page.evaluate('!keys.held.size && !keys.latched.size')
+    page.evaluate("setLayout('FR')")
+    autotype('aq')
+    assert page.evaluate('kvm.keys.splice(0)') == chord('KeyQ') + chord('KeyA')
+    page.evaluate("setLayout('ES')")
 
     open_editor(page)
     page.locator('#edidHex').focus()

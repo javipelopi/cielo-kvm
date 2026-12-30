@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="journey.css" />
     <link rel="stylesheet" href="assistant.css" />
     <link rel="stylesheet" href="tuning.css" />
+    <link rel="stylesheet" href="menu-search.css" />
   </head>
   <body>
     <main id="home">
@@ -116,7 +117,6 @@
             <button id="join" class="primary"><span data-translate>Conectar</span><i data-i="arrow"></i></button>
           </form>
           <button class="plain" id="firstRun" data-translate>Configurar paso a paso</button>
-          <button class="ghost" id="practice"><i data-i="pointer"></i><span data-translate>Probar los controles</span></button>
         </section>
       </div>
       <footer><i data-i="shield"></i><span id="transport">Conexión directa por HTTPS</span></footer>
@@ -167,9 +167,9 @@
         <section id="track" hidden aria-label="Panel de ratón relativo"></section>
         <section id="keys" hidden>
           <div class="keyTools">
-            <div id="layouts" class="switch"></div>
+            <button id="layouts" type="button" aria-haspopup="dialog" aria-label="Teclado remoto"></button>
             <button type="button" id="quickAt" aria-label="Enviar @">@</button>
-            <button type="button" id="symbolKeys" aria-controls="rows" aria-pressed="false" aria-label="Símbolos">#+=</button>
+            <button type="button" id="symbolKeys" aria-controls="rows" aria-pressed="false" aria-label="Caracteres especiales">Caracteres especiales</button>
             <button id="keyOS" class="plain grow">macOS</button
             ><button class="plain" data-i="down" aria-label="Cerrar teclado" id="dismissKeys"></button>
           </div>
@@ -198,9 +198,12 @@
     <script src="messages-launch.js"></script>
     <script src="messages-assistant.js"></script>
     <script src="messages-tuning.js"></script>
+    <script src="messages-search.js"></script>
     <script src="icons.js"></script>
     <script src="hid.js"></script>
+    <script src="extra-layouts.js"></script>
     <script src="keys.js"></script>
+    <script src="keyboard-ui.js"></script>
     <script src="media.js"></script>
     <script src="bridge.js"></script>
     <script src="android-target.js"></script>
@@ -218,6 +221,7 @@
     <script src="assistant.js"></script>
     <script src="practice.js"></script>
     <script src="tuning.js"></script>
+    <script src="menu-search.js"></script>
     <script src="app.js"></script>
     <script src="launch.js"></script>
   </body>

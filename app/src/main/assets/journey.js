@@ -91,12 +91,12 @@ const Journey = (() => {
       } else {
         p(tr("Elige el sistema del equipo conectado al KVM. Esto cambia las teclas y los atajos."));
         const system=choices(Object.entries(titles).map(([k,v])=>[v,k]),os,tr("Equipo remoto"));
-        const kb=choices([["Español · ES","ES"],["Deutsch · CH","CH"],["English · US","US"]],layout,tr("Teclado remoto"));
+        const updateLayout=layoutPicker(layout,code=>{ layout=code; });
         system.onchange=()=>{
           os=system.value;
-          kb.value=layout=opts[os==="mac"?"layout":os+"Layout"] || "ES";
+          layout=opts[os==="mac"?"layout":os+"Layout"] || "ES";
+          updateLayout(layout);
         };
-        kb.onchange=()=>layout=kb.value;
         note(modelName(familyMode)+" · "+(network==="tail"?"Tailscale":"LAN"),addr);
         p(tr("Comprueba la huella con un dispositivo de confianza antes de iniciar sesión."));
         next=()=>{
@@ -254,5 +254,5 @@ const Journey = (() => {
     document.addEventListener("visibilitychange",resumed);
     setInterval(watch,1800);
   }
-  return {version,init,setup,privacy,failed,sessionRows,toolRows,report,health};
+  return {version,init,setup,privacy,agents,failed,sessionRows,toolRows,report,health};
 })();

@@ -2,17 +2,21 @@
 
 Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
 
-**[Download 0.8.3](https://github.com/javipelopi/cielo-kvm/releases/latest) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+**[Download 0.8.3 Final](https://github.com/javipelopi/cielo-kvm/releases/latest) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
 The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
 
 ![Cielo KVM desktop connection screen with an address field, optional connection settings and a remote computer picker](docs/desktop.png)
 
-**Android 0.8.3 updates 0.7.0, 0.8.0, 0.8.1 and 0.8.2 in place.** These versions install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
+**Android 0.8.3 Final updates 0.7.0 and 0.8.x in place, including the first 0.8.3 build.** These versions install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
 
-## What’s new in 0.8.3
+## What’s new in 0.8.3 Final
 
-**Type an email address.** Tap `@` on the virtual keyboard or open `#+=` to enter several symbols. On a Mac, [try KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry. Choose the keyboard layout used by the remote computer.
+**Find a control.** Search **More** or **Settings** for a feature such as EDID, scheduled jiggle or scroll direction. Select a result to jump to the matching panel. [Search the menus](docs/guide.md#find-a-control)
+
+**Pick the remote layout.** Search 194 layouts by language, country, key order or code. The 17 primary layouts and 177 additional XKB maps work offline. Use an XKB profile only with a matching input source. [Find a keyboard layout](docs/guide.md#find-a-keyboard-layout)
+
+**Type an email address.** Tap `@` on the virtual keyboard or open **Special characters** to enter several symbols. On a Mac, [try KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry. Choose the keyboard layout used by the remote computer.
 
 **Match a Mac or ultrawide display.** Connect and open **More → Video and display → Monitor EDID**. Save the current EDID, then preview **Match my display** or choose a [Cielo preset](docs/display-profiles.md). Experimental timings require a manual selection. Keep another way to reach your target before applying a profile.
 
@@ -20,7 +24,7 @@ The interface is available in **English, Spanish, German and French**. Use the g
 
 Open **Settings → New session** to keep several computers connected. Each window keeps its own video, input and connection. Use [Android tasks, DeX and home screen shortcuts](docs/android-sessions.md) or open [desktop windows](mac/README.md) side by side.
 
-- **Set up step by step** walks you through LAN or Tailscale, the KVM address and the target keyboard. **Try the controls** includes an offline pointer challenge and simulated virtual media, video and power controls.
+- **Set up step by step** walks you through LAN or Tailscale, the KVM address and the target keyboard. The **Testing assistant** includes an offline pointer challenge and simulated virtual media, video and power controls.
 - **Controls and bandwidth** includes [scheduled mouse movement, scrolling, orientation and live video statistics](docs/controls.md).
 - **Troubleshoot** helps diagnose connection failures. Review the technical report locally before saving. **Privacy and data** lets you [transfer your settings](docs/guide.md#transfer-settings) without exporting passwords.
 - **Agents and API** offers [temporary local MCP access](docs/agents.md) on desktop. Access starts off. You approve every requested click or shortcut.
@@ -29,7 +33,7 @@ Open **Settings → New session** to keep several computers connected. Each wind
 
 ## Quick start
 
-1. Install a [release](https://github.com/javipelopi/cielo-kvm/releases/latest) for Android, macOS, Windows or Linux. The practice button below the connection form lets you try the keyboard, pointer and camera offline.
+1. Install a [release](https://github.com/javipelopi/cielo-kvm/releases/latest) for Android, macOS, Windows or Linux. For offline practice, open the sliders on the connection screen and choose **Testing assistant**.
 2. Connect the target's HDMI output and USB data port to the KVM. For Comet Pro, select **WebRTC (FEC)** in the device console. For JetKVM, finish local setup first.
 3. Pick a saved device in **My KVMs** or enter the KVM address. Cielo checks only that address. Open **Connection** to change Auto to Comet or JetKVM, or to change the LAN or Tailscale group.
 4. Open **Remote computer** to match the target OS and keyboard layout. For example, choose Windows and US for a Windows machine with a US keyboard, even if Cielo runs on Android. You can also select the session title to change this later.

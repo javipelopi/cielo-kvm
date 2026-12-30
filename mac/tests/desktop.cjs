@@ -35,7 +35,7 @@ app.once("browser-window-created", (_event, win) => {
         assert.equal(await run("document.getElementById('join').innerText"), label);
       }
       assert.match(await run('request("probe", {host:"192.0.2.10",provider:"gl"}).catch(e=>e.message)'), /privada/);
-      await run('document.getElementById("practice").click()');
+      await run('start(true)');
       await delay(400);
       const rect = await run('document.getElementById("screen").getBoundingClientRect().toJSON()');
       const pos = {x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2)};
@@ -65,7 +65,7 @@ app.once("browser-window-created", (_event, win) => {
       assert.notEqual(second.webContents.id,wc.id);
       assert.equal(await second.webContents.executeJavaScript("online"),false);
       assert.equal(await run("online && demo"),true);
-      await second.webContents.executeJavaScript('document.getElementById("practice").click()');
+      await second.webContents.executeJavaScript('start(true)');
       assert.equal(await second.webContents.executeJavaScript("online && demo"),true);
       const closed = new Promise(resolve => second.once("closed", resolve));
       second.close();

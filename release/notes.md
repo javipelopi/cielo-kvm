@@ -1,17 +1,19 @@
-**Cielo KVM 0.8.3** adds one-tap symbols and fixes repeated “a” characters during macOS Auto-Type. The Android APK updates 0.7.0 and previous 0.8.x releases in place.
+**Cielo KVM 0.8.3 Final** adds 194 searchable keyboard layouts, a larger **Special characters** panel, and search in **More** and **Settings**. The connection screen now goes straight to setup and sign-in. Offline checks remain in the Testing assistant.
 
-## Try the keyboard
+## Find a control
 
-1. Choose **Remote computer** and select the system and active keyboard layout on the remote machine. ES, CH and US use different key combinations.
-2. Tap `@` on the virtual keyboard. Tap `#+=` to enter several symbols, then **ABC** to return to letters.
-3. On a Mac running Cielo, try a dummy KeePassXC entry with username `aB7@.z` and the Auto-Type sequence `{USERNAME}` only. Focus a blank remote text editor and check for those exact six characters before using real data.
+Try `EDID`, `scroll direction` or `jiggle` in either search field. Select a result or use the arrow keys and Enter. Cielo opens the relevant panel and highlights individual controls without changing their values. The results depend on the KVM and the current session.
 
-If **Typing paused** appears, wait for Auto-Type to finish, dismiss the message and clear any partial input. Check the remote keyboard layout. Some characters cannot be sent on every layout.
+## Choose a layout
 
-## Display profiles and testing
+- Tap the layout code on the keyboard or choose **Remote computer → Remote keyboard layout**. Search by language, country, code or key order. Try `Swiss`, `CH-FR`, `AZERTY`, `Dvorak` or `US-INTL`.
+- Choose the same layout as the remote device. The 17 primary profiles include Spanish ISO, both Swiss layouts, UK and US English, French and German. The 177 additional XKB maps use standard PC positions and require a matching remote input source. They do not provide an input method editor.
+- Tap `@` where available or open **Special characters** for punctuation, currency and accented letters. Scroll for more and use **ABC** to switch back. The available characters vary by layout.
 
-This release includes the 0.8.2 Mac and ultrawide profiles under **More → Video and display → Monitor EDID → Match my display**. Save the current EDID and keep a second way to reach the target before applying a change. There is no timed rollback.
+## Update
 
-Automated checks simulate macOS key events for JetKVM and Comet Pro. Auto-Type with a real Mac and physical KVM still needs verification. The Mac packages use ad hoc signatures without notarization. The Windows package has no project signing certificate.
+Install **Cielo-KVM-0.8.3-final-Android.apk** over 0.7.0 or 0.8.x, including the original 0.8.3. The package and signer stay the same and the Android version code increases to 14. For desktop, use the archive with `0.8.3-final` in its name. The Mac builds use ad hoc signatures without notarization. The Windows build has no project signing certificate.
 
-[Keyboard guide](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/guide.md#type-symbols-and-use-macos-auto-type) · [Hardware testing](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/hardware-testing.md) · [Display profiles](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/display-profiles.md) · [Installation](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/guide.md#install-the-client) · [Privacy](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3/docs/privacy.md)
+Automated checks use simulated KVMs. Check your layout with sample text in a blank editor before using Auto-Type for sensitive data. A physical KVM and target OS can interpret keyboard positions differently.
+
+[Keyboard guide](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3-final/docs/guide.md#find-a-keyboard-layout) · [Menu search](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3-final/docs/guide.md#find-a-control) · [Hardware testing](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3-final/docs/hardware-testing.md) · [Display profiles](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3-final/docs/display-profiles.md) · [Privacy](https://github.com/javipelopi/cielo-kvm/blob/v0.8.3-final/docs/privacy.md)

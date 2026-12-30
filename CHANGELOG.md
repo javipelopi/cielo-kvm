@@ -1,5 +1,13 @@
 # Cielo KVM changes
 
+## 0.8.3 Final · 2026-12-30
+
+- Filter 194 layouts by name, country, language, code or keyboard family. Keep the layout for each target OS across sessions and settings transfers.
+- Browse layout-specific punctuation and accented letters in **Special characters**. Disable the dedicated `@` key when the target layout cannot produce it. Map macOS Unicode Auto-Type on AZERTY.
+- Search **More** or **Settings** to open a relevant submenu and highlight a control without executing its action.
+- Remove the standalone **Try the controls** button from the connection screen. Keep the guided offline checks in the Testing assistant.
+- Use Android build 14 for in-place upgrades and publish separate `v0.8.3-final` packages.
+
 ## 0.8.3 · 2026-12-30
 
 - Send `@` in one tap and keep a panel of layout-specific symbols open for repeated input.
