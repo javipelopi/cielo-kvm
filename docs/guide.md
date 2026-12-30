@@ -9,7 +9,7 @@ Use the globe beside Help on the connection screen, or open **Settings → Inter
 The UI language leaves your remote keyboard layout, shortcuts, device names and profiles unchanged. Match the virtual keyboard to the input layout of the remote machine.
 
 <p>
-  <img src="android.png" alt="Android connection screen with the language globe beside Help" width="300">
+  <img src="android.png" alt="Connection screen in the HTTPS-only build, with the language globe beside Help" width="300">
   <img src="languages.png" alt="Interface language picker with automatic selection and four languages" width="300">
 </p>
 
@@ -71,7 +71,7 @@ Use **Reconnect now** for a manual rebuild. Camera and microphone stay off after
 | Camera, audio and USB | Session toolbar | Available controls depend on the KVM and firmware. Use More for additional tools. |
 
 <p>
-  <img src="remote-computer.png" alt="Remote system and keyboard layout selection" width="280">
+  <img src="remote-computer.png" alt="Swiss keyboard layouts in the remote computer picker" width="280">
   <img src="sign-in.png" alt="JetKVM sign-in after verification" width="280">
 </p>
 
@@ -111,6 +111,8 @@ Open **More** or **Settings** during a session. Both search fields cover both me
 
 For example, search for `EDID` to open the monitor editor, `jiggle` to see the schedule or `scroll direction` to locate the scrolling preference. Searching for `Portuguese` opens the layout picker with that filter ready. Options depend on the session and KVM. Press Escape or clear the text to return to the menu. Searches run locally and do not send keystrokes to the remote computer.
 
+<img src="menu-search.png" alt="Searching Settings for scroll shows two results under Controls and bandwidth, then Mouse" width="280">
+
 ## Find a keyboard layout
 
 Choose **Remote computer → Remote keyboard layout** or tap the layout code on the virtual keyboard. The same chooser appears in setup and Settings. Start typing a name, country, language, code or keyboard family. Select a row to apply it. In guided setup the choice applies when you finish the last step. Cielo remembers a layout for each target OS.
@@ -145,6 +147,8 @@ Choose **Remote computer** and match the system and active input layout at the f
 - Tap `@` on the virtual keyboard to send it directly. The button is disabled when the layout has no `@` mapping. Choose **Special characters** for the available punctuation, currency symbols and accented letters. Scroll or tap the arrows to see more. The panel stays open while you type. Tap **ABC** to return to letters.
 - On a Mac running Cielo, first try KeePassXC Auto-Type with a dummy entry. Set the username to `aB7@.z` and the Auto-Type sequence to `{USERNAME}` only. Focus a blank text editor in the remote video and run Auto-Type. Check the exact text before using real data.
 - If **Typing paused** appears, wait for Auto-Type to finish. Dismiss the message, clear any partial input on the remote computer and check the target layout. Some characters have no keystroke on the selected layout. A layout mismatch can also produce a different printable character without a warning.
+
+<img src="special-characters.png" alt="Special characters and the ABC button in a simulated session" width="280">
 
 ## Align two pointers that stay apart
 

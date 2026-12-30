@@ -6,7 +6,7 @@ Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or
 
 The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
 
-![Cielo KVM desktop connection screen with an address field, optional connection settings and a remote computer picker](docs/desktop.png)
+![Cielo KVM connection screen at desktop width in the HTTPS-only build](docs/desktop.png)
 
 **Android 0.8.3 Final updates 0.7.0 and 0.8.x in place, including the first 0.8.3 build.** These versions install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
 
@@ -17,6 +17,12 @@ The interface is available in **English, Spanish, German and French**. Use the g
 **Pick the remote layout.** Search 194 layouts by language, country, key order or code. The 17 primary layouts and 177 additional XKB maps work offline. Use an XKB profile only with a matching input source. [Find a keyboard layout](docs/guide.md#find-a-keyboard-layout)
 
 **Type an email address.** Tap `@` on the virtual keyboard or open **Special characters** to enter several symbols. On a Mac, [try KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry. Choose the keyboard layout used by the remote computer.
+
+<p>
+  <img src="docs/menu-search.png" width="245" alt="Search results for scroll speed and direction with paths to the mouse settings">
+  <img src="docs/remote-computer.png" width="245" alt="Searching for Swiss German and Swiss French keyboard layouts">
+  <img src="docs/special-characters.png" width="245" alt="Special characters on the Spanish ISO keyboard with a shortcut back to ABC">
+</p>
 
 **Match a Mac or ultrawide display.** Connect and open **More → Video and display → Monitor EDID**. Save the current EDID, then preview **Match my display** or choose a [Cielo preset](docs/display-profiles.md). Experimental timings require a manual selection. Keep another way to reach your target before applying a profile.
 
@@ -39,12 +45,6 @@ Open **Settings → New session** to keep several computers connected. Each wind
 4. Open **Remote computer** to match the target OS and keyboard layout. For example, choose Windows and US for a Windows machine with a US keyboard, even if Cielo runs on Android. You can also select the session title to change this later.
 5. Select **Connect** and check the HTTPS fingerprint on first use. Only JetKVM can use an explicit `http://` address with confirmation. HTTP leaves login and signaling traffic unencrypted.
 6. Check the identified KVM and address, then **Sign in**. If the JetKVM allows access without a password, leave the field empty. Cielo asks for biometric confirmation when a saved Android password is available.
-
-<p>
-  <img src="docs/quick-connect.png" width="245" alt="Two recent KVMs with their model, target system and network">
-  <img src="docs/remote-computer.png" width="245" alt="Target operating system and keyboard layout">
-  <img src="docs/sign-in.png" width="245" alt="Sign in after identifying the KVM">
-</p>
 
 ## Everyday use
 
