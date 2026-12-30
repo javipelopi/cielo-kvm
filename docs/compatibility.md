@@ -1,6 +1,6 @@
 # Cielo KVM compatibility
 
-This matrix covers the features Cielo implements for the **GL.iNet Comet Pro GL-RM10 with firmware 1.10.x** and the **original JetKVM with application version 0.5.12**. Automated tests use simulated devices. Testing on physical hardware, including switching displays with Samsung DeX, is still pending. Other models, including the JetKVM Mini, may offer different features.
+This matrix covers the features Cielo implements for the **GL.iNet Comet Pro GL-RM10 with firmware 1.10.x** and the **original JetKVM with application version 0.5.12**. Automated tests use simulated devices. Physical results can vary by firmware and client, particularly when switching displays with Samsung DeX. Other models, including the JetKVM Mini, may offer different features.
 
 Open **More** and tap the information icon to see which features depend on the KVM. In the tables below, **Local console** means you can open **More → Local console** to use the manufacturer's interface. The browser may ask you to sign in again. **Unavailable** means Cielo has no control for that feature on that KVM.
 

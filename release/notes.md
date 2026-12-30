@@ -1,13 +1,14 @@
-**Cielo KVM 0.9.0** is a prerelease for testing the new Rust and TypeScript client on Android, macOS, Windows and Linux.
+**Cielo KVM 0.9.0** is the stable release of the Rust and TypeScript client for Android, macOS, Windows and Linux. If you already installed the 0.9.0 prerelease, you have the final build. No reinstall is needed.
 
-The interface, saved devices and keyboard layouts carry over from 0.8.3 Final. Rust now handles keyboard and mouse reports, pointer calibration, HDMI profiles and parts of WebRTC negotiation. Each window runs its own local WebAssembly instance. Android users should keep Android System WebView up to date.
+## What changed
 
-## Updating
+- Each window runs a local Rust module through WebAssembly. It handles keyboard and mouse reports, pointer calibration, HDMI profiles and parts of WebRTC negotiation.
+- The shared interface and Electron desktop client now use TypeScript. The Android host continues to handle native controls, connections and biometric storage.
+- Saved devices, custom shortcuts, all 194 keyboard layouts and pointer profiles carry over from 0.8.3 Final. The Testing assistant starts a fresh checklist when you upgrade from an earlier version.
 
-The Android APK keeps the application ID and signing configuration used since 0.7.0. Its version code is 15. Export preferences before testing. Exports exclude passwords and trusted certificate fingerprints. Returning to an older Android build can require uninstalling the newer app and losing its local data.
+## Install or update
 
-On desktop, extract the entire archive for your platform. Mac builds use ad hoc signatures and lack notarization. Windows builds have no project signing certificate.
+- **Android** — Install the signed APK over 0.7.0 or 0.8.x. The package and signing certificate are unchanged. Keep Android System WebView up to date.
+- **Desktop** — Choose the archive for your operating system and processor, then extract the entire ZIP. Mac builds use ad hoc signatures and lack Apple notarization. Windows builds have no project signing certificate.
 
-## What to test
-
-Open the Testing assistant and start with offline practice. Then check pointer alignment, your keyboard layout, video and audio in both directions, and USB with a disposable image on your KVM. The assistant starts a fresh checklist for this version. Automated comparisons use synthetic devices and cannot confirm the behavior of your firmware or physical setup.
+See the [user guide](https://github.com/javipelopi/cielo-kvm/blob/main/docs/guide.md) for setup. To share a compatibility result, include your KVM model, firmware and client platform in the [hardware report](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml). Leave out passwords, private addresses and session recordings.

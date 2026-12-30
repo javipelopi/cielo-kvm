@@ -1,4 +1,4 @@
-# Cielo KVM 0.8.3 Final user guide
+# Cielo KVM 0.9.0 user guide
 
 Use Cielo on Android, macOS, Windows or Linux to control a device connected to a GL.iNet Comet Pro GL-RM10 or an original JetKVM. The **client** is the phone or computer running Cielo. The **target** is the device connected to the KVM.
 
@@ -15,14 +15,16 @@ The UI language leaves your remote keyboard layout, shortcuts, device names and 
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.8.3-final-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.8.3-final).
+On Android 9 or later, install `Cielo-KVM-0.9.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.9.0).
 
-**Already using 0.7.0 or any 0.8.x build, including 0.8.3?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+Keep Android System WebView up to date. If you installed the 0.9.0 prerelease, you already have the final build.
+
+**Already using 0.7.0 or any 0.8.x build?** Install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
 
 **Moving from Android 0.4.0–0.6.0**
 
 1. Keep your previous app installed for now. Note the KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.8.3 Final and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.9.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. After verifying the new app, you may uninstall the old one. Check the version in Android's app info first. Uninstalling removes that installation's local data.
 

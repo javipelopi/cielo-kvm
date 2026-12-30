@@ -2,19 +2,19 @@
 
 Control a computer from your phone or desktop through a **GL.iNet Comet Pro** or **JetKVM**. Connect over your LAN or Tailscale, choose the keyboard profile for the remote device and use the camera and microphone on the device in front of you.
 
-**[Download 0.8.3 Final](https://github.com/javipelopi/cielo-kvm/releases/latest) · Experimental** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+**[Download 0.9.0](https://github.com/javipelopi/cielo-kvm/releases/latest)** · [User guide](docs/guide.md) · [Feature matrix](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
 The interface is available in **English, Spanish, German and French**. Use the globe on the connection screen or **Settings → Interface language** during a session. The remote keyboard layout stays independent.
 
 ![Cielo KVM connection screen at desktop width in the HTTPS-only build](docs/desktop.png)
 
-**Android 0.8.3 Final updates 0.7.0 and 0.8.x in place, including the first 0.8.3 build.** These versions install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
+**Android 0.9.0 updates 0.7.0 and 0.8.x in place.** These versions install separately from 0.4.0–0.6.0. The launcher name remains Cielo KVM. Keep the old installation until you have copied your settings and connected from the new one. [Android installation guide](docs/guide.md#install-the-client)
 
-## 0.9.0 development
+## What’s new in 0.9.0
 
-The shared client and Electron sources now use TypeScript. Rust runs locally in each window through WebAssembly. The Android host still uses Java. See the [build instructions](DEVELOPMENT.md#build-the-shared-client) and [comparisons with the 0.8.3 Final code](docs/upgrade-0.9.0.md). The stable download link above stays on 0.8.3 Final during testing.
+The shared client and Electron sources now use TypeScript. Rust runs locally in each window through WebAssembly. The Android host still uses Java. See the [build instructions](DEVELOPMENT.md#build-the-shared-client) and [comparisons with the 0.8.3 Final code](docs/upgrade-0.9.0.md). If you installed the 0.9.0 prerelease, you already have the final build.
 
-## What’s new in 0.8.3 Final
+## Explore the controls
 
 **Find a control.** Search **More** or **Settings** for a feature such as EDID, scheduled jiggle or scroll direction. Select a result to jump to the matching panel. [Search the menus](docs/guide.md#find-a-control)
 
@@ -87,7 +87,7 @@ Have a Comet Pro or original JetKVM? [Try a short test on your own equipment](do
 
 ## Validation and feedback
 
-The source includes input, local HTTP/HTTPS and WebSocket fixtures, browser UI tests, media negotiation tests and an Electron smoke test. Physical KVM sessions, native macOS and Windows launches and calls on real hardware still need verification. Keep a second access path available when testing power, video modes and USB changes.
+The source includes input, local HTTP/HTTPS and WebSocket fixtures, browser UI tests, media negotiation tests and an Electron smoke test. Results can vary by KVM model, firmware, client platform and target computer. Keep a second access path available when testing power, video modes and USB changes.
 
 [Report a compatibility result](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml) with the KVM model, firmware, client and target. Remove addresses, credentials, private screenshots and connection logs.
 
