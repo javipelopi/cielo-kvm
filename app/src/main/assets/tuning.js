@@ -406,7 +406,7 @@ const CieloTuning = (() => {
     document.addEventListener("visibilitychange",reset);
     window.addEventListener("pagehide",stop);
   }
-  return {entry, schedulePanel, start, stop, input, button, turned, orient, modKey, physical, reset,
+  return {entry, panel, schedulePanel, start, stop, input, button, turned, orient, modKey, physical, reset,
     storageKey, clean, scheduled, inverse, wheel, rateMbps, buffer, display, bitrate,
     get hideCursor(){return config.hideCursor;}, get fec(){return config.fec;}};
 })();

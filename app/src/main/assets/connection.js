@@ -31,7 +31,6 @@ function refreshConnection() {
   $("pass").type = "password";
   $("addressStep").hidden = !!verified;
   $("authStep").hidden = !verified;
-  $("practice").hidden = !!verified;
   $("editUser").hidden = jet();
   $("authHost").textContent = verified?.host || "";
   homeLabels();
@@ -111,7 +110,6 @@ function setupConnection() {
   $("editUser").onclick = editUser;
   $("showPass").onclick = togglePassword;
   $("connect").onsubmit = connect;
-  $("practice").onclick = () => { if (!busy && !verified && !online) start(true); };
 }
 function editUser() {
   if (busy) return;
@@ -215,7 +213,7 @@ async function connect(e) {
   busy = true;
   $("troubleshoot").hidden = true;
   $("connectMsg").hidden = true;
-  const fields = [...$("connect").querySelectorAll("input,button"),$("practice"),$("language"),$("help")];
+  const fields = [...$("connect").querySelectorAll("input,button"),$("language"),$("help")];
   for (const t of fields) t.disabled = true;
   let focusModel = false;
   $("pass").type = "password";

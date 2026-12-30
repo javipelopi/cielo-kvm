@@ -111,14 +111,17 @@ public final class Smoke extends Instrumentation {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity = startActivitySync(launch);
             await("home and native features", "document.readyState === 'complete' && $('hub').offsetWidth > 0"
-                    + " && $('practice').offsetWidth > 0 && deviceFeatures().multiSession");
+                    + " && !$('practice') && $('join').offsetWidth > 0 && deviceFeatures().multiSession");
             await("native EDID display dimensions", "(() => {"
                     + "const {width,height}=JSON.parse(CieloNative.displayPixels()), size=clientPixels();"
                     + "return width>0 && height>0 && size.width===Math.max(width,height)"
                     + " && size.height===Math.min(width,height); })()");
             click("hub");
             assistant();
-            click("practice");
+            click("hub");
+            click("testAssistant");
+            click("testNext");
+            click("testTry");
             await("offline practice", "online && demo && $('pad').offsetHeight > 0");
             exerciseKey();
             runOnMainSync(() -> activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));

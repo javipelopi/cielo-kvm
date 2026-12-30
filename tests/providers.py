@@ -66,7 +66,7 @@ with sync_playwright() as pw:
         click('#targetPicker')
         click('#sheet [data-os='+os_id+']')
         click('#doneTarget')
-        click('#practice')
+        page.evaluate("start(true)")
         click('#quick button')
         assert value('targetOS') == os_id
         assert page.inner_text('#lastKey') != 'Mueve el cursor'
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
         click('#exit')
     value("""localStorage.setItem("hardware",JSON.stringify({samsung:true,spen:true}))""")
     page.reload()
-    click('#practice')
+    page.evaluate("start(true)")
     assert value('targetOS') == 'android'
     click('#target')
     assert page.get_attribute('#sheet [data-os=android]', 'aria-pressed') == 'true'

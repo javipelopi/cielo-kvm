@@ -76,6 +76,7 @@ function toolbox() {
   if (!demo) row("activity", tr("Diagnóstico"), tr("Información del equipo y estadísticas de red"), jet() ? jetDiagnostics : diagnostics);
   row("info", tr("Compatibilidad"), tr("Qué funciones ofrece cada KVM"), compatibility);
   row("external", tr("Consola local"), tr("Red, firmware, seguridad y administración"), localConsole).id = "consoleTool";
+  CieloSearch.attach("tools");
 }
 function previewOnly() {
   if (!demo) return false;

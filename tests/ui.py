@@ -68,10 +68,16 @@ with sync_playwright() as pw:
     };""")
     p.goto('https://cielo.invalid/index.html')
     def click(selector):p.locator(selector).first.click()
+    assert p.locator('#practice').count() == 0
+    def pick(code, query=None):
+        click('#layouts')
+        p.fill('#layoutSearch',query or code)
+        click(f'#layoutResults [data-layout="{code}"]')
+        assert p.inner_text('#layouts') == code
     for w,h in [(320,560),(360,650),(412,845),(840,360),(1200,720),(1920,1080)]:
         p.set_viewport_size(dict(width=w,height=h))
         assert p.evaluate("()=>document.body.scrollWidth<=innerWidth")
-        click('#practice')
+        p.evaluate("start(true)")
         p.evaluate("()=>receive('input','button','right',true)")
         assert p.inner_text('#lastKey')=='Clic derecho'
         p.evaluate("()=>receive('input','button','right',false)")
@@ -79,7 +85,7 @@ with sync_playwright() as pw:
         click('[data-code=MetaLeft]')
         click('[data-code=KeyC]')
         assert p.inner_text('#lastKey')=='⌘ + C'
-        click('#layouts button:has-text("CH")')
+        pick('CH')
         assert p.inner_text('[data-code=KeyY]')=='z'
         check_keyboard_fit(p)
         if w == 320:
@@ -94,9 +100,24 @@ with sync_playwright() as pw:
         click('#symbolKeys')
         assert p.inner_text('#rows [data-code=KeyY]') == 'z'
         if w == 320:
-            click('#layouts button:has-text("US")')
+            pick('US')
             check_character(p, '#quickAt', '⇧ + 2')
-            click('#layouts button:has-text("CH")')
+            assert p.inner_text('#symbolKeys') == 'Caracteres especiales'
+            pick('FR','AZERTY')
+            assert p.inner_text('[data-code=KeyQ]') == 'a'
+            pick('DE','aleman')
+            assert p.inner_text('[data-code=KeyZ]') == 'y'
+            pick('RU','русский')
+            assert p.is_disabled('#quickAt')
+            pick('US-INTL','us intl')
+            check_keyboard_fit(p)
+            click('#symbolKeys')
+            p.wait_for_selector('#symbolGrid [data-symbol]')
+            assert p.locator('#symbolGrid button').count() > 45
+            p.locator('.symbolArrows button').last.click()
+            p.wait_for_function('() => $("symbolGrid").scrollTop > 0')
+            click('#symbolKeys')
+            pick('CH')
         click('#dismissKeys')
         click('#expand')
         p.evaluate("()=>receive('back')")
@@ -105,13 +126,15 @@ with sync_playwright() as pw:
     p.set_viewport_size(dict(width=412,height=845))
     click('#targetPicker')
     click('#sheet [data-os=win]')
+    click('#targetLayout')
     click('#sheet [data-layout=US]')
+    click('#targetLayout')
     assert p.get_attribute('#sheet [data-layout=US]', 'aria-pressed') == 'true'
     click('#sheet [data-layout=ES]')
     click('#doneTarget')
     assert p.inner_text('#device')=='PC'
     assert p.inner_text('#selectedTarget')=='Windows · ES'
-    click('#practice')
+    p.evaluate("start(true)")
     click('#quick button:has-text("Copiar")')
     assert p.inner_text('#lastKey')=='Ctrl + C'
     click('#t-keyboard')
@@ -123,6 +146,7 @@ with sync_playwright() as pw:
     click('[data-code=AltRight]'); assert p.inner_text('[data-code=Digit2]')=='@'
     click('#keyOS')
     click('#sheet [data-os=mac]')
+    click('#targetLayout')
     assert p.get_attribute('#sheet [data-layout=CH]', 'aria-pressed') == 'true'
     click('#doneTarget')
     assert 'macOS' in p.inner_text('#target')
@@ -135,7 +159,7 @@ with sync_playwright() as pw:
     click('#exit')
     p.reload()
     assert p.inner_text('#device')=='PC'
-    click('#practice');click('#t-camera')
+    p.evaluate("start(true)");click('#t-camera')
     p.wait_for_function("()=>document.getElementById('self').videoWidth>0")
     assert p.is_visible('#flipLens')
     click('#flipLens')
@@ -197,7 +221,7 @@ with sync_playwright() as pw:
     click('#close');click('#exit');click('#contents .primary')
     assert p.evaluate("()=>!online && sockets.size===0 && observed.includes('disconnect')")
     # Same session, four display changes with a previously zoomed desktop.
-    click('#practice')
+    p.evaluate("start(true)")
     click('#expand')
     cdp=p.context.new_cdp_session(p)
     for w,h,d in [(1536,824,1.25),(412,842,3.5),(1920,1060,1),(360,710,3)]:

@@ -57,7 +57,10 @@ with sync_playwright() as pw:
     page.fill("#contents input","my-private.ts.net")
     click("#guideNext")
     page.select_option("#contents select:first-of-type","win")
-    page.select_option("#contents select:last-of-type","US")
+    click("#targetLayout")
+    page.fill("#layoutSearch","US")
+    page.press("#layoutSearch","Enter")
+    assert val("$('targetLayout').dataset.current==='US'")
     click("#guideNext")
     page.wait_for_selector("#pass")
     assert val("net==='tail' && targetOS==='win' && opts.winLayout==='US'")
@@ -97,7 +100,7 @@ with sync_playwright() as pw:
       save("custom.shortcuts",[["Test","Ctrl K","ControlLeft KeyK"]]);
       save("tuning.lan.gl.desk.local",{rate:10,armed:true,schedule:{start:"20:00",end:"04:30",days:[6]}});
       save("sessionToken","sensitive-token");
-      save("opts",{layout:"ES",device:"sensitive-camera"});
+      save("opts",{layout:"ES",linuxLayout:"US-INTL",winLayout:"DE",biosLayout:"invalid",device:"sensitive-camera"});
     }""")
     click("#hub")
     click("#privacy")
@@ -107,6 +110,8 @@ with sync_playwright() as pw:
     assert "sensitive-" not in json.dumps(data)
     assert "unlock" not in json.dumps(data) and "armed" not in json.dumps(data)
     assert data["options"]["layout"]=="ES"
+    assert data["options"]["linuxLayout"]=="US-INTL" and data["options"]["winLayout"]=="DE"
+    assert "biosLayout" not in data["options"]
     val("""() => {
       window.backupText=JSON.stringify(saved);
       localStorage.clear();
@@ -127,7 +132,7 @@ with sync_playwright() as pw:
     click("#close")
     print("OK · Preferences round trip, credential exclusions and invalid import rejected")
     val("ops.length=0")
-    click("#practice")
+    page.evaluate("start(true)")
     click("#t-usb")
     click("#contents button:has-text('Cielo-Live.iso')")
     click("#demoEject")

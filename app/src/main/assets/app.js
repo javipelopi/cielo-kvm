@@ -427,27 +427,8 @@ function platformPicker(container) {
     return b;
   }));
 }
-function layoutPicker() {
-  heading(tr("Teclado remoto"));
-  const picker = el("div", null, "switch");
-  for (const code of ["ES", "CH", "US"]) {
-    const chosen = (opts[layoutKey()] || "ES") === code;
-    const b = btn(code, () => {
-      setLayout(code);
-      if (activeView === "settings") settings();
-      else chooseTarget();
-    }, chosen ? "chosen" : "");
-    b.dataset.layout = code;
-    b.setAttribute("aria-pressed", String(chosen));
-    picker.append(b);
-  }
-  section.append(picker);
-  p(layoutName() + tr(" · usa la misma distribución en el ordenador"));
-}
-function layoutName() {
-  return {ES: tr("Español ISO"), CH: tr("Suizo alemán"), US: tr("Inglés de EE. UU.")}[opts[layoutKey()] || "ES"];
-}
 function setLayout(code) {
+  if (!Keys.layouts.includes(code)) return;
   opts[layoutKey()] = code;
   save("opts", opts);
   selectOS(targetOS, false, true);
@@ -624,45 +605,36 @@ $("symbolKeys").onclick = () => {
   keys.clearLatches();
   drawKeys();
 };
-function symbolRows(layout) {
-  const glyphs = Keys.symbols(layout,targetOS);
-  const rows = [];
-  for (let i=0; i<4; i++) {
-    rows.push(glyphs.slice(Math.floor(i*glyphs.length/4),Math.floor((i+1)*glyphs.length/4))
-      .map(c => [null,c,1]));
-  }
-  rows.push([["Tab","⇥",1],["ArrowLeft","←",1],["Space",tr("espacio"),3],["ArrowRight","→",1],
-    ["Backspace","⌫",1.4],["Enter","↵",1.4]]);
-  return rows;
-}
+$("layouts").onclick = () => showLayoutPicker();
 function drawKeys() {
   if (!keys || $("keys").hidden) return;
-  $("layouts").replaceChildren(
-    ...["ES", "CH", "US"].map((lang) =>
-      btn(
-        lang,
-        () => {
-          setLayout(lang);
-          toast(layoutName() + tr(" · usa la misma distribución en el ordenador"));
-        },
-        (opts[layoutKey()] || "ES") === lang ? "chosen" : "",
-      ),
-    ),
-  );
-  const toggle = $("symbolKeys"), layout = opts[layoutKey()] || "ES";
-  toggle.textContent = symbolMode ? "ABC" : "#+=";
+  const toggle=$("symbolKeys"), layout=opts[layoutKey()] || "ES";
+  const picker=$("layouts");
+  picker.replaceChildren(el("span",layout));
+  picker.insertAdjacentHTML("beforeend",icon("down"));
+  picker.title=layoutName(layout);
+  picker.setAttribute("aria-label",tr("Teclado remoto")+" · "+picker.title);
+  $("quickAt").disabled=!Keys.supports("@",layout,targetOS);
+  $("quickAt").title=$("quickAt").disabled ? tr("No disponible en esta distribución") : tr("Enviar @");
+  toggle.textContent=symbolMode ? "ABC" : tr("Caracteres especiales");
   toggle.setAttribute("aria-pressed",String(symbolMode));
-  toggle.setAttribute("aria-label",symbolMode ? tr("Letras") : tr("Símbolos"));
-  const rows = symbolMode ? symbolRows(layout) : android ? AndroidTarget.layout(keys, layout)
-    : keys.layout(layout, !appleTarget());
+  toggle.setAttribute("aria-label",symbolMode ? tr("Letras") : tr("Caracteres especiales"));
+  const rows = symbolMode ? [
+    [["Tab","⇥",1],["ArrowLeft","←",1],["Space",tr("espacio"),3],["ArrowRight","→",1],
+      ["Backspace","⌫",1.4],["Enter","↵",1.4]]
+  ] : android ? AndroidTarget.layout(keys, layout) : keys.layout(layout, !appleTarget());
+  const identity=[layout,targetOS,CieloI18n.language].join(".");
+  if (symbolMode && $("symbolGrid") && $("rows").dataset.map===identity) return;
+  $("rows").dataset.map=identity;
+  symbolSize.disconnect();
   $("rows").replaceChildren(
+    ...(symbolMode ? [specialCharacterPanel(layout)] : []),
     ...rows.map((row) => {
       const r = el("div", null, "keyRow");
       for (const [code, label, size] of row) {
         const b = btn(
           code === "MetaLeft" && targetOS === "linux" ? "Super" : label,
           () => {
-            if (code === null) return typeSymbol(label);
             if (!demo && (!actual.video || hid.status() !== "ready")) {
               toast(tr("Espera a que haya imagen y control."));
               return;
@@ -672,8 +644,7 @@ function drawKeys() {
           },
           "key" + (keys.active(code) ? " on" : ""),
         );
-        if (code === null) b.dataset.symbol = label;
-        else b.dataset.code = code;
+        b.dataset.code = code;
         b.style.flex = size + " 1 0";
         r.append(b);
       }
@@ -683,7 +654,7 @@ function drawKeys() {
 }
 function keyboard(show = $("keys").hidden) {
   if (show) closeTrack();
-  if (!show) { symbolMode = false; keys?.releaseAll(); }
+  if (!show) { symbolMode = false; keys?.releaseAll(); symbolSize.disconnect(); $("rows").replaceChildren(); }
   $("keys").hidden = !show;
   $("session").classList.toggle("typing", show);
   drawKeys();
@@ -715,14 +686,16 @@ function physical(e, down) {
   e.preventDefault();
   if (e.repeat) return;
   // macOS Unicode events (including KeePassXC Auto-Type) can report virtual
-  // key 0, i.e. KeyA, for every character. Convert just the mismatched glyph.
+  // key 0, i.e. KeyA, for every character. Even "a" needs mapping on AZERTY.
   // Ordinary hardware shortcuts, Tab and Enter stay on the physical path.
+  const layout = opts[layoutKey()] || "ES";
   if (desktopClient && window.CieloPlatform === "darwin" && e.code === "KeyA" &&
-      !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.key && e.key !== "a" &&
+      !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.key &&
+      (e.key !== "a" || (Keys.supports("a",layout,targetOS) && Keys.textPlan("a",layout,targetOS)[0][0] !== "KeyA")) &&
       !(e.key === "A" && e.getModifierState?.("CapsLock")) && !keys.held.has("KeyA")) {
     if (!down || e.isComposing) return;
     try {
-      if (keys.character(e.key,opts[layoutKey()] || "ES",targetOS)) return;
+      if (keys.character(e.key,layout,targetOS)) return;
     } catch (_) { /* Never include the event's text in diagnostics. */ }
     // Block the rest of the sequence, including submission of a partial field.
     const reason = tr("No se pudo enviar un carácter. Comprueba el campo remoto y la distribución del teclado antes de continuar.");
@@ -1346,6 +1319,7 @@ function settings() {
       startConference();
     });
   }
+  CieloSearch.attach("settings");
   function toggle(k) {
     opts[k] = !opts[k];
     save("opts", opts);

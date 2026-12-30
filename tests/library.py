@@ -331,6 +331,8 @@ with sync_playwright() as pw:
     p.fill("#host","station.local")
     click("#targetPicker")
     click("#sheet [data-os=win]")
+    click("#targetLayout")
+    p.fill("#layoutSearch","Suizo")
     click("#sheet [data-layout=CH]")
     click("#doneTarget")
     click("#options summary")

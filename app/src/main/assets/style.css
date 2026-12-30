@@ -663,16 +663,6 @@ footer svg {
   color: #9cb1c8;
   text-align: right;
 }
-#layouts {
-  padding: 3px;
-  border-radius: 11px;
-}
-#layouts button {
-  padding: 0 13px;
-  height: 28px;
-  font-size: 12px;
-  border-radius: 8px;
-}
 .keyRow {
   display: flex;
   gap: 3px;
@@ -1014,7 +1004,6 @@ code {
   .top #help { margin-left: 0; width: 33px; }
   .brand { font-size: 21px; gap: 3px; }
   .brand svg { width: 28px; }
-  #layouts button { padding: 0 8px; }
 }
 @media (max-height: 515px) and (min-width: 600px) {
   .top { width: 49%; }
@@ -1278,26 +1267,104 @@ h1 strong { font-weight: inherit; }
 #edidChoices { text-overflow: ellipsis; }
 #edidAlternative { font-size: 13px; height: auto; min-height: 40px; padding: 6px; }
 
-.keyTools { gap: clamp(4px, 1.5vw, 12px); }
-#layouts { flex: none; }
-#quickAt, #symbolKeys {
+/* Keep the toolbar in one row even in a narrow DeX window. */
+.keyTools {
+  gap: clamp(4px, 1.3vw, 12px);
+  overflow: visible;
+}
+#layouts, #quickAt, #symbolKeys {
   flex: none;
   min-width: 36px;
-  height: 34px;
-  padding: 0 8px;
+  height: 36px;
+  padding: 0 10px;
   background: var(--soft);
   color: var(--mint);
-  border-radius: 9px;
+  border-radius: 10px;
   font-size: 13px;
 }
-#quickAt { font-size: 18px; }
-#symbolKeys[aria-pressed="true"] { background: var(--mint); color: #052522; }
-#rows .key[data-symbol] { background: #233044; font-size: 17px; }
-#rows .key[data-symbol]:active { background: #436886; }
-#dismissKeys { flex: none; min-width: 30px; min-height: 32px; }
-@media (max-width: 390px) {
-  .keyTools { padding-inline: 0; gap: 4px; }
-  #layouts button { padding: 0 6px; }
-  #symbolKeys, #quickAt { padding: 0 5px; min-width: 32px; }
-  #keyOS { font-size: 11px; padding-inline: 0; }
+#layouts { gap: 3px; max-width: 108px; }
+#layouts span, #keyOS {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+#layouts svg { width: 14px; height: 14px; }
+#quickAt { font-size: 18px; }
+#symbolKeys { flex: 0 1 auto; min-width: 85px; line-height: 1.15; }
+#symbolKeys[aria-pressed="true"] { background: var(--mint); color: #052522; }
+#dismissKeys { flex: none; min-width: 30px; min-height: 34px; }
+#keyOS { flex: 1 0 75px; }
+@media (max-width: 455px) {
+  .keyTools { padding-inline: 0; gap: 4px; }
+  #layouts { max-width: 76px; font-size: 11px; padding: 0 5px; }
+  #symbolKeys, #quickAt { padding: 0 4px; min-width: 32px; }
+  #symbolKeys { flex: 1 1 110px; min-width: 80px; font-size: 12px; overflow-wrap: anywhere; }
+  #keyOS { flex: 0 0 65px; font-size: 11px; padding-inline: 0; }
+}
+.symbolPanel {
+  --glyph: clamp(35px, 5.5vh, 50px);
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.symbolGrid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px,1fr));
+  grid-auto-rows: var(--glyph);
+  align-content: start;
+  height: calc(4 * var(--glyph) + 12px);
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #547482 transparent;
+  scroll-snap-type: y proximity;
+}
+.symbolGrid .key {
+  background: #233044;
+  height: var(--glyph);
+  font-size: 18px;
+  unicode-bidi: isolate;
+  scroll-snap-align: start;
+}
+.symbolGrid .key:active { background: #436886; }
+.symbolArrows { display: flex; flex-direction: column; gap: 4px; }
+.symbolArrows button { flex: 1; width: 34px; color: var(--mint); }
+.symbolArrows button:disabled { opacity: .36; }
+@media (max-height: 515px) {
+  .symbolPanel { --glyph: clamp(24px, 8vh, 36px); }
+}
+@media (min-width: 600px) {
+  .symbolGrid { grid-template-columns: repeat(auto-fill, minmax(46px,1fr)); }
+  .symbolArrows button { width: 44px; }
+}
+#targetLayout { scroll-margin-top: 132px; }
+#targetLayout .sub { color: var(--mint); }
+#layoutSearch { font-size: 14px; }
+#layoutSearch:focus { border-color: var(--mint); }
+.layoutChooser { margin: 4px 0 12px; }
+.layoutCount { color: var(--muted); font-size: 12px; padding: 6px 1px; }
+.layoutList { max-height: min(43dvh, 430px); overflow-y: auto; overscroll-behavior: contain; }
+.layoutOption {
+  width: 100%;
+  padding: 9px;
+  min-height: 48px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.layoutOption[aria-pressed="true"] { background: #19363b; color: var(--mint); }
+.layoutOption:focus-visible { outline-offset: -2px; }
+.layoutCode {
+  width: 72px;
+  color: var(--mint);
+  background: var(--soft);
+  font-size: 11px;
+  text-align: center;
+  border-radius: 7px;
+  padding: 5px 3px;
+}
+.layoutHint { margin: 9px 0 0; font-size: 12px; }
