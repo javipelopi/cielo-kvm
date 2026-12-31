@@ -3,7 +3,8 @@
 // The app, the generated guides and this page all use the same resolver.
 // Only selection, filtering and display belong here.
 function comparison(catalog) {
-  const {features, profiles, clients, releases} = catalog;
+  const {features, profiles, clients} = catalog;
+  const releases = catalog.builds || catalog.releases;
   const statuses = {
     supported: "Supported", conditional: "Requires setup", console: "Local console",
     unavailable: "Unavailable", unknown: "Unknown"
@@ -124,7 +125,7 @@ function mountComparison(catalog) {
     firmware.setAttribute("aria-describedby", hint.id);
     options(model, catalog.profiles.map(p => [p.id, p.name]));
     options(client, Object.entries(catalog.clients));
-    options(release, catalog.releases.map((v, i) => [v, i === 0 ? v + " · latest" : v]));
+    options(release, (catalog.builds || catalog.releases).map((v, i) => [v, i === 0 ? v + " · latest" : v]));
     model.onchange = () => {
       firmware.value = view.profile(model.value).baseline;
       revision.value = "";
