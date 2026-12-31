@@ -136,7 +136,7 @@ const JetDriver = (function (host: Window) {
           new TextEncoder().encode(name).length > (jet ? 244 : 255))
         throw Error(tr("Elige un nombre de archivo sencillo, sin rutas."));
       if (jet && (!validName(name) || !/\.(iso|img)$/i.test(name)))
-        throw Error(tr("JetKVM necesita un nombre de imagen terminado en .iso o .img."));
+        throw Error(tr("Para usar la imagen con JetKVM, su nombre debe terminar en .iso o .img."));
       return name;
     }
 
@@ -225,7 +225,7 @@ const JetDriver = (function (host: Window) {
             if (name === "speaker") {
               const link = this.link;
               tasks.push(this.rpc("setAudioConfig", { params: { enabled: false } }).catch(() => {
-                if (link === this.link) this.onError?.(tr("Audio silenciado. JetKVM no confirmó la desactivación."));
+                if (link === this.link) this.onError?.(tr("Cielo ha silenciado el audio, pero JetKVM no ha confirmado que haya dejado de enviarlo."));
               }));
             }
           }
@@ -252,7 +252,7 @@ const JetDriver = (function (host: Window) {
           if (!current()) return;
           try {
             if (name === "speaker") {
-              if (!this.audio?.srcObject) return media.fail(tr("JetKVM no ha negociado una pista de audio."));
+              if (!this.audio?.srcObject) return media.fail(tr("La sesión de JetKVM no tiene pista de audio."));
               await this.rpc("setAudioConfig", { params: { enabled: true } });
               if (!current()) return;
               if (!(await this.rpc("getAudioConfig"))?.enabled)
@@ -378,7 +378,7 @@ const JetDriver = (function (host: Window) {
           if (blob.size > target) quality = Math.max(0.18, quality * 0.82);
           else if (blob.size < target * 0.75) quality = Math.min(limit, quality + 0.025);
           if (blob.size > maxSize) {
-            if (quality <= 0.18) media.fail(tr("La imagen supera el tamaño admitido por la cámara USB."));
+            if (quality <= 0.18) media.fail(tr("La imagen es demasiado grande para la cámara USB."));
             return;
           }
           const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -658,7 +658,7 @@ const JetDriver = (function (host: Window) {
     rpc(method: string, params?: Record<string, unknown>): Promise<unknown>;
     rpc(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
       return new Promise((resolve, reject) => {
-        if (!methods.has(method)) throw Error(tr("Operación no disponible en Cielo."));
+        if (!methods.has(method)) throw Error(tr("Opción no disponible en Cielo."));
         if (this.state !== "ready" || !this.link?.rpc) throw Error(tr("JetKVM no está conectado."));
         if (method === "getUSBState" && this.link.usbState) return resolve(this.link.usbState);
         if (["mountWithStorage", "startStorageFileUpload"].includes(method) &&
@@ -919,7 +919,7 @@ const JetDriver = (function (host: Window) {
         const { alreadyUploadedBytes: offset, dataChannel } = result ?? {};
         if (!this.link?.pc || !Number.isSafeInteger(offset) || offset < 0 || offset >= size ||
             typeof dataChannel !== "string" || !/^upload_[a-z0-9-]{1,80}$/i.test(dataChannel))
-          throw Error(tr("No se puede reanudar esta imagen. Prueba con otro nombre."));
+          throw Error(tr("No se puede reanudar la subida de esta imagen. Prueba con otro nombre."));
         const channel = this.link.pc.createDataChannel(dataChannel);
         await new Promise<void>((resolve, reject) => {
           let sent = offset, received = offset, busy = false, done = false, timer: number;
@@ -985,7 +985,7 @@ const JetDriver = (function (host: Window) {
             return filename;
           }
         }
-        throw Error(tr("JetKVM no ha confirmado el archivo completo."));
+        throw Error(tr("JetKVM no ha confirmado que haya recibido todo el archivo."));
       } finally {
         if (this.uploading === task) this.uploading = null;
       }

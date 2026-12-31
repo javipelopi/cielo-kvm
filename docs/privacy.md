@@ -4,28 +4,29 @@ Effective December 29, 2026. This policy covers Cielo KVM for Android, macOS, Wi
 
 ## What leaves your device
 
-Cielo has no account service, advertising or analytics backend. The project does not sell your data. You select the KVM address. Cielo connects to it over your network or an existing Tailscale connection. Network and DNS providers handle connections under their own policies.
+Cielo connects to the KVM address you choose over your network or an existing Tailscale connection. Your network and DNS providers handle those connections under their own policies. Cielo has no account service, advertising or analytics backend. The project does not sell your data.
 
 - The KVM receives your login information, connection details, input and device commands. It sends screen video, status and any enabled audio to Cielo. The connected computer receives the input and any enabled virtual peripherals.
-- Camera and microphone access are optional. If you enable them in a live session, media goes to the KVM for forwarding to the target. Meeting software and other people with access to the target may see, hear or record it. Use the toolbar to stop sharing. Offline practice keeps the camera and microphone local.
-- You choose what to type, paste, upload or mount. Network images may cause the KVM to contact the server hosting the image. Files stored on the KVM can remain there after disconnection. Use the KVM's own controls to unmount or delete them.
-- The vendor console opens separately and has its own login and data practices. A Tailscale connection is configured outside Cielo.
-- Desktop MCP access is off by default. With your permission a local client can request images of the remote screen for up to 15 minutes. It may send them to its AI provider. Optional control requires separate approval for each click or key combination. Stop access with the MCP button. The KVM's own agent settings are independent.
+- You choose whether to use the camera or microphone. In a live session, Cielo sends the audio or video you enable to the KVM, which forwards it to the remote computer. Meeting software and anyone with access to that computer may see, hear or record it. Use the toolbar to stop sharing. In offline practice, the camera and microphone stay local.
+- You decide what to type, paste, upload or mount. If you mount a network image, the KVM may contact the server hosting it. Files you store on the KVM may stay there after you disconnect. Use the KVM’s controls to unmount or delete them.
+- The manufacturer’s console opens separately and has its own login and data practices. You configure Tailscale outside Cielo.
+- Desktop MCP access is off by default. If you allow it, a local client can request images of the remote screen for up to 15 minutes. That client may send the images to its AI provider. If you also enable control, you must approve each click or key combination separately. Use the MCP button to stop access. The KVM has its own independent agent settings.
 
 ## Local storage and security
 
 Cielo stores connection names, addresses, usernames, preferences, shortcuts, calibration data and approved certificate fingerprints on this device. Verify a new fingerprint independently. The Play build requires HTTPS. The GitHub build can also connect to JetKVM over HTTP after a warning. HTTP exposes login and signaling data to network observers.
 
-On compatible Android devices you can save passwords for verified HTTPS connections. Android Keystore protects the encryption key. Android performs the biometric check and Cielo never receives biometric templates. Desktop has no saved-password feature. A pinned launcher shortcut exposes its label and a random identifier to your launcher.
+On compatible Android devices, you can save passwords for verified HTTPS connections. Android Keystore protects the encryption key. Android checks your biometrics. Cielo never receives your biometric templates. The desktop app doesn’t save passwords. When you pin a shortcut, your launcher can see its label and a random identifier.
 
 ## Your choices
 
 - Open **Settings → Privacy and data** to stop camera or microphone capture. Revoke device permissions in system settings. Disconnect each open session separately.
 - Choose **Remove saved password** during a session or forget the device under **My KVMs**. Forgetting a device also clears local trust and credentials for that address. To remove all Cielo preferences, clear Android app storage or remove the desktop user profile after quitting the app.
-- Saved screenshots, recordings, downloaded files and settings backups remain wherever you saved them until you delete them. Check any cloud sync enabled for that location. Backups include names, addresses and custom shortcuts. Keep them private.
-- The testing assistant keeps checklist outcomes and symptom categories locally for each KVM and separate offline practice. Clear them with **Clear results**. Forgetting a saved KVM clears its checklist. Test reports include the app version, client type, model family where applicable and test outcomes. Current technical diagnostics are optional. You can review the exact contents before saving or opening the Android share sheet. Sharing gives the chosen app or recipient the data you reviewed. Deleting your local results does not delete copies already exported or shared.
-- Troubleshooting reports contain selected technical details such as the device family, connection state, network type, resolution and media statistics. You review them before saving. Cielo never automatically uploads a report. Remove sensitive information before voluntarily posting anything.
+- Screenshots, recordings, downloaded files and settings backups stay where you saved them until you delete them. Check whether that location syncs to the cloud. Keep backups private because they include names, addresses and custom shortcuts.
+- The testing assistant stores results and symptom categories on your device, separately for each KVM and for offline practice. Choose **Clear results** to erase them. Forgetting a KVM also clears its checklist. Copies you’ve exported or shared remain outside the app.
+- Test reports include the app version, client type, model family where applicable and test results. You choose whether to include current diagnostics. You can see exactly what’s in the report before saving it or opening the Android share sheet. If you share it, the app or recipient you select receives that data.
+- Troubleshooting reports include technical details such as the device family, connection state, network type, resolution and media statistics. You review them before saving. Cielo never uploads a report automatically. Remove sensitive details before posting a report.
 
 ## Contact
 
-Use the [Cielo KVM issue tracker](https://github.com/javipelopi/cielo-kvm/issues) for general privacy questions or to request a private contact route. It is public. Do not include addresses, tokens, passwords, images of your screen or personal information. Cielo maintainers cannot remotely access or erase data on your devices.
+The [Cielo KVM issue tracker](https://github.com/javipelopi/cielo-kvm/issues) is public. Use it for general privacy questions or to ask how to get in touch privately. Leave out addresses, tokens, passwords, screenshots and personal information. Cielo maintainers cannot access or erase data on your devices remotely.

@@ -2,22 +2,26 @@
 
 ## Work with two KVMs
 
-1. Connect to the first computer. Open **Settings → New session**. On the connection screen, use **Sessions and privacy → New session**.
-2. Choose a different KVM in the new Android task. Switch between tasks in Recents. On supported devices, arrange the windows in split screen or Samsung DeX.
-3. Focus the intended window before typing. Switching focus releases pressed keys and mouse buttons, cancels a running key sequence and stops local recording, speaker playback, camera and microphone. Turn audio or capture back on where needed. A system permission prompt can temporarily take focus while you approve a camera or microphone request.
-4. Disconnect each computer separately. Closing one window leaves the other window running. A mounted disk remains connected at the hardware until you eject it.
+1. Connect to the first computer, then choose **Settings → New session**. If you’re on the connection screen, use **Sessions and privacy → New session** instead.
+2. In the new window, choose a different KVM. Use Recents to switch between the two Android tasks. On supported devices, you can also put the windows side by side in split screen or Samsung DeX.
+3. Select the window you want before typing. When a window loses focus, Cielo releases held keys and mouse buttons, cancels any running key sequence, stops local recording and turns off the speaker, camera and microphone. Turn these back on as needed. Even the Android camera or microphone permission prompt can briefly take focus.
+4. Disconnect each computer separately. Closing one window leaves the other running. A mounted disk stays connected to the KVM until you eject it.
 
-Each window has its own WebView, input surface and native KVM connection. Android may pause background rendering or reclaim a task under memory pressure. A reclaimed task needs a fresh connection. The list of saved KVMs, trusted certificates and user preferences is shared. Changing video, power or USB settings on the KVM itself affects other clients connected to that same hardware.
+Each window has its own WebView, input surface and native KVM connection. Android can pause a background window or close its task to free memory. If Android closes the task, reconnect to the KVM.
+
+Both windows share saved KVMs, trusted certificates and preferences. If you change video, power or USB settings on a KVM, the change also affects other clients connected to it.
 
 ## Add a home screen shortcut
 
-In **My KVMs**, tap **•••** beside a saved computer, select **Add to home screen**, choose a public label and confirm the launcher prompt. This option appears only when the launcher supports pinning. A shortcut opens its own task and starts normal verification. Biometric and password requirements still apply. Forgetting the KVM removes the local shortcut target and requests that the launcher disable the corresponding shortcut.
+If your launcher supports pinning, open **My KVMs** and tap **•••** beside a saved computer. Select **Add to home screen**, choose a label others can see and confirm the launcher prompt.
+
+The shortcut opens a separate task. Cielo verifies the KVM as usual and asks for biometrics or a password when required. If you forget the KVM, Cielo removes the local shortcut target and asks the launcher to disable the shortcut.
 
 The launcher receives the label, icon and a random identifier. The address stays in app-private storage. Use a generic label if your home screen is visible to other people. Shortcuts are local to this device and are excluded from preference exports.
 
 ## Play and GitHub builds
 
-The Google Play build requires HTTPS to connect to either model. A JetKVM serving only HTTP needs an HTTPS endpoint. The GitHub edition retains the explicit HTTP option for JetKVM with a warning. With HTTP, sensitive traffic, including passwords, can be read by anyone able to observe that traffic. Use HTTPS wherever possible.
+The Google Play build requires HTTPS for both models. If your JetKVM only serves HTTP, you’ll need an HTTPS endpoint to use that build. The GitHub edition lets you choose HTTP for JetKVM after a warning. Anyone who can observe the HTTP traffic can read sensitive data, including your password. Use HTTPS wherever possible.
 
 ## Verification
 

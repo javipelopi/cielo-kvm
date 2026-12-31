@@ -19,7 +19,7 @@ const TestAssistant = (() => {
   const scope = () => live() ? (jet() ? "JetKVM" : "Comet") : tr("Práctica sin conexión");
   const status = () => ({pass:tr("Correcto"),fail:tr("Fallo"),skip:tr("Omitido"),pending:tr("Pendiente")});
   const issues = () => ({unexpected:tr("Resultado inesperado"),missing:tr("Función no disponible"),offset:tr("Puntero desalineado"),frozen:tr("Imagen congelada o sin señal"),
-    wrongTarget:tr("Entrada enviada al equipo incorrecto"),stuck:tr("Tecla o botón bloqueado"),audio:tr("Problema de sonido"),privacy:tr("La captura o el acceso siguieron activos"),crash:tr("La aplicación se cerró")});
+    wrongTarget:tr("Entrada enviada al equipo incorrecto"),stuck:tr("Tecla o botón bloqueado"),audio:tr("Problema de sonido"),privacy:tr("La captura o el acceso siguieron activos"),crash:tr("La aplicación se cerró de repente")});
   const prefix = "tests.1.";
   const keyFor = (d: DeviceRef) => prefix+CieloTuning.storageKey(d);
   const storage = () => live() ? keyFor({network:net,provider,host:profiles[profileKey()]?.host || ""}) : prefix+"practice";
@@ -29,27 +29,27 @@ const TestAssistant = (() => {
     const hardware=live(), f=deviceFeatures();
     const items: Check[]=[];
     const add=(id: string,ic: string,name: string,instruction: string,expect: string,open?: (() => unknown) | null)=>items.push({id,ic,name,instruction,expect,open});
-    if (hardware) add("connect","monitor",tr("Identificación del KVM"),tr("Compara el modelo y la imagen de la sesión con el equipo que elegiste."),tr("El modelo es correcto y ves la pantalla del equipo elegido."));
-    add("pointer","pointer",tr("Precisión del puntero"),hardware?tr("Mueve el ratón al centro y a las cuatro esquinas. Espera a que se detenga en cada punto."):tr("Toca o pulsa los cuatro círculos numerados en orden."),
-      hardware?tr("Las puntas de ambos punteros coinciden al detenerse."):tr("Cada toque avanza al siguiente círculo. Al final aparece la confirmación de cuatro aciertos."),hardware?null:Practice.challenge);
+    if (hardware) add("connect","monitor",tr("Identificación del KVM"),tr("Comprueba el modelo de KVM y la pantalla del ordenador al que te has conectado."),tr("El modelo es correcto y ves la pantalla del equipo elegido."));
+    add("pointer","pointer",tr("Precisión del puntero"),hardware?tr("Mueve el puntero al centro de la pantalla y luego a cada esquina. Haz una pausa en cada punto."):tr("Toca o pulsa los cuatro círculos numerados en orden."),
+      hardware?tr("Al parar, las puntas de los dos punteros coinciden."):tr("Cada toque avanza al siguiente círculo. Al final aparece la confirmación de cuatro aciertos."),hardware?null:Practice.challenge);
     add("keyboard","keyboard",tr("Pulsaciones y atajos"),hardware?tr("En un editor vacío, escribe Cielo 123. Selecciona el texto, cópialo y pégalo al final."):tr("Abre el teclado virtual. Pulsa A, luego 1 y después la barra espaciadora."),hardware?tr("Ves Cielo 123 dos veces y no queda ninguna tecla pulsada."):tr("El indicador muestra cada tecla al pulsarla."));
-    if (samsung) add("dex","monitor","Samsung DeX",tr("Pasa la sesión del móvil al monitor DeX y luego vuelve al móvil."),tr("En ambos sentidos, la imagen se ajusta a la ventana sin recortes ni zoom residual."));
+    if (samsung) add("dex","monitor","Samsung DeX",tr("Pasa la sesión del móvil al monitor DeX y luego vuelve al móvil."),tr("Cada vez que cambias de pantalla, la imagen vuelve a encajar en la ventana sin recortes ni ampliaciones."));
     if (spen()) add("pen","mouse","S Pen",tr("Mantén pulsado el botón lateral y toca una zona vacía con la punta del S Pen."),tr("Se registra un clic derecho sin abrir el menú de Samsung."));
-    if (hardware && (desktopClient || f.multiSession)) add("windows","plus",tr("Aislamiento de sesiones"),tr("Abre otra sesión con otro KVM. En dos editores vacíos, escribe A en uno y B en el otro."),tr("Cada equipo recibe solo su letra y ambas sesiones siguen conectadas."));
+    if (hardware && (desktopClient || f.multiSession)) add("windows","plus",tr("Aislamiento de sesiones"),tr("Abre una segunda sesión con otro KVM. Abre un documento en blanco en cada equipo. Escribe A en el primero y B en el segundo."),tr("Solo ves la A en el primer equipo y la B en el segundo. Ambas sesiones siguen conectadas."));
     add("camera","camera",tr("Imagen de la cámara"),hardware?tr("En una llamada privada, activa la cámara. Cambia de lente y gira el móvil si es posible. Apaga la cámara."):tr("Activa la cámara de prueba, comprueba la vista previa y apágala."),tr("La imagen aparece bien orientada y la captura se detiene al apagar la cámara."));
-    add("audio","mic",tr("Sonido y micrófono"),hardware?tr("En una llamada privada, activa el altavoz y el micro. Habla y escucha. Silencia el micro y vuelve a hablar."):tr("Activa el micrófono, di unas palabras y desactívalo."),hardware?tr("El sonido llega en ambos sentidos. Al silenciarte, solo tú sigues oyendo a la otra persona."):tr("Las barras se mueven al hablar y desaparecen al apagar el micro."));
-    add("usb","usb",tr("Montaje y expulsión USB"),hardware?tr("Si la unidad está libre, monta una ISO de prueba de solo lectura. Compruébala en el equipo y expúlsala."):tr("Monta Cielo-Live.iso en la simulación. Vuelve a abrir USB y expúlsala."),hardware?tr("El equipo muestra el contenido de la ISO y deja de mostrarlo al expulsarla."):tr("El nombre aparece en la pantalla de prueba y desaparece al expulsar la imagen."),
+    add("audio","mic",tr("Sonido y micrófono"),hardware?tr("En una llamada privada, activa el altavoz y el micro. Intercambia unas palabras con la otra persona. Silencia el micro y vuelve a hablar."):tr("Activa el micrófono, di unas palabras y desactívalo."),hardware?tr("Al principio os oís los dos. Cuando silencias el micro, sigues oyendo a la otra persona, pero ella ya no te oye."):tr("Las barras se mueven al hablar y desaparecen al apagar el micro."));
+    add("usb","usb",tr("Montaje y expulsión USB"),hardware?tr("Si nadie está usando la unidad, monta una ISO de prueba en modo de solo lectura. Comprueba su contenido en el ordenador y expúlsala."):tr("Monta Cielo-Live.iso en la simulación. Vuelve a abrir USB y expúlsala."),hardware?tr("El equipo muestra el contenido de la ISO y deja de mostrarlo al expulsarla."):tr("El nombre aparece en la pantalla de prueba y desaparece al expulsar la imagen."),
         hardware ? (jet()?jetStorage:drive) : Practice.disk);
-    add("video","activity",tr("Consumo de vídeo"),hardware?tr("Observa la tasa de vídeo con una imagen en movimiento. Prueba una calidad inferior y restaura el ajuste original."):tr("Elige 8 Mb/s en la simulación. Comprueba la estimación y aplica el cambio."),hardware?tr("El medidor se actualiza y el vídeo sigue funcionando tras cada cambio."):tr("La estimación es de 3,6 GB por hora y el indicador muestra 8 Mb/s."),videoPanel);
+    add("video","activity",tr("Consumo de vídeo"),hardware?tr("Observa la tasa de bits mientras se mueve la imagen. Baja la calidad y vuelve al ajuste original."):tr("Elige 8 Mb/s en la simulación. Comprueba la estimación y aplica el cambio."),hardware?tr("El medidor se actualiza y el vídeo sigue funcionando tras cada cambio."):tr("La estimación es de 3,6 GB por hora y el indicador muestra 8 Mb/s."),videoPanel);
     if (!hardware) add("power","power",tr("Encendido simulado"),tr("Apaga el equipo simulado. Abre de nuevo el menú de encendido y vuelve a encenderlo."),tr("La pantalla de prueba se atenúa y recupera el brillo al volver a encender el equipo."),Practice.power);
-    add("schedule","mouse",tr("Horario del ratón"),tr("Activa el movimiento programado para ahora con 30 s de espera. Mueve el puntero, deja la ventana activa y espera. Después desactívalo."),tr("El puntero se desplaza ligeramente y vuelve al mismo punto sin hacer clic."), CieloTuning.schedulePanel);
+    add("schedule","mouse",tr("Horario del ratón"),tr("Programa el movimiento del ratón para la hora actual con 30 s de inactividad. Mueve el puntero y espera sin salir de la ventana. Después desactiva el movimiento programado."),tr("El puntero se desplaza ligeramente y vuelve al mismo punto sin hacer clic."), CieloTuning.schedulePanel);
     if (hardware) {
-      add("network","reload",tr("Recuperación de la conexión"),tr("Sin transferencias en curso, interrumpe la red unos segundos y vuelve a conectarla. Si hace falta, usa Reconectar ahora."),tr("El vídeo y los controles vuelven al mismo equipo. Tras una reconexión completa, el micro y la cámara quedan apagados."));
+      add("network","reload",tr("Recuperación de la conexión"),tr("Espera a que terminen las transferencias. Desconéctate de la red unos segundos y vuelve a conectarte. Si hace falta, pulsa Reconectar ahora."),tr("El vídeo y los controles vuelven al mismo equipo. Tras una reconexión completa, el micro y la cámara quedan apagados."));
       if (canUnlock() && !/^http:\/\//i.test(profiles[profileKey()]?.host || ""))
-        add("unlock","lock",tr("Acceso con biometría"),tr("Con una clave guardada, vuelve a conectar desde Mis KVM. Cancela la verificación y repítela con tu huella."),tr("Cancelar impide el acceso. Al verificar tu identidad, se abre el equipo correcto."));
+        add("unlock","lock",tr("Acceso con biometría"),tr("En Mis KVM, elige un KVM con contraseña guardada y vuelve a conectarte. Cancela la verificación y repítela con tu huella."),tr("Si cancelas, no se inicia la sesión. Al confirmar tu identidad, te conectas al equipo correcto."));
       if (f.pinShortcut) add("launcher","plus",tr("Acceso desde el inicio"),tr("Desde Mis KVM, añade un acceso a la pantalla de inicio. Ábrelo y comprueba el equipo elegido."),tr("Se abre otra ventana con el KVM correcto y la verificación habitual."));
       if (desktopClient && !/^http:\/\//i.test(profiles[profileKey()]?.host || ""))
-        add("mcp","shield",tr("Permisos del agente MCP"),tr("En una pantalla sin datos privados, permite solo lectura a un cliente local de confianza. Pide una imagen y un clic. Detén el acceso."),tr("La imagen corresponde a esta sesión. El clic se rechaza y, al detener el acceso, ya no se obtienen imágenes."));
+        add("mcp","shield",tr("Permisos del agente MCP"),tr("Elige una pantalla sin datos privados. Da acceso de solo lectura a un cliente local de confianza. Pídele una captura de pantalla y un clic. Después retírale el acceso."),tr("La captura muestra esta sesión y Cielo rechaza el clic. Al retirar el acceso, el cliente ya no puede hacer capturas."));
     }
     return items;
   }
@@ -114,7 +114,7 @@ const TestAssistant = (() => {
     sheet(title(),"testAssistant");
     const items=checks(), log=results(items);
     header(items,log);
-    p(live()?tr("Prueba este KVM a tu ritmo. Omite lo que no uses. El progreso se guarda en este dispositivo."):tr("Prueba los controles sin un KVM. Para probar hardware, conecta un equipo y abre el asistente en Ajustes."));
+    p(live()?tr("Elige qué quieres probar. Puedes saltarte las funciones que no uses. Cielo guarda tu progreso en este dispositivo."):tr("Practica sin conectar un KVM. Para probar el tuyo, conéctate a él y abre el asistente en Ajustes."));
     const pending=current?.key===storage() && items.find(item=>item.id===current?.id);
     const next=pending || items.find(item=>!log[item.id]);
     if (next) {
@@ -142,7 +142,7 @@ const TestAssistant = (() => {
         if (key!==storage() || activeView) return;
         if (!agreed) return show();
         if (JSON.stringify(results(items,key))===initial) { localStorage.removeItem(key); stop(); }
-        else toast(tr("Otra ventana ha cambiado los resultados."));
+        else toast(tr("Los resultados han cambiado en otra ventana."));
         show();
       },"ghost","trash");
       reset.id="testReset"; section.append(reset);
@@ -178,7 +178,7 @@ const TestAssistant = (() => {
     function record(outcome: Outcome, issue?: string) {
       if (!valid()) return;
       const fresh=results(items,key);
-      if (JSON.stringify(fresh[id])!==initial) { toast(tr("Otra ventana ha cambiado los resultados.")); return show(); }
+      if (JSON.stringify(fresh[id])!==initial) { toast(tr("Los resultados han cambiado en otra ventana.")); return show(); }
       fresh[id]=outcome==="fail" && isIssue(issue) ? {outcome,issue} : {outcome};
       save(key,{version:Journey.version,results:fresh});
       stop();
@@ -220,7 +220,7 @@ const TestAssistant = (() => {
     const api=deviceFeatures().apiLevel;
     if (!desktopClient && Number.isInteger(api)) stats.androidApi=api;
     if (desktopClient && window.CieloPlatform && ["darwin","win32","linux"].includes(window.CieloPlatform)) stats.platform=window.CieloPlatform;
-    p(tr("Revisa el contenido antes de compartirlo. No incluye nombres, direcciones, contraseñas, imágenes ni registros. No se envía automáticamente."));
+    p(tr("Revisa el informe antes de compartirlo. No incluye nombres, direcciones, contraseñas, imágenes ni registros. Cielo no lo envía automáticamente."));
     for (const item of items) {
       const result=log[item.id];
       if (result?.outcome!=="fail") continue;

@@ -101,7 +101,7 @@ function layoutList(parent: HTMLElement, selected: string, onPick: ChooseKeyboar
   results.id="layoutResults";
   count.setAttribute("role","status");
   search.setAttribute("aria-controls",results.id);
-  const hint=el("p",tr("Los mapas XKB requieren la misma distribución en el equipo remoto. Algunas teclas pueden variar según el sistema."),"layoutHint");
+  const hint=el("p",tr("Para usar un mapa XKB, elige la misma distribución de teclado que en el equipo remoto. Algunas teclas pueden variar según el sistema."),"layoutHint");
   parent.append(search,count,results,hint);
   function filter() {
     const rows=KeyboardCatalog.find(search.value,selected);

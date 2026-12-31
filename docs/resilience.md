@@ -9,18 +9,22 @@ python3 tests/resilience.py
 python3 tests/resilience.py --seconds 1800
 ```
 
-The short test runs for pull requests and release builds. Release builds also run the 240-second soak. The weekly and manual endurance runs use 1,800 seconds.
+Pull requests and release builds run the short test. Release builds add a 240-second run. Weekly and manual endurance tests run for 1,800 seconds.
 
 ## What the tests exercise
 
-Four concurrent browser windows use one profile with separate local test devices. Two run the Comet adapter and two run the JetKVM adapter. Each connects through the app's normal connection form. A simulated native bridge, device replies and WebRTC peers keep all activity local. The actual app handles sign-in, signaling messages, input encoding, video playback, timers, reconnections, diagnostics and display rebuilds.
+The test opens four browser windows in one profile, each connected to a different simulated KVM through Cielo’s normal connection form. Two use the Comet adapter and two use the JetKVM adapter. The test simulates the native bridge, device replies and WebRTC peers to keep traffic local. Cielo handles sign-in, signaling, input encoding, video playback, timers, reconnections, diagnostics and display rebuilds.
 
-The fixture delivers responses with varying delay. It discards every fourth synthetic video packet for a short burst and checks the loss percentage reported by Cielo. A second experiment drops all Comet heartbeat replies through the real control timeout. Other windows exercise short and sustained WebRTC outages, loss of an outstanding JetKVM request and abrupt Comet socket closure. Each window receives a distinct key. The test checks the key and button packets reaching each adapter, verifies an interrupted key is released and checks that old channels cannot disrupt a rebuilt session. It also checks that JetKVM yields to a newer console after a network change.
+The test varies response times and briefly drops every fourth simulated video packet to check Cielo’s reported loss percentage. It also drops all Comet heartbeat replies long enough to trigger the actual control timeout. Other cases include short and sustained WebRTC outages, an unanswered JetKVM request and an abrupt Comet socket closure.
 
-The short run rebuilds all four displays repeatedly. With `--seconds`, two windows hold their connections while the other two rebuild every ten cycles. All four continue sending input and exercising Settings. At shutdown each window must release its simulated transports and clear the app's pending requests and media references.
+Each window receives a different key. The test inspects key and button packets at each adapter. It checks that Cielo releases an interrupted key, that old channels can’t disrupt a rebuilt session and that JetKVM yields to a newer console after a network change.
+
+The short run rebuilds all four displays repeatedly. With `--seconds`, two windows stay connected while the other two rebuild every ten cycles. All four keep sending input and using Settings. At shutdown, each window must release its simulated connections and clear the app’s pending requests and media references.
 
 ## Interpreting a failure
 
-Chromium performs garbage collection after three warmup rebuilds and at each subsequent checkpoint. Each window is compared against its own warm baseline every minute and at the end. The test fails above 6 MiB of additional JavaScript heap, 700 additional DOM nodes, 120 additional event listeners or one additional document. Live socket and peer counts are checked independently. A reported growth limit is a signal to inspect retained objects. Passing these limits cannot rule out a slow leak.
+Chromium runs garbage collection after three warmup rebuilds and at each later checkpoint. The test compares each window to its own baseline every minute and at the end. An increase of more than 6 MiB of JavaScript heap, 700 DOM nodes, 120 event listeners or one document fails the test. Separate checks count live sockets and peers.
+
+If a window exceeds a limit, check which objects it’s holding on to. A slow leak may still pass these checks.
 
 The fixture simulates packet delivery and WebRTC connection state at the app boundary. It does not measure real radio conditions, codec resilience, FEC recovery, native Android memory or physical KVM firmware. See [hardware testing](hardware-testing.md) for the live call and network change checks.

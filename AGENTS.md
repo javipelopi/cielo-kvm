@@ -7,3 +7,5 @@ Write project license notices and attribution summaries in English. Preserve ups
 The app has its own localization. Preserve translated interface strings, system permission prompts, screenshots of the actual product and test fixtures that exercise those strings. Explain controls in English in the documentation.
 
 Publish release packages through GitHub Actions. Keep signing keys outside the repository.
+
+Use the Humanizer skill when writing or revising public GitHub copy and text that appears in the app. Read the whole section first. Tell the reader what happened or what to do next in language they would use. Keep precise terms, limits, warnings and labels that already work. Check Spanish message keys against their callers and review the English, German and French translations together.

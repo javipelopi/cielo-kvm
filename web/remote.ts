@@ -53,7 +53,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
     if (/already exists|ya existe/i.test(text)) return tr("Ya existe un archivo con ese nombre.");
     if (/in progress|en curso/i.test(text)) return tr("Ya hay una transferencia en curso.");
     if (/range|rango/i.test(text))
-      return tr("El servidor no admite la lectura por rangos. Prueba a descargar la imagen.");
+      return tr("El servidor no admite peticiones por rangos. Prueba a descargar la imagen completa.");
     if (/redirect|redirecci/i.test(text))
       return tr("El servidor redirigió la descarga. Usa la dirección HTTPS final.");
     if (/certific|TLS|x509/i.test(text)) return tr("El KVM no pudo verificar el certificado del servidor.");
@@ -74,7 +74,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
 
   async function cancelDownload(session: JetSession, job: DownloadState) {
     const generation = epoch;
-    const confirmed = await ask(tr("Cancelar descarga"), tr("El JetKVM descartará los datos de esta descarga."),
+    const confirmed = await ask(tr("Cancelar descarga"), tr("JetKVM borrará la parte del archivo que ya se ha descargado."),
       tr("Cancelar descarga"), job.filename);
     if (!sameSession(session, generation) || activeView) return;
     if (!confirmed) return jetStorage();
@@ -152,7 +152,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
 
   function showJob(job: DownloadState) {
     sheet(tr("Descarga en JetKVM"), "remote-job");
-    p(tr("Puedes cerrar este panel. El JetKVM seguirá descargando la imagen y podrás ver el progreso en USB."));
+    p(tr("Puedes cerrar este panel sin interrumpir la descarga en JetKVM. Consulta el progreso en USB."));
     return jetDownloadStatus(job);
   }
 
@@ -163,7 +163,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
     const direct = mode !== "save";
     const warning = url.protocol === "http:" ?
       tr("HTTP no cifra la conexión con el servidor. Usa solo una red y una imagen de confianza.") + " " : "";
-    const operation = !direct ? tr("El {0} guardará el archivo en su almacenamiento. Después podrás montarlo desde USB.", family())
+    const operation = !direct ? tr("El archivo se guardará en el {0}. Después podrás montarlo desde USB.", family())
       : mode === "CDROM" ? tr("El equipo verá un CD/DVD virtual mientras el servidor siga disponible.")
       : tr("El equipo verá un disco USB virtual mientras el servidor siga disponible.");
     // The URL shown for confirmation intentionally omits query parameters.
@@ -182,7 +182,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
       if (!isJet) {
         await request("remote", { url: url.href, name });
       } else if (!supportsStorage(session)) {
-        throw new ImageError(tr("Necesitas una sesión JetKVM."));
+        throw new ImageError(tr("Conéctate primero a un JetKVM."));
       } else if (direct) {
         if ((await session.rpc("getVirtualMediaState"))?.mode)
           throw new ImageError(tr("Desconecta primero la imagen que está montada."));
@@ -197,7 +197,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
         const list = await session.rpc("listStorageFiles");
         if (!Array.isArray(list?.files)) throw new ImageError(tr("No se pudo comprobar el almacenamiento."));
         if (list.files.some(f => f.filename === name || f.filename === name + partialSuffix))
-          throw new ImageError(tr("Ya existe una imagen completa o parcial con ese nombre. Elige otro nombre."));
+          throw new ImageError(tr("Elige otro nombre. Ya hay una imagen completa o parcial con ese nombre."));
         if (!sameSession(session, generation)) return;
         job = await session.rpc("startStorageDownload", { url: url.href, filename: name });
         if (!job?.status) job = await downloadState(session);
@@ -230,15 +230,15 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
     if (!session) return;
     let canSave = true;
     if (isJet) {
-      if (!supportsStorage(session)) return toast(tr("Necesitas una sesión JetKVM."));
-      const label = el("p", tr("Consultando el JetKVM…"));
+      if (!supportsStorage(session)) return toast(tr("Conéctate primero a un JetKVM."));
+      const label = el("p", tr("Comprobando las descargas de JetKVM…"));
       section.append(label);
       let job: DownloadState | undefined;
       try { job = await downloadState(session); }
       catch (e) {
         if (!visible()) return;
         if (!methodUnavailable(e)) {
-          label.textContent = tr("No se ha podido consultar el JetKVM.");
+          label.textContent = tr("No se pudieron comprobar las descargas de JetKVM.");
           row("reload", tr("Volver a intentar"), "", () => editor(previous));
           return;
         }
@@ -248,14 +248,14 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
       if (job?.status === "downloading") return showJob(job);
       label.remove();
     }
-    p(tr("Usa un enlace directo de confianza al que pueda acceder el {0}. No incluyas contraseñas ni datos privados. El KVM hará la petición al servidor.", family()));
+    p(tr("El {0} se conectará directamente al servidor. Usa un enlace directo de confianza al que pueda acceder el KVM. No incluyas contraseñas ni datos privados.", family()));
     const url = inputBox(tr("https://servidor/imagen.iso"), 4096, "url");
     url.id = "remoteUrl";
     url.setAttribute("aria-label", tr("URL de la imagen"));
     let mode: HTMLSelectElement | undefined;
     if (isJet) {
       exclusive(tr("Conexión directa"), "jet",
-        tr("JetKVM puede leer la imagen por rangos HTTP sin guardarla. Mantén el servidor disponible mientras esté montada."));
+        tr("JetKVM puede leer la imagen por partes mediante solicitudes HTTP por rangos sin guardarla. Mantén el servidor disponible mientras la imagen siga montada."));
       const options: [string, ImageMode][] = [[tr("Montar como CD/DVD"), "CDROM"], [tr("Montar como disco USB"), "Disk"]];
       if (canSave) options.unshift([tr("Descargar en JetKVM"), "save"]);
       mode = choices(options, previous.mode || (canSave ? "save" : "CDROM"), tr("Uso de la imagen"));
@@ -284,7 +284,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
       name.hidden = !!direct;
       note.textContent = direct ? tr("Usa un servidor que admita solicitudes HTTP por rangos de bytes.")
         : isJet ? tr("Guarda una imagen .iso o .img y móntala después desde USB.")
-        : tr("El archivo se guardará en el Comet. Las imágenes ISO se pueden montar como CD/DVD.");
+        : tr("El Comet guardará el archivo. Si es una imagen ISO, podrás montarla como CD/DVD.");
       action.textContent = direct ? tr("Montar desde la red") : tr("Descargar en {0}", family());
     }
     if (mode) mode.onchange = update;
@@ -300,7 +300,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
     return row("x", partial ? tr("Eliminar archivo parcial") : tr("Eliminar imagen"), name + " · " + size(bytes), async () => {
       if (usbBusy) throw Error(tr("Hay otra operación USB en curso."));
       const yes = await ask(partial ? tr("Eliminar archivo parcial") : tr("Eliminar imagen"),
-        tr("Se borrará del almacenamiento de JetKVM. Esta acción no se puede deshacer."),
+        tr("JetKVM borrará el archivo de su almacenamiento. No podrás recuperarlo."),
         tr("Eliminar"), filename + " · " + size(bytes));
       if (!sameSession(session, generation) || activeView) return;
       if (!yes) return jetStorage();

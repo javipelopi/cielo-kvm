@@ -116,7 +116,7 @@ function setupConnection() {
 function editUser() {
   if (busy) return;
   sheet(tr("Usuario local"));
-  p(tr("Usa el usuario local del KVM. El valor habitual es admin."));
+  p(tr("Escribe el nombre de usuario local del KVM. Suele ser admin."));
   const box = el("div", null, "field"),
     input = el("input");
   input.setAttribute("aria-label", tr("Usuario local"));
@@ -153,7 +153,7 @@ async function identify(host: string): Promise<VerifiedDevice | null> {
   const allowHttp = (auto() || jet()) && /^http:\/\//i.test(host);
   if (deviceFeatures().httpsOnly && /^http:\/\//i.test(host)) throw Error(tr("Esta versión requiere HTTPS."));
   if (allowHttp && !await ask(tr("JetKVM sin HTTPS"),
-    tr("HTTP no cifra ni la contraseña ni los controles. Usa la dirección de Tailscale de tu JetKVM o una red local de confianza. Comprueba la dirección antes de seguir."),
+    tr("HTTP no cifra tu contraseña ni las órdenes que envías. Usa la dirección de Tailscale de tu JetKVM o una red local de confianza. Comprueba la dirección antes de continuar."),
     tr("Conectar por HTTP"), host)) return null;
   setConnectionStatus(auto() ? tr("Detectando KVM…") : tr("Verificando {0}…", family()));
   const params = {host, provider:mode, allowHttp};
@@ -175,7 +175,7 @@ async function identify(host: string): Promise<VerifiedDevice | null> {
     const groups = check.verify.match(/.{1,4}/g);
     if (!groups) throw Error(tr("No se pudo verificar la identidad del equipo."));
     if (!await ask(tr("Verificar equipo"),
-      tr("Comprueba esta huella SHA-256 con el certificado de {0} desde un dispositivo de confianza. Cielo bloqueará cualquier cambio.", check.host),
+      tr("Abre el certificado de {0} en un dispositivo de confianza y compara su huella SHA-256 con esta. Si la huella cambia, Cielo bloqueará la conexión.", check.host),
       tr("Confiar en {0}", modelName(detected)), groups.join(" "))) return null;
     check = await request("probe", { ...params, pin:check.verify });
   }
@@ -217,7 +217,7 @@ async function signIn(unlock: boolean) {
   saveItem(host,provider,account,undefined,biometric && (unlock || r.saved === true ||
     (!remember && previous?.unlock === true && previous.user === account && previous.provider === provider)));
   start(false);
-  if (remember && !r.saved) toast(tr("Sesión iniciada. La contraseña no se ha guardado."));
+  if (remember && !r.saved) toast(tr("Has iniciado sesión, pero no se ha guardado la contraseña."));
 }
 async function connect(e: SubmitEvent) {
   e.preventDefault();

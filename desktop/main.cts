@@ -253,7 +253,7 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
     } finally { starting = false; }
   }
   async function loadJSON() {
-    if (exporting) throw new Failure("Hay un archivo pendiente de guardar.");
+    if (exporting) throw new Failure("Termina de guardar el otro archivo primero.");
     exporting = true;
     try {
       const {filePaths,canceled} = await dialog.showOpenDialog(win,{
@@ -282,7 +282,7 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
   }
   async function exportFile(current: Connection | null, payload: ExportPayload | {type: "json"; data: string; title: string}) {
     const {type, data} = payload;
-    if (exporting) throw new Failure("Hay un archivo pendiente de guardar.");
+    if (exporting) throw new Failure("Termina de guardar el otro archivo primero.");
     if (type !== "json" && (!current?.verified || current.token === null)) throw new Failure("Inicia sesión en el KVM.");
     const bytes = type === "json" ? Buffer.from(data,"utf8") : exportBytes(type, data);
     const cancelled = {cancelled: true};
@@ -311,7 +311,7 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
         const {response} = await dialog.showMessageBox(win, {
           type: "warning", buttons: [tr("Cancelar"), tr("Reemplazar")], defaultId: 0, cancelId: 0,
           message: tr("¿Reemplazar {0}?", path.basename(target)),
-          detail: tr("Se perderá la versión anterior de este archivo."),
+          detail: tr("Si lo reemplazas, perderás la versión anterior."),
         });
         if (response !== 1 || current !== link || exiting) return cancelled;
         const tmp = path.join(path.dirname(target), ".cielo-" + randomUUID() + ".part");
@@ -504,7 +504,7 @@ app.whenReady().then(() => {
   app.on("window-all-closed", () => app.quit());
   return createWindow();
 }).catch(() => {
-  dialog.showErrorBox("Cielo KVM", tr("No se pudieron cargar la aplicación o las huellas guardadas en este equipo."));
+  dialog.showErrorBox("Cielo KVM", tr("Cielo no ha podido cargar la aplicación o las huellas de los certificados guardadas en este equipo."));
   app.quit();
 });
 

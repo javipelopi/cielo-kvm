@@ -163,19 +163,19 @@ $("help").onclick = () => {
   if (!verified && !busy) row("arrow",tr("Configurar paso a paso"),"",Journey.setup);
   row("shield",tr("Privacidad y datos"),"",Journey.privacy);
   heading(tr("1 · Red local o Tailscale"));
-  p(tr("Usa la dirección del KVM en tu red. Desde fuera, conecta Tailscale en este dispositivo y usa la IP 100.x o el nombre MagicDNS del KVM. Si usas una ruta de subred, comprueba que también llegue el vídeo WebRTC."));
+  p(tr("En tu red local, usa la dirección del KVM. Si estás fuera, conecta este dispositivo a Tailscale y usa la IP 100.x o el nombre MagicDNS del KVM. Si usas una ruta de subred, comprueba que también recibas vídeo por WebRTC."));
   heading(tr("2 · Prepara el KVM"));
   if (general) p(tr("Selecciona un equipo en Mis KVM o escribe su dirección. Cielo identifica el modelo antes de pedir la contraseña."));
   if (deviceFeatures().httpsOnly) p(tr("Esta versión requiere HTTPS."));
-  else if (general || jet()) p(tr("Completa la configuración inicial en la consola local de JetKVM. Si tu firmware solo sirve HTTP, escribe http:// delante de su dirección. Evita redes públicas."));
+  else if (general || jet()) p(tr("Termina de configurar el JetKVM en su consola local. Si el firmware solo admite HTTP, escribe http:// antes de la dirección. Evita las redes públicas."));
   if (general || !jet()) p(tr("En Comet Pro con firmware 1.10.0 o posterior, selecciona WebRTC (FEC) en Session → Video → Transfer. Cielo utiliza ese modo para vídeo y reuniones."));
   heading(tr("3 · Acceso local"));
-  p(tr("Si usas HTTPS, verifica la huella del certificado la primera vez. Mis KVM guarda tus direcciones y perfiles. Para editar el nombre o borrar el acceso, toca ••• junto al equipo.") + (canUnlock() ? tr(" En Comet y JetKVM con HTTPS puedes guardar la contraseña con biometría.") : tr(" Las contraseñas no se guardan.")));
+  p(tr("La primera vez que te conectes por HTTPS, comprueba la huella del certificado. En Mis KVM se guardan las direcciones y los perfiles. Para cambiar el nombre de un KVM o quitarlo de la lista, pulsa ••• junto a él.") + (canUnlock() ? tr(" Si te conectas a un Comet o JetKVM por HTTPS, puedes guardar la contraseña con protección biométrica.") : tr(" Las contraseñas no se guardan.")));
   heading(tr("4 · {0} como destino", osName()));
-  p(android ? AndroidTarget.help : tr("Conecta la salida HDMI del ordenador a la entrada del KVM y su puerto de control USB a un puerto de datos del ordenador. Selecciona el mismo idioma en ambos teclados."));
+  p(android ? AndroidTarget.help : tr("Conecta la salida HDMI del ordenador a la entrada HDMI del KVM. Une el puerto USB de control del KVM a un puerto USB de datos del ordenador. Elige en Cielo la misma distribución de teclado que en el ordenador."));
   if (general || !jet()) {
     heading(tr("Reuniones con Comet"));
-    p(tr("En el equipo remoto elige UVC Camera, Comet Microphone y salida de audio HDMI. Activa los canales que necesites desde la barra de Cielo."));
+    p(tr("En el ordenador remoto, selecciona UVC Camera, Comet Microphone y la salida de audio HDMI. En la barra de Cielo, activa solo lo que necesites."));
   }
   row("info", tr("Compatibilidad"), tr("Funciones y accesorios por modelo"), compatibility);
   section.append(btn(tr("Entendido"), dismiss, "primary"));
@@ -457,7 +457,7 @@ function setLayout(code: string) {
 function chooseTarget() {
   if (busy) return;
   sheet(tr("Equipo que controlas"),"targets");
-  p(tr("Elige el sistema del equipo conectado al KVM. Esto cambia las teclas y los atajos."));
+  p(tr("Elige el sistema operativo del equipo conectado al KVM. Cielo adaptará las teclas y los atajos."));
   const picker = el("div",null,"switch os targets");
   platformPicker(picker);
   section.append(picker);
@@ -562,7 +562,7 @@ function languagePicker() {
   };
   item("auto", tr("Usar el idioma del sistema"), names[systemLanguage()]);
   for (const [code, name] of Object.entries(names)) item(code, name);
-  p(tr("La distribución del teclado remoto se ajusta por separado."));
+  p(tr("Cambiar el idioma de Cielo no cambia la distribución del teclado remoto."));
   section.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({preventScroll:true});
 }
 $("language").onclick = languagePicker;
@@ -606,7 +606,7 @@ $("quickLaunch").onclick = () => {
 function sendShortcut(codes: string) {
   if (!online || !hid || !keys) return;
   if (!demo && (!actual.video || hid.status() !== "ready")) {
-    toast(tr("Espera a que haya imagen y control."));
+    toast(tr("Espera a que estén disponibles el vídeo y los controles."));
     return;
   }
   post("vibrate");
@@ -615,7 +615,7 @@ function sendShortcut(codes: string) {
 let symbolMode = false;
 function typeSymbol(c: string) {
   if (!online || !keys || activeView || (!demo && !actual.video) || hid?.status() !== "ready")
-    return toast(tr("Espera a que haya imagen y control."));
+    return toast(tr("Espera a que estén disponibles el vídeo y los controles."));
   post("vibrate");
   try {
     if (!keys.character(c,opts[layoutKey()] || "ES",targetOS)) toast(tr("Sin conexión de teclado."));
@@ -660,7 +660,7 @@ function drawKeys() {
           () => {
             if (keyboardSession !== keys || !online) return;
             if (!demo && (!actual.video || hid?.status() !== "ready")) {
-              toast(tr("Espera a que haya imagen y control."));
+              toast(tr("Espera a que estén disponibles el vídeo y los controles."));
               return;
             }
             post("vibrate");
@@ -722,7 +722,7 @@ function physical(e: PhysicalKey, down: boolean) {
       if (keys.character(e.key,layout,targetOS)) return;
     } catch (_) { /* Never include the event's text in diagnostics. */ }
     // Block the rest of the sequence, including submission of a partial field.
-    const reason = tr("No se pudo enviar un carácter. Comprueba el campo remoto y la distribución del teclado antes de continuar.");
+    const reason = tr("No se pudo enviar un carácter. Antes de continuar, revisa lo que se ha escrito en el equipo remoto y la distribución del teclado.");
     sheet(tr("Entrada interrumpida"),"inputPaused");
     p(reason);
     toast(tr("Entrada interrumpida"));
@@ -826,7 +826,7 @@ function appEvent(type: string, ...args: unknown[]) {
     if (want.mic || want.camera) {
       want.camera = want.mic = false;
       applyMedia();
-      toast(tr("Cámara y micro apagados al salir."));
+      toast(tr("Cámara y micro apagados al pasar a segundo plano."));
     }
   } else if (type === "input" && online && hid && !activeView && typeof a === "string" && ["move", "button", "wheel"].includes(a))
     CieloTuning.input(a,b,c);
@@ -1014,7 +1014,7 @@ async function enableDevice(k: string) {
   if (
     !(await ask(
       tr("Activar {0}", name),
-      tr("El Comet tendrá que reconectar sus dispositivos USB. El ratón y el teclado pueden dejar de responder unos segundos. Expulsa antes las unidades en uso."),
+      tr("Expulsa primero las unidades que estés usando. El Comet volverá a conectar sus dispositivos USB y el ratón y el teclado podrían dejar de responder unos segundos."),
       tr("Activar"),
     ))
   )
@@ -1190,7 +1190,7 @@ async function cameraSettings() {
     quality.append(b);
   }
   section.append(quality);
-  p(jet() ? tr("La cámara usa MJPEG. La calidad seleccionada adapta la compresión. El equipo remoto negocia la resolución de la webcam USB.") : {
+  p(jet() ? tr("El ajuste de calidad cambia la compresión MJPEG. El ordenador remoto y la webcam USB acuerdan la resolución.") : {
     eco: tr("640 × 480 a 24 fps. WebRTC intenta limitar la cámara a 850 kb/s."),
     auto: tr("960 × 720 a 30 fps. Formato 4∶3 para el Comet. WebRTC adapta el envío a la red."),
     hd: tr("1920 × 1080 a 30 fps. Mayor consumo de datos. El Comet puede recortar o reducir la imagen."),
@@ -1210,7 +1210,7 @@ async function cameraSettings() {
   for (const [side, name] of desktopClient ? [["user",tr("Predeterminada")]] : [["user", tr("Frontal")], ["environment", tr("Trasera")]]) {
     row("camera", name, tr("Automática"), () => choose(side), !want.device && want.facing === side).dataset.side = side;
   }
-  if (want.camera && !desktopClient) p(tr("Usa las flechas de la vista previa para cambiar de cámara. Cambiar la calidad puede interrumpir el vídeo unos segundos."));
+  if (want.camera && !desktopClient) p(tr("Cambia de cámara con las flechas de la vista previa. Si cambias la calidad, el vídeo podría interrumpirse unos segundos."));
   const list = el("div");
   section.append(list);
   async function detect(ask: boolean) {
@@ -1224,7 +1224,7 @@ async function cameraSettings() {
       devices = (await navigator.mediaDevices.enumerateDevices())
         .filter(d => d.kind === "videoinput" && d.deviceId && d.label);
     } catch (_) {
-      if (visible()) toast(tr("No se han podido consultar las cámaras. Comprueba el permiso."));
+      if (visible()) toast(tr("No se pudo obtener la lista de cámaras. Comprueba si Cielo tiene permiso para usar la cámara."));
     } finally {
       temporary?.getTracks().forEach(t => t.stop());
     }
@@ -1238,12 +1238,12 @@ async function cameraSettings() {
     }
     if (!devices.length && !ask && !want.camera) {
       list.append(btn(tr("Detectar cámaras"), async b => { b.disabled = true; await detect(true); }, "secondary"),
-        el("p",tr("Abre la cámara brevemente para leer los nombres. El vídeo de detección se queda en el {0}.", localDevice())));
+        el("p",tr("Para identificar las cámaras por su nombre, Cielo activa la cámara un momento. Las imágenes se quedan en tu {0}.", localDevice())));
     } else {
-      list.append(el("p", desktopClient ? tr("Aparecen las cámaras que comparte el sistema.") : tr("Solo aparecen los objetivos que Android comparte con WebView. Algunos se agrupan en una cámara.")));
+      list.append(el("p", desktopClient ? tr("Aparecen las cámaras que comparte el sistema.") : tr("Solo verás los objetivos que Android comparte con WebView. A veces varios aparecen como una sola cámara.")));
     }
     if (want.device && !devices.some(d => d.deviceId === want.device))
-      list.append(el("p",tr("No se encuentra la cámara guardada. Elige otra cámara.")));
+      list.append(el("p",tr("No se encuentra la cámara guardada. Elige otra.")));
   }
   await detect(false);
 }
@@ -1260,7 +1260,7 @@ async function reportCamera() {
   if (demo) summary.push(tr("Prueba local · sin envío"));
   else if (jet()) {
     const stats = isJetCall(call) ? call.cameraStats : null;
-    summary.push(stats ? "JetKVM · MJPEG · " + stats.width+" × "+stats.height+" · "+Math.round(stats.fps || 0)+" fps" : tr("Esperando que el equipo abra la cámara"));
+    summary.push(stats ? "JetKVM · MJPEG · " + stats.width+" × "+stats.height+" · "+Math.round(stats.fps || 0)+" fps" : tr("Esperando a que el equipo abra la cámara"));
   } else {
     const pc = call?.peers.video?.pc;
     let output = tr("Esperando datos de envío…");
@@ -1290,7 +1290,7 @@ function forgetPasswordRow() {
   const item = online && !demo && profiles[profileKey()]?.host ? matchingItem(profiles[profileKey()].host) : undefined;
   if (item?.unlock && !desktopClient) row("lock",tr("Borrar contraseña guardada"),tr("Conservar este KVM en la lista"),async ()=>{
     const id=epoch;
-    if (!await ask(tr("Borrar contraseña"),tr("Se pedirá de nuevo al conectar. Se conservan el equipo y sus perfiles."),tr("Borrar")) || id!==epoch) return;
+    if (!await ask(tr("Borrar contraseña"),tr("Cielo conservará este KVM y sus perfiles. Te pedirá la contraseña la próxima vez que te conectes."),tr("Borrar")) || id!==epoch) return;
     await request("credential",{action:"clear",user:jet() ? "" : currentUser});
     if (id!==epoch) return;
     saveItem(item.host,provider,currentUser,item.name,false);
@@ -1320,7 +1320,7 @@ function settings() {
   if (spen()) row("mouse", tr("Clic derecho con el S Pen"), tr("Mantén la punta quieta sobre la pantalla"), () => toggle("noPenHold"), !opts.noPenHold);
   if (!desktopClient) row(
     "mouse",
-    opts.pad ? tr("Dedo como trackpad") : tr("Toque directo"),
+    opts.pad ? tr("Usar la pantalla como trackpad") : tr("Toque directo"),
     opts.pad ? tr("Desliza para mover. Toca para hacer clic.") : tr("El cursor va al punto que tocas."),
     () => toggle("pad"),
   );
@@ -1367,21 +1367,21 @@ function gestures() {
   sheet(tr("Control remoto"));
   heading(tr("Dedo"));
   p(
-    tr("Toca para hacer clic. Mantén pulsado para el menú contextual. Para arrastrar, toca dos veces y desliza sin levantar el dedo tras el segundo toque."),
+    tr("Toca para hacer clic o mantén pulsado para abrir el menú contextual. Para arrastrar, toca dos veces y desliza el dedo sin levantarlo en el segundo toque."),
   );
   heading(tr("Dos o tres dedos"));
   p(
-    tr("Desplaza con dos dedos o pellizca para ampliar. Con tres, mueve la imagen ampliada. El botón de encuadre restablece el zoom."),
+    tr("Desplázate con dos dedos. Sepáralos o júntalos para cambiar el zoom. Con tres dedos puedes mover la imagen ampliada. El botón de encuadre restablece el zoom."),
   );
   if (spen()) {
   heading("S Pen");
   p(
-    tr("Acerca la punta y pulsa y suelta el botón lateral, o mantén el botón al tocar. Si Samsung abre Air Command, mantén la punta quieta sobre la pantalla sin pulsar el botón. Puedes desactivar la pulsación larga en Ajustes."),
+    tr("Para hacer clic derecho, acerca el S Pen a la pantalla y pulsa y suelta el botón lateral. También puedes mantenerlo pulsado al tocar la pantalla. Si se abre Air Command, deja la punta apoyada sin pulsar el botón. Puedes desactivar la pulsación larga en Ajustes."),
   );
   }
   heading(samsung ? "DeX" : tr("Ratón"));
   p(
-    tr("Usa el ratón directamente. La rueda y los botones se envían al ordenador. En pantalla completa, acerca el cursor al borde superior para volver a la barra."),
+    tr("Los botones y la rueda del ratón actúan sobre el ordenador remoto. En pantalla completa, lleva el puntero al borde superior para que vuelva a aparecer la barra."),
   );
 }
 async function diagnostics() {
@@ -1454,7 +1454,7 @@ async function diagnostics() {
         if (
           await ask(
             tr("Cambiar transmisión"),
-            tr("Se desactivará WebRTC (Native) en el Comet y se reiniciará la transmisión. Otras sesiones pueden interrumpirse."),
+            tr("Cielo desactivará WebRTC (Native) en el Comet y reiniciará la transmisión. Esto puede interrumpir otras sesiones."),
             tr("Continuar"),
           )
         ) {
@@ -1483,11 +1483,11 @@ async function drive() {
   if (demo) {
     sheet(tr("USB virtual"));
     p(
-      tr("Al conectarte, aquí podrás subir archivos al Comet y montar su almacenamiento como una unidad USB en el ordenador. También podrás montar imágenes ISO."),
+      tr("Cuando te conectes al Comet, podrás subir archivos y montar su almacenamiento como una unidad USB en el ordenador remoto. También podrás montar imágenes ISO."),
     );
     heading(tr("Para recuperar archivos"));
     p(
-      tr("Copia los archivos a la unidad desde el ordenador, expúlsala en el ordenador y desconéctala desde Cielo. Después podrás guardarlos en el {0}.", localDevice()),
+      tr("En el ordenador remoto, copia los archivos a la unidad y expúlsala. Después, desconéctala en Cielo para poder guardar los archivos en tu {0}.", localDevice()),
     );
     return;
   }
@@ -1520,7 +1520,7 @@ async function drive() {
   if (mounted || iso) {
     heading(mounted ? tr("USB conectado al ordenador") : tr("Imagen conectada al ordenador"));
     p(
-      tr("Expulsa la unidad en el ordenador antes de desconectarla. Las transferencias se reanudan al desmontarla."),
+      tr("Expulsa la unidad en el ordenador remoto antes de desconectarla en Cielo. Las transferencias se reanudarán al desmontarla."),
     );
     section.append(
       btn(
@@ -1577,7 +1577,7 @@ async function changeDrive(op: DriveCommand, args: {name?: string; disk?: boolea
     op === "mount" &&
     !(await ask(
       tr("Compartir unidad"),
-      tr("Todos los archivos de esta unidad estarán disponibles para lectura y escritura en el ordenador remoto."),
+      tr("El ordenador remoto podrá leer y modificar todos los archivos de esta unidad."),
       tr("Montar USB"),
     ))
   )

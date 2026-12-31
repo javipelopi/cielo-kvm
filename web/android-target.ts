@@ -70,7 +70,7 @@ const AndroidTarget = (() => {
     overlays,
     layout,
     get help() {
-      return tr("Conecta el HDMI y el cable USB de datos del KVM a un adaptador USB-C del Android de destino. Necesita salida de vídeo y USB en modo host. Elige duplicar pantalla o el modo escritorio si está disponible. Meta es la tecla Windows o ⌘. Los atajos dependen de la versión de Android y del fabricante.");
+      return tr("El dispositivo Android que vas a controlar necesita salida de vídeo y modo host USB. Conecta los cables HDMI y USB de datos del KVM al adaptador USB-C de ese dispositivo. Duplica la pantalla o usa el modo escritorio si está disponible. La tecla Meta es la de Windows o ⌘. Los atajos dependen del fabricante y de la versión de Android.");
     },
   });
 })();

@@ -365,7 +365,7 @@ const Keys = (function (host: Window) {
         const composed = group.normalize("NFC");
         for (const c of !map.has(group) && map.has(composed) ? composed : group) {
           const strokes = map.get(c);
-          if (!strokes) throw Error(tr("El texto contiene caracteres que este teclado no puede escribir."));
+          if (!strokes) throw Error(tr("Este teclado no permite escribir algunos de los caracteres del texto."));
           plan.push(...strokes.map(chord=>chord.slice()));
         }
       }
@@ -379,7 +379,7 @@ const Keys = (function (host: Window) {
     }
 
     character(c: string, layout: string, target: string): boolean {
-      if (this.held.size) throw Error(tr("Suelta las teclas físicas para enviar un símbolo."));
+      if (this.held.size) throw Error(tr("Suelta las teclas del teclado físico antes de enviar un símbolo."));
       if (typeof c !== "string" || [...c].length !== 1 || /[\u0000-\u001f\u007f]/.test(c)) return false;
       return Keys.textPlan(c,layout,target).every(chord => this.combo(chord));
     }

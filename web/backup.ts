@@ -172,7 +172,7 @@ const CieloBackup = (() => {
       data=normalize(JSON.parse(file.text));
     } catch (_) { throw Error(tr("Copia dañada o incompatible.")); }
     const summary=tr("{0} equipos · {1} perfiles de ratón",data.devices.length,Object.keys(data.alignment).length);
-    if (await ask(tr("Importar preferencias"),tr("Se conservarán los accesos existentes. Se sustituirán los ajustes, los atajos y las calibraciones incluidos en la copia. Usa solo archivos de confianza."),tr("Importar preferencias"),summary))
+    if (await ask(tr("Importar preferencias"),tr("Importa solo archivos de confianza. Cielo mantendrá tus KVM guardados. Los ajustes, atajos y calibraciones de la copia sustituirán a los correspondientes en este dispositivo."),tr("Importar preferencias"),summary))
       restore(data);
   }
   return {collect,normalize,read,write};

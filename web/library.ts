@@ -57,7 +57,7 @@ function updateLibrary() {
     item.unlock && canUnlock() ? tr("Biometría") : ""].filter(Boolean).join(" · ") : "";
   $("rememberLine").hidden = !available;
   if (!available) $("remember").checked = false;
-  $("pass").placeholder = jet() ? tr("Si has configurado una clave local") : tr("Contraseña");
+  $("pass").placeholder = jet() ? tr("Contraseña local, si la usas") : tr("Contraseña");
   $("rememberText").textContent = item?.unlock && item.user === (jet() ? "" : currentUser)
     ? tr("Actualizar la clave con biometría") : tr("Guardar contraseña con biometría");
 }
@@ -71,7 +71,7 @@ function chooseItem(item: SavedDevice, connect: boolean) {
 }
 async function removeItem(item: SavedDevice) {
   if (busy || online || !await ask(tr("Olvidar equipo"),
-      tr("Se eliminarán este acceso, sus perfiles del ratón, el EDID anterior, la huella del certificado y las contraseñas guardadas para esa dirección. Otros accesos a la misma dirección volverán a pedir verificación."),
+      tr("Cielo borrará este acceso, sus perfiles de ratón, el EDID anterior, la huella del certificado y las contraseñas guardadas para esta dirección. Tendrás que volver a verificar los demás accesos a la misma dirección."),
       tr("Olvidar"),item.host)) return;
   busy = true;
   try {
@@ -126,7 +126,7 @@ function editItem(item: SavedDevice) {
 function showLibrary() {
   sheet(tr("Mis KVM"),"library");
   const items=savedList(), host=$("host").value.trim();
-  if (!items.length) p(tr("Después de conectar se guardan la dirección, la red y el sistema de destino en este dispositivo."));
+  if (!items.length) p(tr("Al conectarte, Cielo guarda en este dispositivo la dirección, la red y el sistema del equipo remoto."));
   if (host && !savedAddress(host)) {
     heading(tr("Añadir este equipo"));
     p(host);

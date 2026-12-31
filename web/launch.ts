@@ -7,7 +7,7 @@ function androidShortcutRow(item: SavedDevice) {
   if (deviceFeatures().httpsOnly && /^http:\/\//i.test(item.host)) return;
   row("plus", tr("Añadir a la pantalla de inicio"), tr("Abrir este KVM en otra ventana"), () => {
     sheet(tr("Añadir a la pantalla de inicio"), "pin-shortcut");
-    p(tr("El nombre será visible en tu pantalla de inicio. Elige un nombre sin datos privados."));
+    p(tr("Elige un nombre sin datos privados. Aparecerá en tu pantalla de inicio."));
     const label = inputBox(tr("Nombre del acceso directo"), 32);
     label.value = (item.name || "Cielo KVM").slice(0, 32);
     section.append(btn(tr("Solicitar acceso directo"), async () => {
@@ -37,7 +37,7 @@ function openAndroidShortcut(raw: string) {
   const host = target?.host;
   const saved = typeof host === "string" && host && savedList().find(item =>
     item.network === target?.network && addressKey(item.host) === addressKey(host));
-  if (!saved) return toast(tr("Este acceso ya no está en Mis KVM."));
+  if (!saved) return toast(tr("Este KVM ya no figura en Mis KVM."));
   chooseItem(saved, true);
 }
 

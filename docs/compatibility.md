@@ -1,10 +1,10 @@
 # Cielo KVM compatibility
 
-This matrix covers the features Cielo implements for the **GL.iNet Comet Pro GL-RM10 with firmware 1.10.x** and the **original JetKVM with application version 0.5.12**. Automated tests use simulated devices. Physical results can vary by firmware and client, particularly when switching displays with Samsung DeX. Other models, including the JetKVM Mini, may offer different features.
+Cielo supports the **GL.iNet Comet Pro GL-RM10 with firmware 1.10.x** and the **original JetKVM with application version 0.5.12**. Other models, including the JetKVM Mini, may work differently. Automated tests simulate both devices. Results on real hardware depend on your firmware and client, especially when you switch displays with Samsung DeX.
 
-Open **More** and tap the information icon to see which features depend on the KVM. In the tables below, **Local console** means you can open **More → Local console** to use the manufacturer's interface. The browser may ask you to sign in again. **Unavailable** means Cielo has no control for that feature on that KVM.
+Tap the information icon in **More** to check which features your KVM supports. Where you see **Local console** below, open **More → Local console** to use the manufacturer’s interface. Your browser may ask you to sign in again. **Unavailable** means Cielo has no control for that feature on that KVM.
 
-See the [user guide](guide.md) for setup instructions and the [development guide](../DEVELOPMENT.md) for build and test instructions.
+See the [user guide](guide.md) to set up Cielo or the [development guide](../DEVELOPMENT.md) to build and test it.
 
 ## Connections and controls
 
@@ -13,7 +13,7 @@ See the [user guide](guide.md) for setup instructions and the [development guide
 | Auto detection and My KVMs | Identifies the KVM before sending a password. Saves its name, address, network, username and target profile. | Uses the same detection and saved device list. JetKVM accepts a local password or allows access without one, depending on its configuration. |
 | LAN or Tailscale | Connects directly over HTTPS. Supports access requests that require approval on the Comet. | The Play build requires HTTPS. In the GitHub build, if the KVM only serves HTTP, enter `http://` and confirm the warning. HTTP leaves the password and signaling traffic unencrypted on that connection. |
 | Saved passwords | Optional on Android 11 or later with strong biometric authentication and a verified HTTPS certificate. | Same requirements. Unavailable over HTTP. |
-| Keyboard, mouse and touch | Physical and on-screen keyboards, right-click, scrolling, dragging, zoom and a relative mouse trackpad. | Same controls. Relative mouse input requires the corresponding virtual USB device to be enabled. |
+| Keyboard, mouse and touch | Physical and on-screen keyboards, right-click, scrolling, dragging, zoom and a relative mouse trackpad. | Same controls. Enable the relative mouse in the virtual USB settings. |
 | Sending text to the target | The KVM converts text to keystrokes using the selected keyboard map. | Cielo generates keystrokes for the selected layout and rejects characters the layout cannot produce. |
 | Reading text from the target | Screen OCR is available if the Comet has a recognition engine. | **Local console** for OCR in the official client. Cielo does not sync the target's clipboard. |
 | Shortcut sequences | Run up to 16 shortcuts from the active profile, with pauses and a stop control. | Same support. |
@@ -24,20 +24,24 @@ See the [user guide](guide.md) for setup instructions and the [development guide
 | Agent access | [Desktop MCP](agents.md) over an existing HTTPS session | Same. The separate JetKVM agent console requires compatible firmware. |
 | Diagnostics | Video signal, WebRTC connection, audio and USB status. | Version, video signal, WebRTC, peripherals, USB status and active extension. |
 
-**Auto** identifies the KVM at the address you enter. If detection fails, select the model manually. For Tailscale, establish connectivity between the networks first. In **My KVMs**, you can rename a device or forget its address. On Android, leave the password field blank to use biometric authentication with a saved password. The desktop client does not save passwords.
+If you use Tailscale, make sure the two networks can reach each other first. **Auto** checks the address you enter. If it can’t identify the KVM, select the model yourself.
 
-**Choose the profile for the device you control.** Mac, Windows, Android, Linux, iPad and BIOS profiles support saved shortcuts and custom key combinations. Match the [on-screen keyboard layout](guide.md#find-a-keyboard-layout) to the target. Extended XKB profiles expect the matching PC layout. The Comet text tool uses the separate keymaps supplied by its firmware. An Android device or iPad must support video output and USB host mode simultaneously. The device and its apps determine which keys and peripherals they accept.
+In **My KVMs**, you can rename a device or forget its address. On Android, leave the password field blank to use biometrics with a saved password. The desktop client doesn’t save passwords.
+
+Choose the profile that matches the device you’re controlling. Mac, Windows, Android, Linux, iPad and BIOS profiles all support saved shortcuts and custom key combinations. Match the [on-screen keyboard layout](guide.md#find-a-keyboard-layout) to the target. Extended XKB profiles need the matching PC layout. The Comet text tool uses its firmware’s own keymaps.
+
+To control an Android device or iPad, it must support video output and USB host mode at the same time. The device and its apps determine which keys and peripherals they accept.
 
 On a Galaxy, Cielo distinguishes between touch, mouse and stylus input for each event. If One UI intercepts the S Pen button, hold the tip still against the screen to right-click. Cielo resets the zoom when you switch displays. If it needs to rebuild the session, check the camera and microphone before continuing.
 
-If the remote pointer stays offset even when stationary, open **Settings → Align mouse**. Tap the tip of the remote pointer in each of the two images. Cielo remembers the active profile for each combination of KVM, target system and resolution. Save a named profile for each computer, switch profiles or select **No correction**.
+If the two pointers stay apart even after you stop moving the mouse, open **Settings → Align pointer**. Tap the tip of the remote pointer in each of the two images. Cielo remembers your selection for each KVM, target system and resolution. You can save a named profile for each computer, switch profiles or choose **No correction**.
 
 ## Video and conferencing
 
 | Feature | GLKVM · Comet Pro | Original JetKVM |
 | --- | --- | --- |
 | Target video | Enable WebRTC (FEC) in the local console. Adjust the H.264 bitrate and frame rate within the firmware's limits. | Choose high, medium or low quality. When available, select automatic codec negotiation, H.264 or H.265. The client must be able to decode the selected format. |
-| Audio and microphone | Listen to HDMI audio and present the client's microphone to the target as a USB microphone. | Enable USB audio and microphone. On the target, select the KVM's audio output and microphone. |
+| Audio and microphone | Listen to HDMI audio and use the client’s microphone as a USB microphone on the target. | Enable USB audio and microphone. On the target, select the KVM's audio output and microphone. |
 | Client camera | Available as a USB camera from firmware 1.10.0 with WebRTC (FEC). The GL-RM1 and GL-RMQ1 lack this feature. | The client compresses video as MJPEG for the virtual USB camera. The target app requests the resolution and frame rate. |
 | Custom EDID | Import, edit and save profiles or restore the previous profile. The Comet may extend a 128-byte profile to 256 bytes. | Same operations, plus the option to restore the factory EDID. |
 | Hiding the local monitor | HDMI privacy mode requires a compatible HDMI passthrough output. | **Unavailable.** Hiding the virtual display when idle changes whether the target detects it. |
@@ -52,7 +56,7 @@ In **More → Video and display → Monitor EDID**, select a profile from the KV
 
 | Feature | GLKVM · Comet Pro | Original JetKVM |
 | --- | --- | --- |
-| File sharing | Upload, download or delete files. Mount the entire virtual drive for read and write access from the target. | Upload images and delete complete or partial files. To resume an upload, select the exact same file. Cielo cannot copy files from the shared drive to the client. |
+| File sharing | Upload, download or delete files. Mount the entire virtual drive for read and write access from the target. | Upload images and delete complete or partial files. To resume an upload, select the same file again. Cielo cannot copy files from the shared drive to the client. |
 | Mounting a stored image | Mount an ISO as a CD/DVD or an ISO, IMG or RAW image as a read-only USB disk. | Choose a CD/DVD or USB disk when mounting the image. |
 | Downloading an image from a URL | The Comet saves the file. Wait for the download to finish, then choose how to mount it. | Download an ISO or IMG in the background. Check progress or cancel the download in **USB**. |
 | Mounting a URL without saving a copy | **Unavailable.** Download the file to the Comet first. | Choose a CD/DVD or USB disk. The server must support HTTP byte-range requests and remain reachable. |
@@ -61,13 +65,13 @@ In **More → Video and display → Monitor EDID**, select a profile from the KV
 
 **Eject the drive on the target before disconnecting it, changing peripherals or resetting USB.** The drive may stay mounted after you close Cielo.
 
-The URL must be reachable **from the KVM**. Use a trusted direct link without embedded credentials, preferably over HTTPS. The KVM downloads the content directly, so traffic does not pass through your phone. Cielo supports virtual storage and does not forward physical USB devices attached to the client.
+The **KVM** needs to reach the URL. It downloads the image itself, so the file never passes through your phone. Use a direct link you trust, preferably over HTTPS, and leave credentials out of the URL. Cielo supports virtual storage. It can’t forward a physical USB device plugged into your phone or computer.
 
 ## Features outside Cielo
 
-Use the **Local console** for network and Wi-Fi settings where available, Tailscale enrollment, firmware, certificates, user accounts, full logs, terminal access, the serial console, advanced accessory settings and other manufacturer administration tools. Availability depends on the hardware and firmware.
+Open **Local console** to manage the network, Wi-Fi, Tailscale enrollment, firmware, certificates and user accounts. You’ll also find the manufacturer’s tools for full logs, terminal access, the serial console and advanced accessory settings there. The options depend on your hardware and firmware.
 
-This release excludes services that require an agent on the target computer, including clipboard synchronization, drag-and-drop file transfers and the JetKVM OS Services terminal. Cielo does not provide access through the manufacturer's cloud, direct ADB control or Bluetooth connectivity.
+Clipboard sync, drag-and-drop file transfers and the JetKVM OS Services terminal require an agent on the remote computer. Cielo doesn’t support those services, access through the manufacturer’s cloud, direct ADB control or Bluetooth connections.
 
 ## Manufacturer references
 

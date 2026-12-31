@@ -1,8 +1,10 @@
 # Local agent access on desktop
 
-Use an MCP client on the same Mac, Windows PC or Linux computer as Cielo. A local agent can request one image of the remote computer at a time. You can also let it propose individual clicks and keyboard shortcuts. Each input requires your approval in a native dialog that identifies the KVM and the action.
+An MCP client running on the same Mac, Windows PC or Linux computer as Cielo can ask for one image of the remote screen at a time. You can also let it suggest clicks and keyboard shortcuts. Before Cielo sends any input, a native dialog shows you which KVM will receive it and asks you to approve that action.
 
-Agent access starts off. You do not need to install an agent, connect an AI account or enable anything on the KVM to use Cielo. This feature works with Comet and JetKVM through an existing HTTPS session with video and controls. On Android, the JetKVM console shortcut opens the device’s own agent settings where supported. The desktop bridge and the device’s own server have independent permissions and tokens.
+Agent access is optional and off by default. You can use Cielo without installing an agent, connecting an AI account or changing anything on the KVM.
+
+On desktop, the agent uses your existing HTTPS session with a Comet or JetKVM. Video and controls must both be working. On Android, the JetKVM console shortcut opens the device’s own agent settings if the firmware supports them. The device’s server and Cielo’s desktop bridge have separate permissions and tokens.
 
 ## Start a session
 
@@ -16,7 +18,9 @@ Keep the token out of chats, URLs, project files and screenshots. Clear the clip
 
 ## Stop sharing
 
-Click **MCP · Stop access** in the sharing window. The grant expires after 15 minutes. Closing, disconnecting or minimizing that window also ends access. Cielo stops the listener and discards its token. Start a fresh grant to reconnect. Each session has a different port and token. No grant is stored in a saved profile or settings backup.
+Click **MCP · Stop access** in the window you’re sharing. Access expires after 15 minutes and ends sooner if you disconnect, close the window or minimize it. Cielo stops the listener and discards the token.
+
+To reconnect, allow access again. Each session uses a different port and token. Saved profiles and settings backups never include this permission.
 
 The local server listens only on `127.0.0.1`. Do not forward it to a network, public URL or tunnel. A bearer token lets another process on the same computer request screenshots within the permitted time. Use a trusted MCP client.
 
@@ -28,13 +32,13 @@ The local server listens only on `127.0.0.1`. Do not forward it to a network, pu
 | `click` | `x`, `y` between 0 and 1, optional `button` | Requests one left, right or middle click. The origin is the upper left of the image returned by `screen`. Left is the default. Pointer calibration applies. |
 | `press` | `codes` with one to five distinct physical key codes | Requests one key or chord, such as `["ControlLeft","KeyC"]`. The remote keyboard layout determines the result. |
 
-Tools pause while a Cielo panel is open. Control requests are unavailable in view-only mode. A rejected request should be reviewed with the operator before any retry. A successful input response means Cielo sent the input. Request a fresh frame to check its effect.
+Tools pause while a Cielo panel is open. In view-only mode, the client cannot request control. If the operator declines a request, check with them before trying again. A successful response confirms that Cielo sent the input. Request a new image to see what happened.
 
 ## Use the HTTP endpoint from a local client
 
-The endpoint accepts [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) JSON-RPC requests at `POST /mcp`. There is no persistent event stream. Send the bearer header described above, `Content-Type: application/json`, and `Accept: application/json, text/event-stream`. Requests from browser origins are refused.
+Send [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) JSON-RPC requests to `POST /mcp`. Include the bearer header described above, `Content-Type: application/json` and `Accept: application/json, text/event-stream`. There’s no persistent event stream. Cielo rejects requests from browser origins.
 
-Perform the MCP initialization exchange, then use `tools/list` and `tools/call`. Send each JSON object in its own request. Include the negotiated `MCP-Protocol-Version` on subsequent requests.
+Send each JSON object in a separate request. After initialization, include the negotiated `MCP-Protocol-Version` on every request. Use `tools/list` to see the available tools and `tools/call` to run one.
 
 ```json
 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"local-assistant","version":"1.0"}}}
