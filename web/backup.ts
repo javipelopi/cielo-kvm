@@ -54,7 +54,7 @@ const CieloBackup = (() => {
   }
   function pointerData(raw: unknown): PointerProfiles {
     const value=record(raw);
-    const items=list(value.items,100).map(item=>{
+    const items=list(value.items,200).map(item=>{
       const v=record(item), axes=list(v.fit,2);
       check(axes.length===2);
       const fit=axes.map(pair=>{

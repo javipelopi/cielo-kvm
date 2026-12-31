@@ -55,3 +55,13 @@ Desktop updates
 • Sigstore JS (verify, bundle, core and protobuf-specs) and the public
   Sigstore trusted root, The Sigstore Authors. Apache License, Version 2.0.
   See Apache-2.0.txt and https://github.com/sigstore/sigstore-js.
+
+Offline text recognition
+
+• Tesseract.js Core 6.0.0 (LSTM WebAssembly build), Naptha contributors.
+  https://github.com/naptha/tesseract.js-core
+• Tesseract OCR and the English 4.0.0_best_int language model.
+  https://github.com/tesseract-ocr/tessdata_fast
+  Apache License, Version 2.0. See Apache-2.0.txt.
+  The client build combines the unmodified engine and model with a local
+  wrapper. The npm language pack supplies only the model data.

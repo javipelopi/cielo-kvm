@@ -131,9 +131,22 @@ const CieloTuning = (() => {
     const delay=CieloStreaming.playout(config.buffer);
     try {receiver.jitterBufferTarget = delay === -1 ? null : delay;} catch (_) {}
   }
+  // Share how the computer is controlled, but keep jitter, FEC and
+  // idle schedules on their original network. Never copy session consent.
+  function shareInput(from:SavedDevice,to:SavedDevice) {
+    const source=get(storageKey(from),null);
+    if (!source) return;
+    const {angle,fastKeys,hideCursor,right,rate,axis}=clean(source);
+    const destination=storageKey(to);
+    save(destination,{...clean(get(destination,null)),angle,fastKeys,hideCursor,right,rate,axis});
+  }
   function store() {
     config = clean(config);
-    if (key) save(key, config);
+    if (!key) return;
+    save(key, config);
+    const item=matchingItem(profiles[profileKey()].host);
+    const peer=item && partner(item,savedList());
+    if (item && peer && key===storageKey(item)) shareInput(item,peer);
   }
   function start() {
     stop();
@@ -327,6 +340,9 @@ const CieloTuning = (() => {
       rotation.append(b);
     }
     section.append(rotation);
+  }
+
+  function displayAdvanced() {
     if (demo) return;
     const pc=call?.peers?.video?.pc;
     const receiver=pc?.getReceivers?.().find(r=>r.track?.kind==="video");
@@ -402,7 +418,7 @@ const CieloTuning = (() => {
     window.addEventListener("pagehide",stop);
   }
   return {entry, panel, schedulePanel, start, stop, input, button, turned, orient, modKey, physical, reset,
-    storageKey, clean, scheduled, inverse, wheel, rateMbps, buffer, display, bitrate,
-    get hideCursor(){return config.hideCursor;}, get fec(){return config.fec;}};
+    storageKey, shareInput, clean, scheduled, inverse, wheel, rateMbps, buffer, display, displayAdvanced, bitrate,
+    get angle(){return config.angle;}, get hideCursor(){return config.hideCursor;}, get fec(){return config.fec;}};
 })();
 if (typeof module!=="undefined") module.exports=CieloTuning;

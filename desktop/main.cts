@@ -1,5 +1,5 @@
 "use strict";
-const {app, BrowserWindow, Menu, ipcMain, dialog, shell, session, systemPreferences, powerMonitor, powerSaveBlocker}: ElectronMain = require("electron");
+const {app, clipboard, BrowserWindow, Menu, ipcMain, dialog, shell, session, systemPreferences, powerMonitor, powerSaveBlocker}: ElectronMain = require("electron");
 const fs: typeof import("node:fs") = require("node:fs");
 const path: typeof import("node:path") = require("node:path");
 const {randomUUID}: typeof import("node:crypto") = require("node:crypto");
@@ -114,7 +114,7 @@ function validCommand(cmd: Record<string, unknown>): cmd is DesktopCommand & Rec
   if (cmd.id !== undefined && !Number.isSafeInteger(cmd.id)) return false;
   switch (cmd.op) {
     case "updateReady": return Object.keys(cmd).length === 1;
-    case "updateInfo": case "checkUpdate": case "downloadUpdate":
+    case "clipboardText": case "updateInfo": case "checkUpdate": case "downloadUpdate":
       return cmd.id !== undefined && Object.keys(cmd).length === 2;
     case "cameraSensor": case "vibrate": case "quit": case "loadJSON": case "newSession":
     case "agentStop": case "active": case "refreshDisplay": case "resetZoom": case "disconnect":
@@ -409,6 +409,12 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
     const current = link;
     if (!current || current.closed) throw new Failure("Sesión cerrada.");
     if (a.op === "export") return exportFile(current, a);
+    if (a.op === "clipboardText") {
+      if (!current.verified || current.token == null || exiting || !win.isVisible() ||
+          !win.isFocused() || win.isMinimized()) throw new Failure("Operación no disponible.");
+      const text = clipboard.readText();
+      return text.length > 4096 ? {tooLong: true} : {text};
+    }
     if (a.op === "console") {
       if (!current.verified || current.token === null) throw new Failure("Inicia sesión en el KVM.");
       await shell.openExternal(current.origin + "/");

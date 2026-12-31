@@ -1,6 +1,7 @@
 // Build the client before packaging. Each WebView gets a private instance
 // without fetch or a server. The loader gates browser interaction until ready.
 import {execFileSync} from "node:child_process";
+import {gunzipSync} from "node:zlib";
 import {readFileSync, writeFileSync, readdirSync, rmSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
@@ -46,4 +47,13 @@ if (scripts.length !== expected.size || new Set(scripts).size !== expected.size 
 for (const file of readdirSync(assets)) {
   if (file.endsWith(".js") && !expected.has(file)) rmSync(assets + "/" + file);
 }
+
+// Keep the engine off the startup path and avoid runtime network requests,
+// dynamic code evaluation and model storage. Workers load via the same local
+// HTTPS handlers as all other scripts in both clients.
+const core = read("node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js");
+const model = gunzipSync(readFileSync("node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"));
+writeFileSync(assets + "/ocr-worker.js", [
+  core, 'const englishModel = "' + model.toString("base64") + '";', read("tools/ocr-worker.js"),
+].join("\n"));
 console.log(`Built Cielo KVM ${version} with ${wasm.length} bytes of WebAssembly and ${scripts.length-1} shared TypeScript scripts`);

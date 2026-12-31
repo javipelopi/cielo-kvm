@@ -1368,3 +1368,18 @@ h1 strong { font-weight: inherit; }
   padding: 5px 3px;
 }
 .layoutHint { margin: 9px 0 0; font-size: 12px; }
+
+/* The OCR outline is a local overlay. Only pixels from #ocrPreview are read. */
+#sheet:has(#ocrRegion) { max-width: 100%; }
+#ocrRegion { position: relative; margin: 0 auto; overflow: hidden; }
+#ocrPreview { position: static; height: auto; pointer-events: auto; display: block; width: 100%; cursor: crosshair; touch-action: none; }
+#ocrRegion > div {
+  position: absolute; pointer-events: none; outline: 2px solid var(--mint);
+  box-shadow: 0 0 0 200vmax #050c1880;
+}
+#textReview { overflow-wrap: anywhere; }
+#typingProgress { accent-color: var(--mint); }
+#textReview.textError { color: #ffb998; }
+#typingOptions { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+#typingOptions label { flex: 1 0 125px; min-width: 0; display: grid; align-content: end; font-size: 14px; }
+#typingOptions select { min-width: 0; }

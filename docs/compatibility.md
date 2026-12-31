@@ -200,7 +200,7 @@ If a JetKVM stream stalls, end the session and reconnect. The Comet can restart 
 
 Select a camera in the preview and adjust quality in **Settings → Camera and quality**. On a phone, the image rotates with the device. To check that forwarding works, select the KVM's camera and microphone in the meeting app on the target. If USB resources run low, disable an unused peripheral.
 
-In **More → Video and display → Monitor EDID**, select a profile from the KVM, paste hexadecimal text or import a `.bin`, `.edid` or `.txt` file. Cielo checks the header, verifies that the profile is 128 or 256 bytes long and validates each block's checksum. It saves a local copy of the previous profile if valid. Keep another way to access the target in case it stops producing a compatible video signal.
+In **More → Video and display → Advanced settings → Monitor EDID**, select a profile from the KVM, paste hexadecimal text or import a `.bin`, `.edid` or `.txt` file. Cielo checks the header, verifies that the profile is 128 or 256 bytes long and validates each block's checksum. It saves a local copy of the previous profile if valid. Keep another way to access the target in case it stops producing a compatible video signal.
 
 ## Storage and power
 

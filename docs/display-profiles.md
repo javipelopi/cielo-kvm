@@ -4,7 +4,7 @@ The EDID tells the remote computer which HDMI signals the KVM accepts. The compu
 
 ## Try a profile
 
-1. Keep a second way to access the remote computer. Open **More → Video and display → Monitor EDID** and save the current EDID first. A change affects every client and may leave the screen blank.
+1. Keep a second way to access the remote computer. Open **More → Video and display → Advanced settings → Monitor EDID** and save the current EDID first. A change affects every client and may leave the screen blank.
 2. If you use 0.8.1 with an exported profile pack, extract it, choose **Import .bin, .edid or .txt** and select one file. The binary and text versions describe the same monitor. Start in **Both-KVMs → Standard**. Only use **Comet-Pro-only** with a GL-RM10.
 3. In Cielo 0.8.2 or later, move Cielo to the display you plan to use. Choose **Match my display** and check the full-screen preview. You can preview experimental modes separately. Select **Load into editor** to copy a profile into the custom field. Moving the window afterwards won’t change the draft or the KVM.
 4. Check the summary, choose **Apply custom profile** and confirm. If the remote computer is a Mac, open **System Settings → Displays**, select the KVM screen and check the resolution and refresh rate. Try **Show all resolutions** if available. For the closest match, extend your desktop and use Cielo full screen. Mirroring can limit the available modes.

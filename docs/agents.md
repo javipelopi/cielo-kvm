@@ -9,7 +9,7 @@ On desktop, the agent uses your existing HTTPS session with a Comet or JetKVM. V
 ## Start a session
 
 1. Connect to a KVM you are authorized to operate. Use HTTPS and verify the certificate. Wait until you can see and control its screen.
-2. Choose **More → Agents and API → Local MCP access**. Start with **View only**. Choose **View and request control** if you also want to review input requests.
+2. Choose **More → Advanced settings → Agents and API → Local MCP access**. Start with **View only**. Choose **View and request control** if you also want to review input requests.
 3. Check the exact address in Cielo’s confirmation dialog. Select **Allow** to grant temporary access to this window.
 4. Set the transport in your local MCP client to **Streamable HTTP**. Enter the displayed loopback URL. Select **Show token** and enter the token in your client's private bearer credential field. If it accepts custom headers, use the name `Authorization` and the value `Bearer <token>`.
 5. Close the panel in Cielo. Ask the client to read the remote screen. For example, “Tell me which setup screen is open. Wait for me before suggesting any input.” Return to Cielo to review a proposed click or shortcut.

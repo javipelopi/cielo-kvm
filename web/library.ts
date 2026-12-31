@@ -99,6 +99,8 @@ function linkAddress(source: SavedDevice) {
     other.layout=original.layout;
     other.name=original.name=original.name || other.name || original.host.slice(0,48);
     mergeCalibration(original,other);
+    if (get(CieloTuning.storageKey(original),null)) CieloTuning.shareInput(original,other);
+    else CieloTuning.shareInput(other,original);
     save("library",list);
     if (net===other.network && addressKey($("host").value)===key) changeNet(net,other.host,other);
     updateLibrary();
@@ -190,7 +192,7 @@ function updateLibrary() {
   const available = verified?.biometric && secure, item = matchingItem(host);
   $("savedHint").hidden = !item;
   $("savedHint").textContent = item ? [item.name || tr("Mis KVM"), savedModel(item),
-    partner(item,all) && !networkChosen && !manualSignIn ? "LAN + Tailscale" : "",
+    partner(item,all) && !networkChosen && !modelChosen && !manualSignIn ? "LAN + Tailscale" : "",
     item.unlock && canUnlock() ? tr("Biometría") : ""].filter(Boolean).join(" · ") : "";
   $("rememberLine").hidden = !available;
   if (!available) $("remember").checked = false;

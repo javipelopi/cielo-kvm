@@ -116,6 +116,9 @@ def action(page, text):
 def open_editor(page):
     page.locator('#t-extra').click()
     page.locator('#videoTool').click()
+    page.wait_for_selector('#advancedToggle')
+    if not page.locator('details.advancedSettings[open]').count():
+        page.locator('#advancedToggle').click()
     page.locator('#edidTool').click()
 
 

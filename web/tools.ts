@@ -129,29 +129,55 @@ function androidHelp() {
   p(tr("Si el adaptador necesita alimentación, conéctalo a la corriente. Android reconoce el ratón y el teclado como dispositivos USB. La cámara y el micrófono solo funcionan si la app del equipo remoto los admite."));
   p(tr("Elige Android como perfil del equipo remoto. Puedes cambiar de sistema en Ajustes durante la sesión."));
 }
+function videoEntry() {
+  row("monitor", tr("Vídeo y pantalla"), DeviceSupport.privacyControl() ? tr("Calidad, orientación y privacidad") : tr("Calidad y orientación"), videoPanel).id = "videoTool";
+}
+function storageEntry() {
+  row("usb", tr("USB virtual"), DeviceSupport.check("media.writable") ? tr("Compartir archivos o montar una ISO") : tr("Montar una imagen de disco o CD"), demo ? Practice.disk : DeviceSupport.driver().storage);
+}
+function deviceSettings(panel: "settings" | "tools") {
+  const topics = [tr("Configuración USB")];
+  if (!demo) topics.push(tr("Vídeo"), tr("Diagnóstico"));
+  const agents = !demo && DeviceSupport.availableAgent();
+  if (agents) topics.push(tr("Agentes y API"));
+  advancedSettings(panel, topics.join(" · "), () => {
+    row("settings", tr("Configuración USB"), tr("Cámara, micrófono y almacenamiento"), DeviceSupport.driver().peripherals);
+    if (demo) return;
+    row("monitor", tr("Ajustes avanzados de vídeo"), videoTopics(), CieloSearch.advancedVideo).id = "advancedVideo";
+    row("activity", tr("Diagnóstico"), tr("Información del equipo y estadísticas de red"), DeviceSupport.driver().diagnostics);
+    if (agents) row("monitor", tr("Agentes y API"), desktopClient ? tr("Acceso local mediante MCP") : "JetKVM", Journey.agents).id = "agents";
+    if (!jet() && DeviceSupport.check("video.reconnect")) row("reload", tr("Reiniciar vídeo y audio"), tr("Apaga la cámara y el micrófono"), () => {
+      if (!call || !online || jet() || !DeviceSupport.check("video.reconnect")) return;
+      dismiss();
+      call.stop();
+      want.mic = want.camera = false;
+      startConference();
+    });
+    if (DeviceSupport.check("usb.resetHid")) row("reload", tr("Reiniciar teclado y ratón"), tr("Suelta las teclas y los botones que se hayan quedado pulsados"), () =>
+      confirmed(tr("Reiniciar controles"), tr("Se interrumpirá el control USB para todos los usuarios durante unos segundos."), () => gl("resetHid")));
+  });
+}
 function toolbox() {
   sheet(tr("Herramientas"), "tools");
   row("clipboard", tr("Escribir texto"), tr("Escribe en el campo activo del equipo remoto"), textPanel).id = "textTool";
+  row("eye", tr("Copiar texto de una zona"), tr("OCR local en inglés"), localOcrPanel).id = "localOcrTool";
   row("keyboard", tr("Teclas y atajos"), tr("{0} · F1–F12, navegación y combinaciones propias", osName()), extendedKeys);
   if (DeviceSupport.check("input.relative")) row("mouse", tr("Ratón relativo"), tr("Panel táctil para la BIOS y equipos sin ratón absoluto"), openTrack);
-  row("monitor", tr("Vídeo y pantalla"), DeviceSupport.privacyControl() ? tr("Calidad, EDID y privacidad") : tr("Calidad, orientación y EDID"), videoPanel).id = "videoTool";
+  videoEntry();
   CieloTuning.entry();
   row("power", tr("Encendido"), tr("Wake-on-LAN y accesorios detectados"), powerPanel).id = "powerTool";
-  row("usb", tr("USB virtual"), DeviceSupport.check("media.writable") ? tr("Compartir archivos o montar una ISO") : tr("Montar una imagen de disco o CD"), demo ? Practice.disk : DeviceSupport.driver().storage);
-  row("settings", tr("Configuración USB"), tr("Cámara, micrófono y almacenamiento"), DeviceSupport.driver().peripherals);
+  storageEntry();
   row("monitor", tr("Captura y grabación"), tr("Imagen o vídeo de la pantalla remota"), capturePanel);
   row("keyboard", tr("Secuencias de teclas"), tr("Crear y ejecutar una secuencia de atajos"), macroPanel);
-  if (DeviceSupport.check("display.ocr") || DeviceSupport.check("usb.resetHid")) {
-    exclusive("Comet", "gl", tr("El KVM necesita un motor OCR para leer el texto de la pantalla. Si reinicias el teclado y el ratón, el cambio afecta a todos los usuarios."));
-    if (DeviceSupport.check("display.ocr")) row("eye", tr("Leer texto de la pantalla"), tr("OCR de una captura remota"), ocrPanel);
-    if (DeviceSupport.check("usb.resetHid")) row("reload", tr("Reiniciar teclado y ratón"), tr("Suelta las teclas y los botones que se hayan quedado pulsados"), () =>
-      confirmed(tr("Reiniciar controles"), tr("Se interrumpirá el control USB durante unos segundos."), () => gl("resetHid")));
+  if (DeviceSupport.check("display.ocr")) {
+    exclusive("Comet", "gl", tr("El KVM necesita un motor OCR para leer el texto de la pantalla."));
+    row("eye", tr("Leer texto de la pantalla"), tr("OCR de una captura remota"), ocrPanel);
   }
-  Journey.toolRows();
+  Journey.supportRow();
   heading(tr("Dispositivo"));
-  if (!demo) row("activity", tr("Diagnóstico"), tr("Información del equipo y estadísticas de red"), DeviceSupport.driver().diagnostics);
   row("info", tr("Compatibilidad"), tr("Qué funciones ofrece cada KVM"), compatibility);
   row("external", tr("Consola local"), tr("Red, firmware, seguridad y administración"), localConsole).id = "consoleTool";
+  deviceSettings("tools");
   CieloSearch.attach("tools");
 }
 function previewOnly() {
@@ -390,47 +416,6 @@ function shortcutBuilder(customIndex?: number) {
   remove.id = "shortcutDelete";
   section.append(remove);
 }
-function textPanel() {
-  sheet(tr("Escribir texto"), "text");
-  const visible = currentPanel();
-  p(tr("Antes de abrir este panel, coloca el cursor donde quieras escribir en el equipo remoto. Cielo envía una pulsación de Intro por cada salto de línea. No lee el portapapeles automáticamente."));
-  const text = el("textarea", null, "toolInput");
-  text.rows = 5;
-  text.placeholder = tr("Pega o escribe aquí…");
-  text.maxLength = jet() ? 1024 : 4096;
-  text.spellcheck = false;
-  text.autocomplete = "off";
-  section.append(text);
-  const map = DeviceSupport.check("input.keymap") && !demo ? choices([[tr("Teclado del KVM"),""]], "", tr("Teclado del KVM")) : null;
-  if (map) optional(gl("keymaps")).then(r => {
-    if (!visible()) return;
-    for (const k of r?.keymaps?.available || []) map.add(new Option(k,k));
-    if (r?.keymaps?.default) map.value = r.keymaps.default;
-  });
-  if (!DeviceSupport.check("input.keymap")) p(tr("Usa también la distribución de teclado {0} en el equipo remoto.", activeLayout()));
-  if (previewOnly()) return;
-  section.append(btn(tr("Escribir en el equipo"), async b => {
-    if (!text.value || writingText) return;
-    if (!actual.video || hid?.status() !== "ready") throw Error(tr("Espera a que estén disponibles el vídeo y los controles."));
-    const contents = text.value, session = call;
-    if (/[\n\r\t]/.test(contents)) {
-      if (!await ask(tr("Hay saltos o tabulaciones"), tr("Un salto de línea o una tabulación puede confirmar un diálogo, cambiar de campo o ejecutar un comando. Comprueba el texto y dónde se va a escribir."), tr("Enviar"), contents)) return;
-      if (call !== session || !actual.video || hid?.status() !== "ready") return;
-      sheet(tr("Escribiendo…"), "text");
-    }
-    const active = currentPanel();
-    b.disabled = writingText = true;
-    try {
-      if (jet() && isJetCall(session)) await session.paste(contents, activeLayout(), targetOS);
-      else await gl("print", { text: contents, keymap: map?.value || "" });
-      if (active()) dismiss();
-      toast(tr("Texto enviado."));
-    } finally {
-      b.disabled = writingText = false;
-      if (active() && !text.isConnected) dismiss();
-    }
-  }, "primary"));
-}
 async function ocrPanel() {
   sheet(tr("Leer pantalla"), "ocr");
   if (previewOnly()) return;
@@ -444,7 +429,7 @@ async function ocrPanel() {
     if (result.text) {
       const text = el("textarea", null, "toolInput");
       Object.assign(text, {rows:8,readOnly:true,value:result.text});
-      section.append(text, btn(tr("Seleccionar todo"), () => {text.focus();text.select();}, "secondary"));
+      section.append(text, copyTextButton(text), btn(tr("Seleccionar todo"), () => {text.focus();text.select();}, "secondary"));
     }
   } catch (e) {
     if (visible()) label.textContent = tr("{0} Comprueba si este firmware admite OCR.", errorText(e));
@@ -514,7 +499,7 @@ async function changeJetUSB(key: string, enabled: boolean) {
       return change.enabled ? tr("activar {0}", label) : tr("desactivar {0}", label);
     }).join(" " + tr("y") + " ");
     throw Error(suggestion ? tr("En Configuración USB prueba a {0}.", suggestion) :
-      tr("Sin recursos USB. Revisa los periféricos en Más → Configuración USB."));
+      tr("Sin recursos USB. Revisa los periféricos en Más → Configuración avanzada → Configuración USB."));
   }
   if (session !== call || !await ask(enabled ? tr("Activar {0}", portNames()[key]) : tr("Desactivar {0}", portNames()[key]),
       tr("Expulsa los discos en el equipo remoto antes de continuar. JetKVM volverá a conectar todos los dispositivos USB."),
@@ -624,6 +609,14 @@ async function powerPanel() {
     row("power",name,"",()=>confirmed(name,tr("El módulo ATX actuará sobre el equipo conectado. Puedes perder los cambios que no hayas guardado."),()=>jet()?rpc("setATXPowerAction",{action}):gl("power",{button}), tr("Enviar")));
   }
 }
+function videoTopics() {
+  const topics = [];
+  if (DeviceSupport.check("edid.edit")) topics.push("EDID");
+  if (DeviceSupport.check("video.fec")) topics.push("FEC");
+  if (DeviceSupport.check("video.codec")) topics.push(tr("Códec remoto"));
+  topics.push(tr("Consola local"));
+  return topics.join(" · ");
+}
 async function videoPanel() {
   if (demo) return Practice.video();
   sheet(tr("Vídeo y pantalla"),"video");
@@ -631,6 +624,7 @@ async function videoPanel() {
   if (previewOnly()) return;
   const visible = currentPanel();
   p(tr("Los cambios se aplican en el KVM y pueden interrumpir otras sesiones."));
+  let hardwareDetails: (() => void) | undefined;
   if (!jet()) {
     const [stream,params] = await Promise.all([DeviceSupport.cometVideo(), DeviceSupport.privacy()]);
     if (!visible()) return;
@@ -642,7 +636,6 @@ async function videoPanel() {
     } else if (!params) {
       row("reload",tr("Privacidad HDMI"),tr("Volver a intentar"),videoPanel);
     }
-    if (DeviceSupport.check("video.restart")) row("reload",tr("Reiniciar transmisión"),tr("Reinicia el vídeo en el Comet"),()=>confirmed(tr("Reiniciar vídeo"),tr("Al reiniciar el vídeo se interrumpirán las transmisiones del Comet."),()=>gl("resetVideo")));
   } else {
     const [quality,display,light,idle,sleepMode,codecs,codec] = await DeviceSupport.jetVideo();
     if (!visible()) return;
@@ -652,20 +645,27 @@ async function videoPanel() {
       const factor = choices([[tr("Alta"),1],[tr("Media"),0.5],[tr("Baja"),0.1]],quality,tr("Calidad de imagen"));
       section.append(btn(tr("Aplicar calidad"),()=>CieloStreaming.manualQuality(factor.selectedOptions[0].text,()=>rpc("setStreamQualityFactor",{factor:+factor.value})), "secondary"));
     }
-    if (Array.isArray(codecs) && codecs.includes("h264") && DeviceSupport.check("video.codec")) {
-      const list = choices([[tr("Automático"),"auto"],...codecs.filter(k=>["h264","h265"].includes(k)).map<Choice>(k=>[k.toUpperCase(),k])],codec ?? "auto",tr("Códec remoto"));
-      row("monitor",tr("Cambiar códec"),tr("H.264 funciona en más dispositivos"),()=>confirmed(tr("Cambiar códec"),tr("Comprueba que el cliente admite {0}. Podrías perder la imagen.", list.selectedOptions[0].text),()=>rpc("setVideoCodecPreference",{codec:list.value})));
-    }
-    if (display?.rotation || light) exclusive(tr("Pantalla del JetKVM"),"jet",tr("Estos ajustes solo cambian la pantalla del JetKVM. La imagen HDMI seguirá igual."));
-    if (display?.rotation && DeviceSupport.check("display.rotation")) row("switch",tr("Girar pantalla 180°"),display.rotation === "270" ? tr("Normal") : tr("Invertida"),()=>confirmed(tr("Girar pantalla"),tr("Se girará la pantalla del JetKVM."),()=>rpc("setDisplayRotation",{params:{rotation:display.rotation === "270" ? "90" : "270"}})));
-    if (light && DeviceSupport.check("display.brightness")) {
-      const level = choices([[tr("Brillo bajo"),10],[tr("Brillo medio"),35],[tr("Brillo alto"),64],[tr("Pantalla apagada"),0]],light.max_brightness,tr("Brillo"));
-      section.append(btn(tr("Cambiar brillo"),()=>confirmed(tr("Pantalla del JetKVM"),level.selectedOptions[0].text,()=>rpc("setBacklightSettings",{params:{...light,max_brightness:+level.value}})), "secondary"));
-    }
-    jetDisplayOptions(idle,sleepMode);
+    hardwareDetails = () => {
+      if (Array.isArray(codecs) && codecs.includes("h264") && DeviceSupport.check("video.codec")) {
+        const list = choices([[tr("Automático"),"auto"],...codecs.filter(k=>["h264","h265"].includes(k)).map<Choice>(k=>[k.toUpperCase(),k])],codec ?? "auto",tr("Códec remoto"));
+        row("monitor",tr("Cambiar códec"),tr("H.264 funciona en más dispositivos"),()=>confirmed(tr("Cambiar códec"),tr("Comprueba que el cliente admite {0}. Podrías perder la imagen.", list.selectedOptions[0].text),()=>rpc("setVideoCodecPreference",{codec:list.value})));
+      }
+      if (display?.rotation || light) exclusive(tr("Pantalla del JetKVM"),"jet",tr("Estos ajustes solo cambian la pantalla del JetKVM. La imagen HDMI seguirá igual."));
+      if (display?.rotation && DeviceSupport.check("display.rotation")) row("switch",tr("Girar pantalla 180°"),display.rotation === "270" ? tr("Normal") : tr("Invertida"),()=>confirmed(tr("Girar pantalla"),tr("Se girará la pantalla del JetKVM."),()=>rpc("setDisplayRotation",{params:{rotation:display.rotation === "270" ? "90" : "270"}})));
+      if (light && DeviceSupport.check("display.brightness")) {
+        const level = choices([[tr("Brillo bajo"),10],[tr("Brillo medio"),35],[tr("Brillo alto"),64],[tr("Pantalla apagada"),0]],light.max_brightness,tr("Brillo"));
+        section.append(btn(tr("Cambiar brillo"),()=>confirmed(tr("Pantalla del JetKVM"),level.selectedOptions[0].text,()=>rpc("setBacklightSettings",{params:{...light,max_brightness:+level.value}})), "secondary"));
+      }
+      jetDisplayOptions(idle,sleepMode);
+    };
   }
-  if (DeviceSupport.check("edid.edit")) row("monitor",tr("EDID del monitor"),tr("Importar, editar o restaurar un perfil HDMI"),edidPanel).id = "edidTool";
-  row("external", tr("Más ajustes de vídeo"), tr("Abrir la consola local"), localConsole);
+  advancedSettings("video", videoTopics(), () => {
+    CieloTuning.displayAdvanced();
+    hardwareDetails?.();
+    if (!jet() && DeviceSupport.check("video.restart")) row("reload",tr("Reiniciar transmisión"),tr("Reinicia el vídeo en el Comet"),()=>confirmed(tr("Reiniciar vídeo"),tr("Al reiniciar el vídeo se interrumpirán las transmisiones del Comet."),()=>gl("resetVideo")));
+    if (DeviceSupport.check("edid.edit")) row("monitor",tr("EDID del monitor"),tr("Importar, editar o restaurar un perfil HDMI"),edidPanel).id = "edidTool";
+    row("external", tr("Más ajustes de vídeo"), tr("Abrir la consola local"), localConsole);
+  });
 }
 
 let uploadView: HTMLDivElement | null = null;

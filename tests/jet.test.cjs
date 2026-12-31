@@ -410,3 +410,21 @@ test("Swiss Mac backslash uses both Option and Shift in a single JetKVM report",
   run(24);
   await paste;
 });
+
+test("paste pacing is configurable and cancellation stops before the next report", async t => {
+  const {jet,hid,run}=await connect(t);
+  const progress=[];
+  const paste=jet.paste("abc","US","win",100,(sent,total)=>{
+    progress.push([sent,total]);
+    return !sent;
+  });
+  const reports=hid.sent.length;
+  run(24);
+  await nextTurn();
+  assert.deepEqual(progress,[[0,3]]);
+  run(100);
+  await assert.rejects(paste,/interrumpido/);
+  assert.deepEqual(progress,[[0,3],[1,3]]);
+  assert.equal(hid.sent.length,reports);
+  assert.ok(jet.idle());
+});

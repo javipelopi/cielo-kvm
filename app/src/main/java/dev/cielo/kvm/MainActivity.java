@@ -589,6 +589,24 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                 }
                 updateApp(id, op);
                 return;
+            case "clipboardText":
+                try {
+                    if (id <= 0 || a.length() != 2 || !foreground || !hasWindowFocus() || !active
+                            || link == null || !link.isAuthenticated()
+                            || !(ORIGIN + "/index.html").equals(web.getUrl()))
+                        throw new IllegalStateException();
+                    ClipboardManager manager = getSystemService(ClipboardManager.class);
+                    ClipData clip = manager.getPrimaryClip();
+                    // Only plain text. Never dereference a clipboard URI or intent.
+                    CharSequence text = clip == null || clip.getItemCount() == 0
+                            ? null : clip.getItemAt(0).getText();
+                    if (text == null) throw new IllegalStateException();
+                    reply(id, text.length() > 4096 ? new JSONObject().put("tooLong", true)
+                            : new JSONObject().put("text", text.toString()));
+                } catch (Exception ignored) {
+                    error(id, "Operación no disponible.");
+                }
+                return;
             case "newSession":
                 try {
                     if (!foreground || !hasWindowFocus()) throw new IllegalStateException();

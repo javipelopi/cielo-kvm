@@ -76,6 +76,12 @@ with sync_playwright() as playwright:
     assert page.locator("tr.feature").count() == 1
     assert page.is_visible("td .supported") and page.is_visible("td .unavailable")
 
+    first.locator("[name=release]").select_option("preview")
+    page.fill("#query", "display.localOcr")
+    assert page.is_visible("td .supported") and page.is_visible("td .unavailable")
+    page.reload()
+    assert first.locator("[name=release]").input_value()=="preview"
+
     page.fill("#query", "no matches expected")
     assert page.is_visible("#empty")
     page.click("#clear")

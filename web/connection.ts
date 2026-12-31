@@ -93,8 +93,11 @@ function setupConnection() {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-net],[data-provider]")) b.onclick = () => {
     if (busy || online || verified) return;
     if (b.dataset.net) {
+      const selected=matchingItem($("host").value.trim());
+      const peer=selected && partner(selected,savedList());
       networkChosen = true;
       net = b.dataset.net === "tail" ? "tail" : "lan";
+      if (peer && peer.network===net) $("host").value=peer.host;
     } else {
       modelChosen = true;
       mode = b.dataset.provider === "jet" ? "jet" : b.dataset.provider === "gl" ? "gl" : "auto";

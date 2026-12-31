@@ -111,7 +111,7 @@ jobs:
             (cd mac && npm ci --ignore-scripts --no-audit --no-fund && npm test)
           fi
           node --test tests/*.test.cjs
-          for suite in control_surface android_sessions link_test providers library ui extra_ui video_tools rotation jet_media journey tuning_ui; do
+          for suite in control_surface android_sessions link_test providers library ui extra_ui video_tools rotation jet_media journey tuning_ui streaming_ui clipboard; do
             python "tests/$suite.py"
           done
           SIGNALING_ONLY=1 python tests/media.py

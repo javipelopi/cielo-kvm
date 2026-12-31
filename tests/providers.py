@@ -130,6 +130,8 @@ with sync_playwright() as pw:
             case 'mountWithStorage':this.mounted=params;return true;
             case 'unmountImage':this.mounted=null;return true;
             case 'getStreamQualityFactor':return 1;
+            case 'getSupportedVideoCodecs':return ['h264','h265'];
+            case 'getVideoCodecPreference':return 'h264';
             case 'getActiveExtension':return 'atx-power';
             case 'getATXState':return {power:true};
           }
@@ -157,6 +159,9 @@ with sync_playwright() as pw:
     # A successful read without the switch removes both paths to this command.
     value("window.noPrivacy=true")
     click('#t-extra');click('#videoTool')
+    page.wait_for_selector('#advancedToggle')
+    assert not page.is_visible('#edidTool')
+    click('#advancedToggle')
     page.wait_for_selector('#edidTool')
     assert not page.locator('#contents button').filter(has_text='Ocultar monitor local').count()
     click('#close')
@@ -199,6 +204,24 @@ with sync_playwright() as pw:
     assert value("DeviceSupport.context().configured['video.camera']===false")
     assert value("ops.filter(a=>a.op==='login' && a.pass==='test-not-persisted').length===1")
     assert not value("JSON.stringify(localStorage).includes('test-not-persisted')")
+    # The same saved video disclosure applies across KVMs, but the controls
+    # and search index are always rebuilt for the current hardware.
+    click('#t-sliders');click('#videoTool')
+    page.wait_for_selector('#edidTool')
+    assert page.is_visible('select[aria-label="Códec remoto"]')
+    assert not page.locator('#fecLevel').count()
+    click('#advancedToggle')
+    click('#close')
+    click('#t-extra')
+    before=value('remoteCalls.length')
+    page.fill('#menuSearch','Códec remoto')
+    assert 'Configuración avanzada' in page.inner_text('#menuMatch0 .sub')
+    assert value('remoteCalls.length') == before
+    click('#menuMatch0')
+    page.wait_for_selector('select.menuLocated[aria-label="Códec remoto"]')
+    assert page.input_value('select.menuLocated') == 'h264'
+    assert not value("remoteCalls.some(x=>x[0]==='setVideoCodecPreference')")
+    click('#close')
     click('#t-camera')
     assert not value('want.camera')
     tap('Cambiar USB')

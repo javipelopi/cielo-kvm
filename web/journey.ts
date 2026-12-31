@@ -25,10 +25,9 @@ const Journey = (() => {
   function sessions() {
     if (canOpen()) row("plus",tr("Otra sesión"),tr("Abrir otro KVM en una ventana independiente"),newSession).id="newSession";
   }
-  function toolRows() {
-    if (!demo && DeviceSupport.availableAgent()) row("monitor",tr("Agentes y API"),desktopClient ? tr("Acceso local mediante MCP") : "JetKVM",agents).id="agents";
+  function supportRow() {
     if (demo) row("pointer",tr("Reto del puntero"),tr("Pulsa los cuatro objetivos"),Practice.challenge);
-    else row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health);
+    else row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health).id="health";
   }
   function agents() {
     sheet(tr("Agentes y API"));
@@ -44,8 +43,6 @@ const Journey = (() => {
     sessions();
     TestAssistant.entry();
     row("shield",tr("Privacidad y datos"),tr("Cámara, micrófono y preferencias"),privacy).id="privacy";
-    if (demo) row("pointer",tr("Reto del puntero"),tr("Pulsa los cuatro objetivos"),Practice.challenge);
-    else row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health).id="health";
     AppUpdates.entry();
   }
   function hub() {
@@ -297,5 +294,5 @@ const Journey = (() => {
     document.addEventListener("visibilitychange",resumed);
     setInterval(watch,1800);
   }
-  return {version,init,setup,privacy,agents,failed,sessionRows,toolRows,report,health};
+  return {version,init,setup,privacy,agents,failed,sessionRows,supportRow,report,health};
 })();

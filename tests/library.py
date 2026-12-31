@@ -381,6 +381,8 @@ with sync_playwright() as pw:
       const a={name:"Desk",host:"desk.local",network:"lan",provider:"gl",mode:"auto",os:"linux",layout:"CH",unlock:true,user:"operator"};
       const b={...a,name:"Remote",host:"desk.ts.net",network:"tail",unlock:false,user:"other",os:"mac",layout:"DE"};
       save("library",[a,b]);
+      save(CieloTuning.storageKey(a),{right:true,axis:"x",rate:12,fec:5,buffer:0});
+      save(CieloTuning.storageKey(b),{right:false,fec:15,buffer:100});
       for(const [d,offset] of [[a,.01],[b,.02]]) {
         save(pointerPrefix(d)+"linux.1920x1080",{active:"Screen",items:[{name:"Screen",fit:[{scale:1,offset},{scale:1,offset}]}]});
       }
@@ -398,6 +400,7 @@ with sync_playwright() as pw:
     tap("Vincular direcciones")
     p.wait_for_selector("#unlinkAddress")
     assert not calls()
+    assert p.evaluate("()=>{const t=get('tuning.tail.gl.desk.ts.net');return t.right && t.axis==='x' && t.rate===12 && t.fec===15 && t.buffer===100}")
     assert p.evaluate("CieloBackup.collect().devices.every(d=>d.peer && d.layout==='CH' && !d.user && !d.unlock)")
     assert p.evaluate("savedList().every(d=>readAlignments(pointerPrefix(d)+'linux.1920x1080').items.length===2)")
     click("#close")
@@ -447,6 +450,9 @@ with sync_playwright() as pw:
     assert p.inner_text("#authHost")=="desk.ts.net"
     assert p.evaluate("!allowHandoff && !ops.some(x=>x.op==='route')")
     click("#editConnection")
+    click("#options summary")
+    click("[data-net=lan]")
+    assert p.input_value("#host")=="desk.local" and p.evaluate("currentUser")== "operator"
     click("#library")
     click('[aria-label="Editar Desk"]')
     click("#unlinkAddress")

@@ -98,3 +98,13 @@ test('special characters use the same visible keys and release every modifier',(
     }
   }
 });
+
+test("preview follows the same Unicode and dead-key rules as sending",()=>{
+  const {Keys,events}=rig();
+  const sample="a\u0301ñ\r\n\t💬💬🎈";
+  assert.deepEqual([...Keys.unsupported(sample,"ES","win")],["💬","🎈"]);
+  assert.deepEqual([...Keys.unsupported("a\u0301ñ\r\n\t","ES","win")],[]);
+  assert.throws(()=>Keys.textPlan(sample,"ES","win"));
+  assert.deepEqual([...Keys.unsupported("ñ","US","win")],["ñ"]);
+  assert.deepEqual(events,[]);
+});
