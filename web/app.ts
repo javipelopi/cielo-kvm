@@ -928,7 +928,7 @@ function renderTools() {
     ["speaker", tr("Audio"), () => toggleMedia("speaker")],
     ["mic", tr("Micro"), () => toggleMedia("mic")],
     ["camera", tr("Cámara"), () => toggleMedia("camera")],
-    ["usb", "USB", demo ? Practice.disk : jet() ? jetStorage : drive],
+    ["usb", "USB", demo ? Practice.disk : DeviceSupport.driver().storage],
     ["extra", tr("Más"), toolbox],
     ["sliders", tr("Ajustes"), settings],
   ];

@@ -116,16 +116,25 @@ function outputs(){
     table(short.map(id=>features.find(f=>f.id===id)),supported,latest,false));
   const links=supported.map(p=>"["+p.name+"](support/"+p.id+".md)").join(" · ");
   section("docs/compatibility.md","[Compare your setup]("+url+") · "+links+" · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)\n\n"+
-    "Cielo "+latest+" covers "+features.length+" features. Choose a profile above for all platforms. The setup notes below explain how to use the controls.");
+    "Cielo "+latest+" · "+features.length+" entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature]("+url+").\n"+
+    table(features,supported,latest));
   for(const p of supported)put("docs/support/"+p.id+".md",banner+"# "+p.name+" · Cielo "+latest+"\n\n"+p.versionLabel+" "+p.baseline+
     " · [Change versions]("+url+"#model="+p.id+") · [Compare devices](../compatibility.md)\n\n"+intro+"\n"+table(features,[p],latest));
-  const changes=[banner+"# Changes by Cielo release","","[Compare any two setups]("+url+")",""];
+  const changes=[banner+"# Changes by Cielo release","","[Compare any two setups]("+url+")","",
+    "The first four snapshots use the published feature guides and changelogs for 0.8.3 through 0.10.0. A snapshot describes the expected controls. See [reviewed checks](evidence.md) for results from specific setups.",""];
   for(const [i,release] of releases.entries()) {
     const older=releases[i+1];
     const changed=features.filter(f=>older && supported.some(p=>outcomes(f,p,release)!==outcomes(f,p,older)));
     const file="v"+release+".md";
     changes.push("## [Cielo "+release+"]("+file+")","",older?
-      (changed.length?changed.map(f=>"- "+f.name+" · [compare with "+older+"]("+url+"#model=gl-rm10&model2=gl-rm10&release="+release+"&release2="+older+"&feature="+f.id+")").join("\n"):"No change to the catalogued controls."):"First comparison in this archive.","");
+      (changed.length?changed.map(f=>{
+        const p=supported.find(p=>outcomes(f,p,release)!==outcomes(f,p,older));
+        const client=Object.keys(clients).find(k=>cell(f,p,k,release)!==cell(f,p,k,older));
+        const params=new URLSearchParams({model:p.id,model2:p.id,client,client2:client,release,release2:older,feature:f.id});
+        const from=cell(f,p,client,older,true), to=cell(f,p,client,release,true);
+        const detail=from===to?"Requirements changed":from+" → "+to;
+        return "- "+f.name+" · "+detail+" · [compare with "+older+"]("+url+"#"+params+")";
+      }).join("\n"):"No change to the catalogued controls."):"First comparison in this archive.","");
     put("docs/support/"+file,banner+"# Cielo "+release+"\n\n"+supported.map(p=>p.name+" · "+p.versionLabel+" "+p.baseline).join(" / ")+"\n\n[Release notes](https://github.com/javipelopi/cielo-kvm/releases/tag/v"+release+") · [Other versions](releases.md)\n\n"+intro+"\n"+table(features,supported,release));
   }
   put("docs/support/releases.md",changes.join("\n"));

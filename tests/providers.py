@@ -167,6 +167,11 @@ with sync_playwright() as pw:
     value("compatibility()")
     page.wait_for_selector('#capabilities [data-feature="video.privacy"]')
     assert value("DeviceSupport.context().facts['video.privacy']===false")
+    page.select_option('#capabilityGroup','power')
+    assert page.locator('#capabilities [data-feature="power.atx"]').count()==1
+    assert not page.locator('#capabilities [data-feature="video.privacy"]').count()
+    page.fill('#contents input[type="search"]','power.atx')
+    assert page.locator('#capabilities [data-feature]').count()==1
     page.select_option('#capabilityModel','jet-original')
     assert value("provider==='gl' && DeviceSupport.context().model==='gl-rm10'")
     click('#close')

@@ -47,8 +47,8 @@ const CieloSearch = (() => {
       (DeviceSupport.check("power.atx") ? "ATX reset " : "") +
       (DeviceSupport.check("power.dc") ? "DC " : "") + (DeviceSupport.check("power.fingerbot") ? "Fingerbot" : ""),null,powerPanel);
     tools(usb,"USB ISO IMG disk image CD DVD mount storage media upload files drive disco montar archivo",
-      null,demo ? Practice.disk : jet() ? jetStorage : drive);
-    tools(tr("Configuración USB"),"USB peripherals " + tr("Periféricos USB"),null,jet() ? jetDevices : glDevices);
+      null,demo ? Practice.disk : DeviceSupport.driver().storage);
+    tools(tr("Configuración USB"),"USB peripherals " + tr("Periféricos USB"),null,DeviceSupport.driver().peripherals);
     tools(tr("Captura y grabación"),"capture screen screenshot recording clip PNG WebM video",null,capturePanel);
     tools(tr("Secuencias de teclas"),"macro key sequences automation automatización séquence automatisierung",null,macroPanel);
     if (DeviceSupport.check("display.ocr")) tools(tr("Leer texto de la pantalla"),"OCR read screen",true);
@@ -57,7 +57,7 @@ const CieloSearch = (() => {
     if (demo) tools(tr("Reto del puntero"),"pointer challenge",true);
     else {
       tools(tr("Resolver el problema"),"troubleshoot health report reconnect " + tr("Informe sin identificadores"),null,Journey.health);
-      tools(tr("Diagnóstico"),"diagnostics WebRTC network statistics audio",null,jet() ? jetDiagnostics : diagnostics);
+      tools(tr("Diagnóstico"),"diagnostics WebRTC network statistics audio",null,DeviceSupport.driver().diagnostics);
     }
     tools(tr("Compatibilidad"),"compatibility hardware GLKVM Comet JetKVM",null,compatibility);
     tools(tr("Consola local"),"local console firmware network security admin red seguridad réseau sécurité netzwerk sicherheit", "#consoleTool");
@@ -132,13 +132,13 @@ const CieloSearch = (() => {
       if (DeviceSupport.check("video.fps")) video(tr("Fotogramas por segundo"),"fps frame rate", "#glFPS");
       if (DeviceSupport.privacyControl()) video(tr("Privacidad HDMI"),"HDMI screen privacy hide monitor",true);
       if (DeviceSupport.check("video.restart")) video(tr("Reiniciar transmisión"),"restart stream",true);
-      const ports = group([more,tr("Configuración USB")],jet() ? jetDevices : glDevices,"usb");
+      const ports = group([more,tr("Configuración USB")],DeviceSupport.driver().peripherals,"usb");
       if (DeviceSupport.check("usb.reset")) ports(jet() ? tr("Reconectar USB") : tr("Reiniciar USB"),"USB reset reconnect",true);
       if (DeviceSupport.check("usb.microphone") && typeof (jet() ? jetUSB?.microphone : otg.enable_mic)==="boolean") ports(tr("Micrófono"),"microphone mic audio",true);
       if (DeviceSupport.check("usb.camera") && typeof (jet() ? jetUSB?.camera : otg.enable_camera)==="boolean") ports(tr("Cámara"),"webcam camera",true);
       if (DeviceSupport.check("usb.audio") && typeof jetUSB?.audio==="boolean") ports(tr("Audio"),"sound speaker",true);
       if ((!jet() || jetUSB?.mass_storage !== false) && (DeviceSupport.check("media.download") || DeviceSupport.check("media.direct")))
-        group([more,usb],jet() ? jetStorage : drive,"usb")(tr("Imagen desde URL"),"remote ISO download descargar télécharger herunterladen http",true);
+        group([more,usb],DeviceSupport.driver().storage,"usb")(tr("Imagen desde URL"),"remote ISO download descargar télécharger herunterladen http",true);
     }
     return list;
   }

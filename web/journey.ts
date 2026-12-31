@@ -144,7 +144,7 @@ const Journey = (() => {
     else p(tr("Usa HTTPS para proteger tus datos."));
     if (online) {
       for (const k of ["camera","mic"] as const) {
-        if (jet() && !demo && typeof jetUSB?.[jetPort[k]]!=="boolean") continue;
+        if (!DeviceSupport.media(k)) continue;
         row(k,k==="camera"?tr("Cámara"):tr("Micro"),want[k]?tr("Apagar ahora"):tr("Apagado"),async ()=>{
           if (want[k]) { want[k]=false; await applyMedia(); if (activeView==="privacy") privacy(); }
         },!!want[k]);
@@ -216,7 +216,7 @@ const Journey = (() => {
     if (why==="video"&&!jet()) p(tr("Selecciona WebRTC (FEC) en la consola del Comet para recibir vídeo."));
     if (enabled()) {
       row("reload",tr("Reconectar ahora"),tr("Apaga la cámara y el micrófono"),()=>{dismiss(); reconnect(true);}).id="recover";
-      row("activity",tr("Diagnóstico"),"WebRTC · USB",jet()?jetDiagnostics:diagnostics);
+      row("activity",tr("Diagnóstico"),"WebRTC · USB",DeviceSupport.driver().diagnostics);
     } else if (!verified && !online) row("arrow",tr("Configurar paso a paso"),"",setup);
     row("external",tr("Informe sin identificadores"),tr("Revisar antes de guardar"),async ()=>{
       const panel=panelNumber, data=await report();

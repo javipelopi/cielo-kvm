@@ -192,7 +192,7 @@ Before relying on the client, move the session between displays, check pointer a
 
 ## Add a feature or review a hardware report
 
-Edit the feature definitions and four labels in `web/capabilities.ts`. The two rules describe Comet and JetKVM respectively. Use an explicit requirement when the user needs a setting, accessory or permission. Set the first release for new features. Keep the newest published stable build first in `releases`, with each final build listed separately. A new protocol still needs its own driver, identity checks, transport allowlist and fixtures.
+Edit the feature definitions and four labels in `web/capabilities.ts`. The two rules describe Comet and JetKVM respectively. To add another model that uses an existing protocol, add a profile, its exact model identifiers and any restrictions for that model, hardware revision or version. Keep the baseline empty until you can document a supported version. For a new driver, register its storage, USB and diagnostics panels in `web/device-support.ts` and test switching between devices. Use an explicit requirement when the user needs a setting, accessory or permission. Set the first release for new features. Keep the newest published stable build first in `releases`, with each final build listed separately. A new protocol still needs its own driver, identity checks, transport allowlist and fixtures.
 
 `web/device-support.ts` reads per-session facts. A disabled switch still exists. Only a confirmed absence should remove a control. Clear session facts when the connection changes. Never start capture, send input or change settings to test for a feature. Keep confirmations and host-side validation in place.
 

@@ -45,7 +45,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
       throw error;
     }
   }
-  const back = () => jet() ? jetStorage() : drive();
+  const back = () => DeviceSupport.driver().storage();
 
   function transferPanel(title: string, detail: string) {
     sheet(title, "transfer");

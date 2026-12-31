@@ -170,3 +170,18 @@ test("Play transport is HTTPS-only even before the first sign-in",()=>{
   assert.equal(support.context().client,"play");
   assert.equal(support.check("connection.http"),false);
 });
+
+test("the selected driver routes every shared panel without touching the other KVM",()=>{
+  const {sandbox,support}=rig();
+  const opened=[];
+  for (const name of ["drive","glDevices","diagnostics","jetStorage","jetDevices","jetDiagnostics"])
+    sandbox[name]=()=>opened.push(name);
+  for (const provider of ["gl","jet","gl"]) {
+    sandbox.provider=provider;
+    const selected=support.driver();
+    selected.storage();
+    selected.peripherals();
+    selected.diagnostics();
+  }
+  assert.deepEqual(opened,["drive","glDevices","diagnostics","jetStorage","jetDevices","jetDiagnostics","drive","glDevices","diagnostics"]);
+});

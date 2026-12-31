@@ -6,6 +6,8 @@ If you have a Comet Pro or an original JetKVM, try one task and tell us how it w
 
 ## Use the testing assistant
 
+Cielo 0.10.0 and earlier export the original checklist. The instructions for **KVM model and versions**, additional checks and version 2 reports apply to builds that include the new compatibility panel.
+
 1. To practice offline, tap the sliders on the connection screen and open **Testing assistant**. To test hardware, connect to the KVM and open **Settings → Testing assistant**. Keep another way to reach the computer in case a test interrupts the connection. Use an empty text editor and keep sensitive material off screen.
 2. On hardware, check **KVM model and versions** before you start. If Cielo couldn’t read a field, you can fill it in for this session. Use the firmware version for a Comet and the **app** version for a JetKVM. Leave anything you can’t confirm blank. Your entries only affect the report and its checklist. They can’t enable a control.
 3. Pick a check and read the instructions. **Try now** opens the relevant controls where available. You still have to turn on the camera, microphone, agent access or scheduled mouse movement yourself. You also decide whether to make any storage changes.

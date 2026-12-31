@@ -39,7 +39,7 @@ jobs:
           npm ci --ignore-scripts
           npm run compatibility:check
           node_modules/.bin/tsc -p .
-          node --test tests/capabilities.test.cjs tests/compatibility-site.test.cjs tests/device-support.test.cjs
+          node --test tests/compatibility-languages.test.cjs tests/capabilities.test.cjs tests/compatibility-site.test.cjs tests/device-support.test.cjs
       - name: Test the website at phone and desktop widths
         run: |
           python -m pip install playwright

@@ -3,9 +3,11 @@
 
 [Compare any two setups](https://cielokvm.com/compatibility/)
 
+The first four snapshots use the published feature guides and changelogs for 0.8.3 through 0.10.0. A snapshot describes the expected controls. See [reviewed checks](evidence.md) for results from specific setups.
+
 ## [Cielo 0.10.0](v0.10.0.md)
 
-- Update from Cielo · [compare with 0.9.0](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&release=0.10.0&release2=0.9.0&feature=client.update)
+- Update from Cielo · Unavailable → Supported · [compare with 0.9.0](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&client=apk&client2=apk&release=0.10.0&release2=0.9.0&feature=client.update)
 
 ## [Cielo 0.9.0](v0.9.0.md)
 
@@ -13,8 +15,8 @@ No change to the catalogued controls.
 
 ## [Cielo 0.8.3-final](v0.8.3-final.md)
 
-- 194 searchable layouts · [compare with 0.8.3](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&release=0.8.3-final&release2=0.8.3&feature=input.extended)
-- Search More and Settings · [compare with 0.8.3](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&release=0.8.3-final&release2=0.8.3&feature=client.search)
+- 194 searchable layouts · Unavailable → Requires setup · [compare with 0.8.3](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&client=apk&client2=apk&release=0.8.3-final&release2=0.8.3&feature=input.extended)
+- Search More and Settings · Unavailable → Supported · [compare with 0.8.3](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&client=apk&client2=apk&release=0.8.3-final&release2=0.8.3&feature=client.search)
 
 ## [Cielo 0.8.3](v0.8.3.md)
 

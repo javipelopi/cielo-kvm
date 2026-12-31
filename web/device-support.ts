@@ -2,6 +2,13 @@
 // Keep observations in this renderer only. Never reuse a previous KVM's
 // responses, infer a model from its protocol, or query hardware during search.
 const DeviceSupport = (() => {
+  // Each driver provides the same entry points to menus, search and shortcuts.
+  // Resolve handlers lazily so scripts can be loaded independently.
+  const drivers = {
+    gl:{storage:()=>drive(),peripherals:()=>glDevices(),diagnostics:()=>diagnostics()},
+    jet:{storage:()=>jetStorage(),peripherals:()=>jetDevices(),diagnostics:()=>jetDiagnostics()},
+  } satisfies Record<Provider,Record<"storage"|"peripherals"|"diagnostics",()=>unknown>>;
+  const driver = () => drivers[provider];
   type Facts = Partial<Record<CapabilityId,boolean | undefined>>;
   let model="", firmware="", revision="", systemVersion="", extension="";
   let release="", buildClient="";
@@ -211,6 +218,6 @@ const DeviceSupport = (() => {
       return undefined;
     }
   }
-  return {reset,context,details,check,media,usb,set,refresh,privacy,currentVersion,activeExtension,
+  return {driver,reset,context,details,check,media,usb,set,refresh,privacy,currentVersion,activeExtension,
     privacyControl,availableAgent,glAllowed,jetAllowed,probe,jetVideo,cometVideo};
 })();

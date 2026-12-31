@@ -137,8 +137,8 @@ function toolbox() {
   row("monitor", tr("Vídeo y pantalla"), DeviceSupport.privacyControl() ? tr("Calidad, EDID y privacidad") : tr("Calidad, orientación y EDID"), videoPanel).id = "videoTool";
   CieloTuning.entry();
   row("power", tr("Encendido"), tr("Wake-on-LAN y accesorios detectados"), powerPanel).id = "powerTool";
-  row("usb", tr("USB virtual"), DeviceSupport.check("media.writable") ? tr("Compartir archivos o montar una ISO") : tr("Montar una imagen de disco o CD"), demo ? Practice.disk : jet() ? jetStorage : drive);
-  row("settings", tr("Configuración USB"), tr("Cámara, micrófono y almacenamiento"), jet() ? jetDevices : glDevices);
+  row("usb", tr("USB virtual"), DeviceSupport.check("media.writable") ? tr("Compartir archivos o montar una ISO") : tr("Montar una imagen de disco o CD"), demo ? Practice.disk : DeviceSupport.driver().storage);
+  row("settings", tr("Configuración USB"), tr("Cámara, micrófono y almacenamiento"), DeviceSupport.driver().peripherals);
   row("monitor", tr("Captura y grabación"), tr("Imagen o vídeo de la pantalla remota"), capturePanel);
   row("keyboard", tr("Secuencias de teclas"), tr("Crear y ejecutar una secuencia de atajos"), macroPanel);
   if (DeviceSupport.check("display.ocr") || DeviceSupport.check("usb.resetHid")) {
@@ -149,7 +149,7 @@ function toolbox() {
   }
   Journey.toolRows();
   heading(tr("Dispositivo"));
-  if (!demo) row("activity", tr("Diagnóstico"), tr("Información del equipo y estadísticas de red"), jet() ? jetDiagnostics : diagnostics);
+  if (!demo) row("activity", tr("Diagnóstico"), tr("Información del equipo y estadísticas de red"), DeviceSupport.driver().diagnostics);
   row("info", tr("Compatibilidad"), tr("Qué funciones ofrece cada KVM"), compatibility);
   row("external", tr("Consola local"), tr("Red, firmware, seguridad y administración"), localConsole).id = "consoleTool";
   CieloSearch.attach("tools");
