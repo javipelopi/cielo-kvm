@@ -432,6 +432,14 @@ with sync_playwright() as pw:
     p.wait_for_timeout(2000)
     assert p.evaluate("online && !ops.some(x=>x.op==='route')")
     p.evaluate("usbBusy=false")
+    p.wait_for_timeout(2000)
+    assert p.evaluate("online && !ops.some(x=>x.op==='route')")  # Terminal close yields control.
+    p.evaluate("hid.status=()=>'offline'; usbBusy=true")
+    p.wait_for_timeout(2000)
+    p.evaluate("window.now+=10000")
+    p.wait_for_timeout(2000)
+    assert p.evaluate("online && !ops.some(x=>x.op==='route')")
+    p.evaluate("usbBusy=false")
     p.wait_for_selector("#pass")
     assert p.inner_text("#authHost")=="desk.local"
     assert all(x["op"]!="login" for x in calls())

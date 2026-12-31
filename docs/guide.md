@@ -190,6 +190,10 @@ Use the 177 **XKB** profiles with the matching PC input source, usually on Linux
 | Set up the keyboard | Select the active input layout on the target. Virtual modifiers apply to the next key. The pencil on the shortcut bar lets you create and reorder shortcuts. |
 | Send special keys or text | **More** includes F1–F12, navigation keys and text entry. BIOS shortcuts vary by manufacturer. Text entry simulates keystrokes in the focused field. Check tabs and line breaks. Some layouts cannot represent every character. |
 
+## Paste or copy text
+
+Open **More → Type text** to preview a local draft, check unsupported characters and choose a typing speed. To copy from the remote computer, choose **More → Copy text from an area** and drag over the text in the frozen frame. Check recognition errors before copying. The [clipboard guide](clipboard.md) explains the offline English model, cancellation and the alternative Comet firmware mode.
+
 ## Type symbols and use macOS Auto-Type
 
 In **Remote computer**, choose the system and keyboard layout of the computer you’re controlling. For example, if you use a Mac to control a Windows PC with a Spanish keyboard, choose **Windows** and **ES**. Changing the app language leaves these settings alone.
