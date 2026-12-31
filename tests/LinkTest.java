@@ -170,7 +170,7 @@ public class LinkTest {
         check(args.getString("action").equals(result.getString("fixture")));
     }
     static void glTools(Link link) throws Exception {
-        for (String name : new String[]{"info", "stream", "params", "capability", "atx",
+        for (String name : new String[]{"identity", "info", "stream", "params", "capability", "atx",
                 "finger", "wol", "keymaps", "fingerClick", "resetVideo", "resetHid"})
             glTool(link, action(name));
         check("Lectura OCR".equals(GlTools.command(link, action("ocr")).getString("text")));

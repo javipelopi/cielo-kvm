@@ -33,8 +33,19 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
   const methodUnavailable = (error: unknown) =>
     typeof error === "object" && error !== null && "code" in error && error.code === -32601;
   const partialSuffix = ".incomplete";
-  const downloadState = (session: JetSession) => session.rpc("getStorageDownloadState");
-  const back = () => jet() ? jetStorage() : drive();
+  async function downloadState(session: JetSession) {
+    const generation=epoch;
+    try {
+      const state=await session.rpc("getStorageDownloadState");
+      if (sameSession(session,generation) && typeof state?.status==="string")
+        DeviceSupport.set("media.download",true);
+      return state;
+    } catch (error) {
+      if (sameSession(session,generation)) DeviceSupport.set("media.download",methodUnavailable(error)?false:undefined);
+      throw error;
+    }
+  }
+  const back = () => DeviceSupport.driver().storage();
 
   function transferPanel(title: string, detail: string) {
     sheet(title, "transfer");
@@ -86,6 +97,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
       if (current?.status !== "downloading" || current.filename !== job.filename ||
           (current.received ?? 0) < (job.received ?? 0) || (job.size && current.size !== job.size))
         throw Error(tr("La descarga ha cambiado o ya ha terminado."));
+      if (!sameSession(session,generation) || !DeviceSupport.check("media.cancel")) return;
       await session.rpc("cancelStorageDownload");
       toast(tr("Cancelación solicitada."));
     } finally {
@@ -129,7 +141,8 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
       const loading = state.status === "downloading";
       box.hidden = false;
       name.textContent = state.filename || tr("Descarga en JetKVM");
-      bar.hidden = cancel.hidden = !loading;
+      bar.hidden = !loading;
+      cancel.hidden = !loading || !DeviceSupport.check("media.cancel");
       reload.hidden = loading;
       if (loading) {
         const { size: total = 0, received } = state;
@@ -161,6 +174,8 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
   async function fetchImage(session: MediaSession, url: URL, mode: ImageMode, name: string): Promise<void> {
     const generation = epoch;
     const direct = mode !== "save";
+    const capability = direct ? "media.direct" : "media.download";
+    if (!DeviceSupport.check(capability)) return;
     const warning = url.protocol === "http:" ?
       tr("HTTP no cifra la conexión con el servidor. Usa solo una red y una imagen de confianza.") + " " : "";
     const operation = !direct ? tr("El archivo se guardará en el {0}. Después podrás montarlo desde USB.", family())
@@ -173,6 +188,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
     if (!sameSession(session, generation) || activeView) return;
     if (!yes) return editor({ url: url.href, mode, name });
     if (usbBusy) throw Error(tr("Hay otra operación USB en curso."));
+    if (!DeviceSupport.check(capability)) return;
     const isJet = jet();
     usbBusy = true;
     const visible = transferPanel(direct ? tr("Montando la imagen") : tr("Descarga en {0}", family()),
@@ -228,13 +244,13 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
     if (previewOnly()) return;
     const session = call, visible = currentPanel(), isJet = jet();
     if (!session) return;
-    let canSave = true;
+    let canSave = DeviceSupport.check("media.download");
     if (isJet) {
       if (!supportsStorage(session)) return toast(tr("Conéctate primero a un JetKVM."));
       const label = el("p", tr("Comprobando las descargas de JetKVM…"));
       section.append(label);
       let job: DownloadState | undefined;
-      try { job = await downloadState(session); }
+      try { job = await downloadState(session); canSave = DeviceSupport.check("media.download"); }
       catch (e) {
         if (!visible()) return;
         if (!methodUnavailable(e)) {
@@ -253,14 +269,15 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
     url.id = "remoteUrl";
     url.setAttribute("aria-label", tr("URL de la imagen"));
     let mode: HTMLSelectElement | undefined;
-    if (isJet) {
+    if (isJet && DeviceSupport.check("media.direct")) {
       exclusive(tr("Conexión directa"), "jet",
         tr("JetKVM puede leer la imagen por partes mediante solicitudes HTTP por rangos sin guardarla. Mantén el servidor disponible mientras la imagen siga montada."));
       const options: [string, ImageMode][] = [[tr("Montar como CD/DVD"), "CDROM"], [tr("Montar como disco USB"), "Disk"]];
       if (canSave) options.unshift([tr("Descargar en JetKVM"), "save"]);
-      mode = choices(options, previous.mode || (canSave ? "save" : "CDROM"), tr("Uso de la imagen"));
+      const selected=previous.mode && options.some(([,value])=>value===previous.mode) ? previous.mode : options[0][1];
+      mode = choices(options, selected, tr("Uso de la imagen"));
       mode.id = "remoteMode";
-    }
+    } else if (!canSave) return toast(tr("Función no disponible"));
     const name = inputBox(tr("Nombre del archivo"), isJet ? 244 : 255);
     name.id = "remoteName";
     const note = el("p");
@@ -292,7 +309,7 @@ type StorageFile = JetResponses["listStorageFiles"]["files"][number];
   }
 
   function jetDeleteAction(item: StorageFile) {
-    if (!jet() || demo || !item?.filename || !supportsStorage(call)) return;
+    if (!jet() || demo || !item?.filename || !supportsStorage(call) || !DeviceSupport.check("media.delete")) return;
     const { filename, createdAt, size: bytes } = item;
     const partial = filename.endsWith(partialSuffix);
     const name = partial ? filename.slice(0, -partialSuffix.length) : filename;

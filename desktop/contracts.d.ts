@@ -53,7 +53,7 @@ interface ProbeOptions {
   allowHttp?: boolean;
 }
 type GLCommand = {op: "gl"} & (
-  | {action: "info" | "stream" | "params" | "capability" | "atx" | "finger" | "wol" | "keymaps" |
+  | {action: "identity" | "info" | "stream" | "params" | "capability" | "atx" | "finger" | "wol" | "keymaps" |
       "fingerClick" | "edid" | "edidList" | "resetUSB" | "ocr" | "resetVideo" | "resetHid"}
   | {action: "setEdid"; edid: string}
   | {action: "wake"; mac: string}

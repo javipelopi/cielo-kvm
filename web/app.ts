@@ -928,12 +928,12 @@ function renderTools() {
     ["speaker", tr("Audio"), () => toggleMedia("speaker")],
     ["mic", tr("Micro"), () => toggleMedia("mic")],
     ["camera", tr("Cámara"), () => toggleMedia("camera")],
-    ["usb", "USB", demo ? Practice.disk : jet() ? jetStorage : drive],
+    ["usb", "USB", demo ? Practice.disk : DeviceSupport.driver().storage],
     ["extra", tr("Más"), toolbox],
     ["sliders", tr("Ajustes"), settings],
   ];
   $("tools").replaceChildren(
-    ...defs.filter(([k]) => !jet() || demo || !jetPort[k] || typeof jetUSB?.[jetPort[k]] === "boolean").map(([k, text, fn]) => {
+    ...defs.filter(([k]) => k==="camera" || k==="mic" || k==="speaker" ? DeviceSupport.media(k) : true).map(([k, text, fn]) => {
       const media = k === "mic" || k === "camera" || k === "speaker" ? k : null;
       const on = k === "keyboard" ? !$("keys").hidden : !!media && !!actual[media];
       const b = btn("", fn, on ? "on" : media && want[media] ? "pending" : "");
@@ -1004,7 +1004,9 @@ function applyMedia() {
   });
 }
 async function enableDevice(k: string) {
+  if (!DeviceSupport.usb(k)) return false;
   if (otg[k] !== false) return true;
+  const id=epoch;
   const names: Record<string, string> = {
     enable_camera: tr("la webcam"),
     enable_mic: tr("el micrófono"),
@@ -1021,19 +1023,24 @@ async function enableDevice(k: string) {
     ))
   )
     return false;
+  if (id!==epoch || !online || !DeviceSupport.usb(k)) return false;
   toast(tr("Actualizando los dispositivos USB…"));
   await request("enable", { key: k });
-  otg = await request("otg");
+  if (id!==epoch || !online) return false;
+  const state=await request("otg");
+  if (id!==epoch || !online) return false;
+  otg=state;
   if (!otg[k]) throw Error(tr("Revisa los recursos USB disponibles en el Comet."));
   return true;
 }
 async function toggleMedia(k: "speaker" | "mic" | "camera") {
   const id = epoch;
+  if (!DeviceSupport.media(k)) return;
   if (jet() && !demo && !want[k] && jetUSB?.[jetPort[k]] !== true) {
     if (!await changeJetUSB(jetPort[k],true)) return;
   }
   if (!jet() && !want[k] && !demo && k !== "speaker" && !(await enableDevice("enable_" + k))) return;
-  if (id !== epoch || !online) return;
+  if (id !== epoch || !online || !DeviceSupport.media(k)) return;
   want[k] = !want[k];
   await applyMedia();
 }
@@ -1047,6 +1054,7 @@ function start(test: boolean, listen = false) {
     facing: opts.facing || "user", device: opts.device || "", quality: opts.quality || "auto" };
   cameraTrim(opts.trim || 0);
   otg = {};
+  DeviceSupport.reset();
   videoError = "";
   $("host").blur();
   $("pass").blur();
@@ -1083,6 +1091,7 @@ function start(test: boolean, listen = false) {
       })
       .catch(() => {});
     startConference();
+    void DeviceSupport.refresh(false).then(()=>{if (id===epoch && online) renderTools();});
   }
   paint();
 }
@@ -1110,6 +1119,7 @@ async function exit() {
   clearTest();
   hid = keys = call = null;
   online = false;
+  DeviceSupport.reset();
   demo = false;
   TestAssistant.stop();
   Practice.reset(false);
@@ -1331,7 +1341,7 @@ function settings() {
   if (jet()) {
     if (!demo) row("activity", tr("Diagnóstico"), tr("Vídeo, WebRTC y USB"), jetDiagnostics);
   }
-  if (!jet() || demo || typeof jetUSB?.camera === "boolean") {
+  if (DeviceSupport.media("camera")) {
   heading(tr("Videoconferencia"));
   row("camera", tr("Cámara y calidad"), cameraLabel() + " · " + qualityNames[want.quality ?? "auto"], cameraSettings).id = "cameraSettings";
   row(
@@ -1350,8 +1360,8 @@ function settings() {
   if (!desktopClient) row("help", spen() ? tr("Gestos y S Pen") : tr("Gestos y ratón"), tr("Zoom, arrastre y clic derecho"), gestures);
   if (!demo && !jet()) {
     row("activity", tr("Diagnóstico"), tr("Vídeo, sonido y USB"), diagnostics);
-    row("reload", tr("Reiniciar vídeo y audio"), tr("Apaga la cámara y el micrófono"), () => {
-      if (!call || !online || jet()) return;
+    if (DeviceSupport.check("video.reconnect")) row("reload", tr("Reiniciar vídeo y audio"), tr("Apaga la cámara y el micrófono"), () => {
+      if (!call || !online || jet() || !DeviceSupport.check("video.reconnect")) return;
       dismiss();
       call.stop();
       want.mic = want.camera = false;
@@ -1461,7 +1471,7 @@ async function diagnostics() {
           )
         ) {
           const session = call;
-          if (!session || !online || jet()) return;
+          if (!session || !online || jet() || !DeviceSupport.check("video.fec")) return;
           await request("fec");
           if (session !== call || !online) return;
           session.stop();
@@ -1532,7 +1542,7 @@ async function drive() {
       ),
     );
   } else {
-    if (otg.start_flash === false)
+    if (otg.start_flash === false && DeviceSupport.usb("start_flash"))
       row("usb", tr("Activar disco USB"), tr("Permite compartir archivos con el ordenador"), async () => {
         if (await enableDevice("start_flash")) drive();
       });
@@ -1544,27 +1554,27 @@ async function drive() {
     }
     const free = store.parts?.[""]?.free ?? store.free;
     p((files.length === 1 ? tr("1 archivo") : tr("{0} archivos", files.length)) + (free != null ? " · " + tr("{0} libres", size(free)) : ""));
-    if (otg.start_flash !== false)
+    if (otg.start_flash !== false && DeviceSupport.check("media.writable"))
       section.append(btn(tr("Montar USB en el ordenador"), () => changeDrive("mount"), "primary", "usb"));
-    section.append(btn(tr("Subir desde el {0}", localDevice()), () => changeDrive("upload"), "secondary", "upload"));
-    row("download", tr("Imagen desde URL"), tr("Descargar en el Comet"), remoteMedia);
+    if (DeviceSupport.check("media.upload")) section.append(btn(tr("Subir desde el {0}", localDevice()), () => changeDrive("upload"), "secondary", "upload"));
+    if (DeviceSupport.check("media.download")) row("download", tr("Imagen desde URL"), tr("Descargar en el Comet"), remoteMedia);
     if (files.length) heading(tr("Archivos del Comet"));
     for (const [name, file] of files) {
-      row(
+      if (DeviceSupport.check("media.read")) row(
         "download",
         name,
         file.complete === false ? tr("Incompleto") : size(file.size) + " · " + tr("Guardar en {0}", desktopClient ? localDevice() : "Android"),
         () => changeDrive("download", { name }),
       ).disabled = file.complete === false;
-      if (/\.iso$/i.test(name) && file.complete !== false)
+      if (/\.iso$/i.test(name) && file.complete !== false && DeviceSupport.check("media.mount"))
         row("usb", tr("Montar como CD/DVD"), tr("Solo lectura"), async () => {
           if (await enableDevice("start_cdrom")) changeDrive("disc", { name });
         });
-      if (/\.(img|raw|iso)$/i.test(name) && file.complete !== false)
+      if (/\.(img|raw|iso)$/i.test(name) && file.complete !== false && DeviceSupport.check("media.disk"))
         row("usb", tr("Montar como disco USB"), tr("Imagen de disco · Solo lectura"), async () => {
           if (await enableDevice("start_cdrom")) changeDrive("disc", { name, disk: true });
         });
-      row("usb", tr("Eliminar del Comet"), name, async () => {
+      if (DeviceSupport.check("media.delete")) row("usb", tr("Eliminar del Comet"), name, async () => {
         if (await confirmed(tr("Eliminar archivo"), tr("Se borrará {0} del almacenamiento del Comet de forma permanente.", name),
             () => request("remove", {name}), tr("Eliminar"))) await drive();
       });
@@ -1573,8 +1583,13 @@ async function drive() {
   row("reload", tr("Actualizar"), "", drive);
 }
 async function changeDrive(op: DriveCommand, args: {name?: string; disk?: boolean} = {}) {
-  if (usbBusy) return;
+  if (usbBusy || !online || jet() || demo) return;
   const id = epoch;
+  const feature: Partial<Record<DriveCommand,CapabilityId>> = {
+    mount:"media.writable", upload:"media.upload", download:"media.read", disc:args.disk?"media.disk":"media.mount",
+  };
+  const capability=feature[op];
+  if (capability && !DeviceSupport.check(capability)) return;
   if (
     op === "mount" &&
     !(await ask(
@@ -1584,6 +1599,7 @@ async function changeDrive(op: DriveCommand, args: {name?: string; disk?: boolea
     ))
   )
     return;
+  if (id!==epoch || !online || (capability && !DeviceSupport.check(capability))) return;
   usbBusy = true;
   sheet(tr("USB virtual"), "transfer");
   const msg = el("p", tr("Esperando al dispositivo…"));

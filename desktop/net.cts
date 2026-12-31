@@ -476,7 +476,7 @@ class Link {
   private async gl(a: GLCommand) {
     const {action} = a;
     const read: Record<string, string> = {
-      info: "info?fields=system", stream: "streamer", params: "system/get_param",
+      identity: "upgrade/version", info: "info?fields=system", stream: "streamer", params: "system/get_param",
       capability: "system/capability", atx: "atx", finger: "fingerbot/exist",
       wol: "wol/list", keymaps: "hid/keymaps", fingerClick: "fingerbot/click?press_time=500&angle_enum=1",
     };

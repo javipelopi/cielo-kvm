@@ -1,0 +1,121 @@
+/* Keep the comparison usable if the home page styles have not loaded yet. */
+*, *::before, *::after { box-sizing: border-box }
+main { width: min(86%, 74rem); margin-inline: auto }
+[hidden] { display: none !important }
+nav [aria-current], h1 span, .supported, .guide summary, .quiet, .letter { color: var(--accent) }
+body { background: radial-gradient(ellipse 45rem 24rem at 68% 3rem, #152b48a8, transparent) }
+.intro { padding: clamp(1.75rem, 4vw, 3.5rem) 0 1.5rem }
+h1 { font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -.05em }
+.intro p, aside p { margin-top: .75rem; max-width: 47rem; color: var(--muted) }
+.toolbar, .quiet, .mode, #diff-label { display: flex; align-items: center; gap: .5rem }
+.toolbar { justify-content: space-between; flex-wrap: wrap }
+.mode { background: var(--band); border: 1px solid var(--rule); padding: .22rem; border-radius: .85rem; gap: .2rem }
+button { border: 0; padding: .48rem 1rem; font-size: .94rem; font-weight: 700; min-height: 2.75rem; border-radius: .62rem; background: transparent }
+button:hover { color: var(--ink); background: #213249 }
+button[aria-pressed=true] { background: var(--accent); color: #09251f }
+.quiet { padding-inline: .5rem }
+#message:not(:empty), #manual { margin: .5rem 0 }
+#message { color: var(--muted); font-size: .9rem }
+#setups, .fields, .filters { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+#setups { margin: 1.25rem 0 2rem }
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: .85rem 1.25rem 1.25rem;
+  border-radius: 1.1rem;
+  border: 1px solid #304659;
+  background: var(--band);
+}
+legend { font-size: .88rem; font-weight: 750; color: var(--accent); padding: .25rem .8rem; background: #123737; border-radius: 1rem }
+fieldset + fieldset legend { color: #c0d4ff; background: #1c3455 }
+.fields { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) }
+#explorer.single #setups { grid-template-columns: 1fr }
+#explorer.single .fields { grid-template-columns: 1.5fr 1fr 1.35fr 1fr }
+label { display: block; font-size: .87rem; font-weight: 620; color: #c5d4e6; min-width: 0 }
+input:not([type=checkbox]), select {
+  display: block;
+  width: 100%;
+  padding: .62rem .75rem;
+  margin-top: .32rem;
+  border-radius: .65rem;
+  border: 1px solid #445771;
+  background: #081320;
+  color: var(--ink);
+  font: 560 1rem/1.4 Manrope, system-ui, sans-serif;
+  min-height: 2.85rem;
+}
+input::placeholder { color: #a1b4cc }
+select, #diff-label, #diff, summary { cursor: pointer }
+select:hover, input:hover { border-color: var(--accent) }
+.hint, .count, .guide, .report, .revision { font-size: .875rem; color: var(--muted) }
+.hint { margin-top: .75rem }
+.hint.warn, .report.warn summary { color: #ffcf92 }
+.revision summary { cursor: pointer; color: var(--accent); padding-top: .5rem; width: fit-content }
+.revision label { margin-top: .4rem; max-width: 16rem }
+h2 { font-size: clamp(1.45rem, 2vw, 1.9rem); margin: 0 }
+.filters { grid-template-columns: 1.5fr repeat(3, 1fr); margin: .75rem 0 .3rem }
+#diff-label { min-height: 2.75rem; font-size: .95rem; color: var(--ink) }
+#diff { margin: 0; accent-color: var(--accent); width: 1.15rem; height: 1.15rem }
+.guide { margin-bottom: 1rem }
+.guide summary, .report summary { font-weight: 680; padding-block: .4rem; width: fit-content }
+.guide p { max-width: 56rem; margin: .3rem 0 .8rem }
+table { table-layout: fixed; border-spacing: 0; width: 100%; border-bottom: 1px solid var(--rule) }
+th, td { text-align: left; padding: 1rem; vertical-align: top; overflow-wrap: anywhere; border-top: 1px solid var(--rule) }
+tr > :first-child { padding-left: .3rem }
+thead { position: sticky; top: 0; z-index: 1 }
+thead th { background: #122235; vertical-align: middle; box-shadow: 0 1px #2f4458 }
+thead th:first-child { width: 28%; padding-left: .8rem }
+thead small { display: block; font-size: .815rem; font-weight: 550; color: #bed1e6 }
+#right .letter { color: #b3cbff }
+.group th { text-transform: uppercase; font-size: .78rem; letter-spacing: .1em; color: #bed1e6; padding-block: .66rem; background: var(--band) }
+td p { color: var(--muted); font-size: .93rem; margin-top: .23rem }
+.status { font-size: .94rem; font-weight: 750 }
+.status::before { display: inline-block; content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; vertical-align: .08em; margin-right: .5rem }
+.conditional { color: #ffcf92 }
+.console { color: #abc9ff }
+.unknown { color: #d8bbff }
+.unavailable { color: #b3c1d3 }
+.report { margin-top: .35rem }
+.report .link { min-height: 0; display: inline; line-height: 2 }
+#empty { text-align: center; font-weight: 620; padding-block: 2rem }
+aside { margin-top: 2rem; padding: 2rem 0; border-block: 1px solid var(--rule) }
+
+@media (max-width: 66rem) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .fields, #explorer.single .fields { gap: .8rem }
+  fieldset { padding: .6rem .9rem 1rem }
+}
+@media (max-width: 58rem) {
+  .wrap { width: 93% }
+  #setups { grid-template-columns: minmax(0, 1fr) }
+  .fields, #explorer.single .fields { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) }
+  .bar { flex-wrap: wrap }
+  th, td { padding: .8rem .55rem }
+}
+@media (max-width: 40rem) {
+  .intro { padding-block: 1.6rem 1rem }
+  .intro p { font-size: .93rem }
+  #setups { margin: 1rem 0 1.4rem }
+  button { padding-inline: .65rem; font-size: .9rem }
+  .fields, .filters, #explorer.single .fields { gap: .7rem }
+  .fields, #explorer.single .fields { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) }
+  input:not([type=checkbox]), select { padding-inline: .44rem }
+  table, thead, tbody { display: block }
+  tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .single tr { grid-template-columns: minmax(0, 1fr) }
+  .feature th, .group th { grid-column: 1/-1 }
+  thead th:first-child { display: none }
+  thead th, .feature th, td { padding: .65rem .38rem; font-size: .93rem }
+  .feature th { padding-bottom: .2rem }
+  td { border-top: 0; padding-top: .1rem }
+  td p, .status, .report { font-size: .88rem }
+  .status::before { width: .4rem; height: .4rem; margin-right: .32rem }
+}
+@media (max-width: 24rem) {
+  .quiet { padding-inline: .12rem }
+  #copy svg { display: none }
+  .filters, .fields, #explorer.single .fields { grid-template-columns: minmax(0, 1fr) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .feature:hover { background: #182d4152 }
+}

@@ -21,6 +21,7 @@ if not all(j.is_file() for j in dependencies):
 state = {'mounted':False,'disc':False,'poll':0,'selected':False}
 jet_state = {'logouts': [], 'logins': [], 'sockets': []}
 gl_tools = {
+    'GET /api/upgrade/version': 'identity',
     'GET /api/info?fields=system': 'info',
     'GET /api/streamer': 'stream',
     'GET /api/system/get_param': 'params',

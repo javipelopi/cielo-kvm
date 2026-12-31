@@ -366,7 +366,7 @@ const CieloTuning = (() => {
         buffer(receiver);
       };
     }
-    if (jet()) return;
+    if (!DeviceSupport.check("video.fec")) return;
     exclusive(tr("Paquetes FEC"),"gl",tr("Más redundancia ayuda a compensar la pérdida de paquetes, pero consume más datos."));
     const fec=choices(fecLevels.map(n=>[n+" %",n]),config.fec,tr("Paquetes FEC"));
     fec.id="fecLevel";
@@ -374,7 +374,7 @@ const CieloTuning = (() => {
       const value=+fec.value, generation=epoch;
       if (value===config.fec || !await ask(tr("Aplicar FEC"),
           tr("Se reiniciará el vídeo y se apagará la cámara. El audio seguirá activo."),tr("Aplicar")) ||
-          !online || epoch!==generation || jet()) return;
+          !online || epoch!==generation || !DeviceSupport.check("video.fec")) return;
       config.fec=value;
       store();
       want.camera=false;
@@ -391,7 +391,10 @@ const CieloTuning = (() => {
     const min=Math.max(500,Math.ceil(limits.h264_bitrate?.min ?? 500));
     const max=Math.min(20000,Math.floor(limits.h264_bitrate?.max ?? 20000));
     const rates=[15,24,30,50,60].filter(n=>n>=(limits.desired_fps?.min ?? 0) && n<=(limits.desired_fps?.max ?? 60));
-    if (!rates.length || !(min<=max) || !Number.isFinite(h264_bitrate)) return;
+    const supported=!!rates.length && min<=max && Number.isFinite(h264_bitrate);
+    DeviceSupport.set("video.bitrate",supported);
+    DeviceSupport.set("video.fps",supported);
+    if (!supported || !DeviceSupport.check("video.bitrate") || !DeviceSupport.check("video.fps")) return;
     exclusive(tr("Codificación H.264"),"gl",tr("Elige la tasa de bits del vídeo remoto y el máximo de fotogramas por segundo. El firmware puede imponer límites inferiores."));
     const fps=choices(rates.map(n=>[n+" fps",n]),desired_fps,tr("Fotogramas por segundo"));
     fps.id="glFPS";

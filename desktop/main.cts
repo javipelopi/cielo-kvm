@@ -138,7 +138,7 @@ function validCommand(cmd: Record<string, unknown>): cmd is DesktopCommand & Rec
       optionalBoolean(cmd.insecure);
     case "gl":
       switch (cmd.action) {
-        case "info": case "stream": case "params": case "capability": case "atx": case "finger":
+        case "identity": case "info": case "stream": case "params": case "capability": case "atx": case "finger":
         case "wol": case "keymaps": case "fingerClick": case "edid": case "edidList": case "resetUSB":
         case "ocr": case "resetVideo": case "resetHid": return true;
         case "setEdid": return typeof cmd.edid === "string";

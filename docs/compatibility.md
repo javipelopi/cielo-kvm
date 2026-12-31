@@ -6,23 +6,168 @@ Tap the information icon in **More** to check which features your KVM supports. 
 
 See the [user guide](guide.md) to set up Cielo or the [development guide](../DEVELOPMENT.md) to build and test it.
 
+<!-- compatibility:start -->
+[Compare your setup](https://cielokvm.com/compatibility/) · [Comet Pro GL-RM10](support/gl-rm10.md) · [Original JetKVM](support/jet-original.md) · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)
+
+Cielo 0.10.0 · 108 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
+
+## Connection
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| Direct LAN connection | Requires setup · Select WebRTC (FEC) in the Comet console. | Requires setup · Complete setup in the JetKVM console. |
+| Connect over Tailscale | Requires setup · Set up routing to the KVM first. | Requires setup · Set up routing to the KVM first. |
+| Automatic identification | Supported | Supported |
+| HTTPS and certificate check | Supported | Supported |
+| Explicit HTTP connection | Android · GitHub APK, Android · Managed, macOS, Windows, Linux — Unavailable<br>Android · Google Play — Unavailable · The Play build requires HTTPS. | Android · GitHub APK, macOS, Windows, Linux — Requires setup · Type http:// and confirm the warning. Login and signaling are unencrypted.<br>Android · Google Play — Unavailable · The Play build requires HTTPS.<br>Android · Managed — Unknown · Your Android installation policy determines whether HTTP is available. |
+| Access approval | Requires setup · Approve the request on the Comet. | Unavailable |
+| Passwordless sign-in | Unavailable | Requires setup · Enable passwordless local access on the KVM. |
+| Automatic reconnection | Supported | Supported |
+| Guided setup | Supported | Supported |
+
+## Mouse and keyboard
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| Absolute pointer | Supported | Supported |
+| Relative trackpad | Requires setup · Enable relative input in the console if required. | Requires setup · Enable the relative mouse in USB settings. |
+| Touch, zoom and drag | Supported | Supported |
+| Scroll direction and speed | Supported | Supported |
+| Right-click and click preference | Supported | Supported |
+| Saved pointer alignment | Supported | Supported |
+| Scheduled mouse movement | Supported | Supported |
+| Physical and on-screen keyboards | Supported | Supported |
+| Remote keyboard layouts | Requires setup · Match the layout to the remote computer. | Requires setup · Match the layout to the remote computer. |
+| 194 searchable layouts | Requires setup · Extended XKB layouts need a matching PC layout. | Requires setup · Extended XKB layouts need a matching PC layout. |
+| Special characters and @ | Requires setup · Available keys depend on the selected layout. | Requires setup · Available keys depend on the selected layout. |
+| macOS Auto-Type | Android · GitHub APK, Android · Google Play, Android · Managed, Windows, Linux — Unavailable · Requires macOS.<br>macOS — Requires setup · Match the Mac and target layouts. | Android · GitHub APK, Android · Google Play, Android · Managed, Windows, Linux — Unavailable · Requires macOS.<br>macOS — Requires setup · Match the Mac and target layouts. |
+| Custom shortcut bars | Supported | Supported |
+| Sequences of up to 16 shortcuts | Supported | Supported |
+| Target OS and BIOS profiles | Supported | Supported |
+| Send text as keystrokes | Requires setup · Choose a keymap on the Comet. | Requires setup · The selected layout must support each character. |
+| Firmware text keymap | Supported | Unavailable |
+
+## Video and sound
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| Live video | Requires setup · Use WebRTC (FEC). | Supported |
+| Bandwidth and stream statistics | Supported | Supported |
+| Exact H.264 bitrate | Supported | Unavailable |
+| Frame rate control | Supported | Unavailable |
+| FEC packet control | Supported | Unavailable |
+| High, medium or low quality | Unavailable | Supported |
+| Auto, H.264 or H.265 | Unavailable | Requires setup · Both firmware and client decoder must support the codec. |
+| Playout delay | Requires setup · Requires client support for jitter buffer control. | Requires setup · Requires client support for jitter buffer control. |
+| Rotate the remote view | Supported | Supported |
+| Restart KVM video stream | Supported | Unavailable |
+| Restart video and audio | Supported | Unavailable |
+| PNG screenshots | Supported | Supported |
+| Silent WebM clips | Requires setup · Requires a VP8 encoder. Up to 30 seconds or 12 MiB. | Requires setup · Requires a VP8 encoder. Up to 30 seconds or 12 MiB. |
+| Listen to the target | Requires setup · Send audio over HDMI. | Requires setup · Enable USB audio and select it on the target. |
+| Forward microphone | Requires setup · Allow microphone access and select the USB microphone on the target. | Requires setup · Allow microphone access and select the USB microphone on the target. |
+| Forward camera | Requires setup · Requires GL-RM10 firmware 1.10.0 or later and WebRTC (FEC). | Requires setup · Enable the USB camera. The target selects the MJPEG format. |
+| Camera choice and quality | Requires setup · Grant camera access. Only devices exposed by the client appear. | Requires setup · Grant camera access. Only devices exposed by the client appear. |
+| Rotate camera with phone | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires camera forwarding.<br>macOS, Windows, Linux — Unavailable · Requires Android. | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires camera forwarding.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| Hide the local HDMI monitor | Requires setup · Requires a compatible HDMI passthrough output. | Unavailable |
+
+## Display and EDID
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| Read on-screen text (OCR) | Requires setup · Requires a recognition engine on the KVM. | Local console · Open More → Local console. Options vary by firmware. |
+| Built-in screen brightness | Unavailable | Supported |
+| Rotate built-in screen | Unavailable | Supported |
+| Virtual display when idle | Unavailable | Supported |
+| HDMI power saving | Unavailable | Requires setup · Requires compatible firmware. |
+| Edit monitor EDID | Supported | Supported |
+| Import EDID from file or hex | Supported | Supported |
+| Export EDID | Supported | Supported |
+| Presets and display matching | Supported | Supported |
+| Restore previous EDID | Requires setup · Requires a valid saved profile. | Requires setup · Requires a valid saved profile. |
+| Restore factory EDID | Unavailable | Supported |
+
+## Virtual media
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| Upload files or images | Supported | Supported |
+| Resume an upload | Unavailable | Requires setup · Select the same file again. |
+| Download files to the client | Supported | Unavailable |
+| Delete stored files | Supported | Supported |
+| Writable shared drive | Supported | Unavailable |
+| Mount ISO as CD/DVD | Supported | Supported |
+| Mount an image as a USB disk | Supported | Supported |
+| Disconnect virtual media | Requires setup · Eject the drive on the target first. | Requires setup · Eject the drive on the target first. |
+| Download an image to the KVM from a URL | Requires setup · The KVM must be able to reach the server. | Requires setup · The KVM must be able to reach the server. |
+| Cancel a URL download | Unavailable | Supported |
+| Mount a URL without saving a copy | Unavailable | Requires setup · Keep the server reachable. It must support HTTP byte ranges. |
+
+## USB devices
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| USB camera switch | Requires setup · Requires a camera interface and free USB resources. | Requires setup · Requires a camera interface and free USB resources. |
+| USB microphone switch | Requires setup · Requires a microphone interface and free USB resources. | Requires setup · Requires a microphone interface and free USB resources. |
+| USB audio switch | Unavailable | Requires setup · Requires free USB resources. |
+| Relative mouse switch | Unavailable | Supported |
+| Virtual disk switch | Supported | Supported |
+| Separate optical drive switch | Supported | Unavailable |
+| Reset keyboard and mouse | Supported | Unavailable |
+| Reconnect USB devices | Requires setup · Eject mounted drives before you reset USB. | Requires setup · Eject mounted drives before you reset USB. |
+
+## Power
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| Wake-on-LAN | Requires setup · Enable Wake-on-LAN on the target. | Requires setup · Enable Wake-on-LAN on the target. |
+| ATX power and reset | Requires setup · Connect an ATX controller. | Requires setup · Select the ATX power extension. |
+| Fingerbot power button | Requires setup · Connect a Fingerbot. | Unavailable |
+| DC power control | Unavailable | Requires setup · Select the DC power extension. |
+| Wake over USB | Unavailable | Requires setup · Enable USB wake on the target and use compatible firmware. |
+
+## App and platform
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| Saved KVMs and quick connect | Supported | Supported |
+| Saved passwords | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Android 11+, strong biometrics and verified HTTPS.<br>macOS, Windows, Linux — Unavailable · Requires Android. | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Android 11+, strong biometrics and verified HTTPS.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| Independent sessions | Requires setup · The KVM limits simultaneous streams. | Requires setup · The KVM limits simultaneous streams. |
+| Home screen shortcuts | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires launcher support.<br>macOS, Windows, Linux — Unavailable · Requires Android. | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires launcher support.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| Samsung DeX | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires a Galaxy with DeX.<br>macOS, Windows, Linux — Unavailable · Requires Android. | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires a Galaxy with DeX.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| S Pen right-click | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires a compatible Galaxy. Use a long press if One UI intercepts the button.<br>macOS, Windows, Linux — Unavailable · Requires Android. | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires a compatible Galaxy. Use a long press if One UI intercepts the button.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| English, Spanish, German and French | Supported | Supported |
+| Search More and Settings | Supported | Supported |
+| Transfer settings without passwords | Supported | Supported |
+| Update from Cielo | Android · GitHub APK — Supported · Android may ask you to confirm installation and reopen Cielo.<br>Android · Google Play — Supported · Google Play handles installation.<br>Android · Managed — Unavailable · Use the installer that manages this copy of Cielo.<br>macOS, Windows, Linux — Supported · Keep the app in a writable folder to update and restart. | Android · GitHub APK — Supported · Android may ask you to confirm installation and reopen Cielo.<br>Android · Google Play — Supported · Google Play handles installation.<br>Android · Managed — Unavailable · Use the installer that manages this copy of Cielo.<br>macOS, Windows, Linux — Supported · Keep the app in a writable folder to update and restart. |
+| Local MCP access | Android · GitHub APK, Android · Google Play, Android · Managed — Unavailable · Requires the desktop client.<br>macOS, Windows, Linux — Requires setup · Requires an existing HTTPS session and your approval. | Android · GitHub APK, Android · Google Play, Android · Managed — Unavailable · Requires the desktop client.<br>macOS, Windows, Linux — Requires setup · Requires an existing HTTPS session and your approval. |
+
+## Diagnostics and management
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| KVM diagnostics | Supported | Supported |
+| Troubleshooting and local reports | Supported | Supported |
+| Offline practice | Supported | Supported |
+| Testing assistant and JSON export | Supported | Supported |
+| JetKVM agent console shortcut | Unavailable | Requires setup · Requires compatible JetKVM firmware. |
+| Open local console | Supported | Supported |
+| Network, Wi-Fi and Tailscale setup | Local console · Open More → Local console. Options vary by firmware. | Local console · Open More → Local console. Options vary by firmware. |
+| Update KVM firmware | Local console · Open More → Local console. Options vary by firmware. | Local console · Open More → Local console. Options vary by firmware. |
+| Accounts and certificates | Local console · Open More → Local console. Options vary by firmware. | Local console · Open More → Local console. Options vary by firmware. |
+| Logs and advanced device tools | Local console · Open More → Local console. Options vary by firmware. | Local console · Open More → Local console. Options vary by firmware. |
+| Automatic clipboard sync | Unavailable | Unavailable |
+| Physical USB passthrough | Unavailable | Unavailable |
+| Direct ADB control | Unavailable | Unavailable |
+| Bluetooth connection | Unavailable | Unavailable |
+| Drag-and-drop file transfer | Unavailable | Unavailable |
+| JetKVM OS Services terminal | Unavailable | Unavailable |
+| Vendor cloud sign-in | Unavailable | Unavailable |
+<!-- compatibility:end -->
+
 ## Connections and controls
 
-| Feature | GLKVM · Comet Pro | Original JetKVM |
-| --- | --- | --- |
-| Auto detection and My KVMs | Identifies the KVM before sending a password. Saves its name, address, network, username and target profile. | Uses the same detection and saved device list. JetKVM accepts a local password or allows access without one, depending on its configuration. |
-| LAN or Tailscale | Connects directly over HTTPS. Supports access requests that require approval on the Comet. | The Play build requires HTTPS. In the GitHub build, if the KVM only serves HTTP, enter `http://` and confirm the warning. HTTP leaves the password and signaling traffic unencrypted on that connection. |
-| Saved passwords | Optional on Android 11 or later with strong biometric authentication and a verified HTTPS certificate. | Same requirements. Unavailable over HTTP. |
-| Keyboard, mouse and touch | Physical and on-screen keyboards, right-click, scrolling, dragging, zoom and a relative mouse trackpad. | Same controls. Enable the relative mouse in the virtual USB settings. |
-| Sending text to the target | The KVM converts text to keystrokes using the selected keyboard map. | Cielo generates keystrokes for the selected layout and rejects characters the layout cannot produce. |
-| Reading text from the target | Screen OCR is available if the Comet has a recognition engine. | **Local console** for OCR in the official client. Cielo does not sync the target's clipboard. |
-| Shortcut sequences | Run up to 16 shortcuts from the active profile, with pauses and a stop control. | Same support. |
-| Screenshots and recordings | Save a PNG screenshot or record a silent WebM clip of up to 30 seconds and 12 MiB. Recording requires a VP8 encoder on the client. | Same support. |
-| Independent sessions | Android tasks and desktop windows | Same. Hardware stream limits still apply. |
-| Input and display | [Scheduled movement, scroll controls, click preference, rotation and buffering](controls.md) | Same. Buffering depends on the client runtime. |
-| Incoming video rate | Measured video traffic, H.264 bitrate, frame rate and FEC | Measured video traffic and quality levels. No exact bitrate or FEC control. |
-| Agent access | [Desktop MCP](agents.md) over an existing HTTPS session | Same. The separate JetKVM agent console requires compatible firmware. |
-| Diagnostics | Video signal, WebRTC connection, audio and USB status. | Version, video signal, WebRTC, peripherals, USB status and active extension. |
+Cielo identifies the KVM before sending a password. Read about [input and display settings](controls.md) or [giving an agent temporary access](agents.md). The Comet diagnostics show the video signal, WebRTC connection, audio and USB status. On JetKVM you can also check software versions and the active extension.
 
 If you use Tailscale, make sure the two networks can reach each other first. **Auto** checks the address you enter. If it can’t identify the KVM, select the model yourself.
 
@@ -38,15 +183,9 @@ If the two pointers stay apart even after you stop moving the mouse, open **Sett
 
 ## Video and conferencing
 
-| Feature | GLKVM · Comet Pro | Original JetKVM |
-| --- | --- | --- |
-| Target video | Enable WebRTC (FEC) in the local console. Adjust the H.264 bitrate and frame rate within the firmware's limits. | Choose high, medium or low quality. When available, select automatic codec negotiation, H.264 or H.265. The client must be able to decode the selected format. |
-| Audio and microphone | Listen to HDMI audio and use the client’s microphone as a USB microphone on the target. | Enable USB audio and microphone. On the target, select the KVM's audio output and microphone. |
-| Client camera | Available as a USB camera from firmware 1.10.0 with WebRTC (FEC). The GL-RM1 and GL-RMQ1 lack this feature. | The client compresses video as MJPEG for the virtual USB camera. The target app requests the resolution and frame rate. |
-| Custom EDID | Import, edit and save profiles or restore the previous profile. The Comet may extend a 128-byte profile to 256 bytes. | Same operations, plus the option to restore the factory EDID. |
-| Hiding the local monitor | HDMI privacy mode requires a compatible HDMI passthrough output. | **Unavailable.** Hiding the virtual display when idle changes whether the target detects it. |
-| Built-in display and sleep settings | **Unavailable.** | Adjust brightness and rotation on the built-in screen, control whether the target detects the virtual monitor when idle and enable HDMI power saving where supported. |
-| Restarting the stream | Restart the Comet's video stream. | **Unavailable** through the local API. End the session and reconnect. |
+Comet Pro camera forwarding requires WebRTC (FEC). The GL-RM1 and GL-RMQ1 lack this feature. On JetKVM the target requests the resolution and frame rate of the MJPEG camera. The idle display setting changes whether the target detects a monitor. It cannot hide the image on a physical screen.
+
+If a JetKVM stream stalls, end the session and reconnect. The Comet can restart the video stream separately and may expand a 128-byte EDID to 256 bytes.
 
 Select a camera in the preview and adjust quality in **Settings → Camera and quality**. On a phone, the image rotates with the device. To check that forwarding works, select the KVM's camera and microphone in the meeting app on the target. If USB resources run low, disable an unused peripheral.
 
@@ -54,14 +193,7 @@ In **More → Video and display → Monitor EDID**, select a profile from the KV
 
 ## Storage and power
 
-| Feature | GLKVM · Comet Pro | Original JetKVM |
-| --- | --- | --- |
-| File sharing | Upload, download or delete files. Mount the entire virtual drive for read and write access from the target. | Upload images and delete complete or partial files. To resume an upload, select the same file again. Cielo cannot copy files from the shared drive to the client. |
-| Mounting a stored image | Mount an ISO as a CD/DVD or an ISO, IMG or RAW image as a read-only USB disk. | Choose a CD/DVD or USB disk when mounting the image. |
-| Downloading an image from a URL | The Comet saves the file. Wait for the download to finish, then choose how to mount it. | Download an ISO or IMG in the background. Check progress or cancel the download in **USB**. |
-| Mounting a URL without saving a copy | **Unavailable.** Download the file to the Comet first. | Choose a CD/DVD or USB disk. The server must support HTTP byte-range requests and remain reachable. |
-| USB peripherals | Camera, microphone, virtual disk and optical drive, depending on firmware. Reset the keyboard and mouse or the entire USB connection. | Audio, microphone, camera, disk and relative mouse, subject to available resources. Reconnect all emulated USB devices. |
-| Power and wake | Wake-on-LAN, plus ATX and Fingerbot button control if connected. | Wake-on-LAN, USB wake and the active ATX or DC power extension. |
+On Comet Pro you can mount ISO, IMG or RAW images as read-only disks. Download an image to the KVM before mounting it. JetKVM also lets you mount a URL directly and delete incomplete uploads. To resume an upload, choose the original file again.
 
 **Eject the drive on the target before disconnecting it, changing peripherals or resetting USB.** The drive may stay mounted after you close Cielo.
 

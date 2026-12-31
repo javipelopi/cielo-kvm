@@ -291,7 +291,7 @@ test("Main forwards all Comet tools and fields to the expected HTTP routes", asy
   const edid = edidBytes.toString("hex");
   const gl = (action, routes, fields = {}) => invoke({op:"gl",action,...fields},routes);
   for (const [action,route] of Object.entries({
-    info:"info?fields=system", stream:"streamer", params:"system/get_param",
+    identity:"upgrade/version", info:"info?fields=system", stream:"streamer", params:"system/get_param",
     capability:"system/capability", atx:"atx", finger:"fingerbot/exist", wol:"wol/list",
     keymaps:"hid/keymaps", fingerClick:"fingerbot/click?press_time=500&angle_enum=1",
   })) await gl(action, [[route]]);

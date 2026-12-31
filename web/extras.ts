@@ -13,7 +13,7 @@ async function glDevices() {
   const names={enable_camera:tr("Cámara"), enable_mic:tr("Micrófono"), start_flash:tr("Disco virtual"), start_cdrom:tr("Lector de imágenes")};
   for (const [key,title] of Object.entries(names)) {
     const enabled=state[key];
-    if (typeof enabled!=="boolean") continue;
+    if (typeof enabled!=="boolean" || !DeviceSupport.usb(key)) continue;
     row("usb",title,enabled ? tr("Activado") : tr("Desactivado"),async ()=>{
       usbIdle();
       if (await confirmed(enabled ? tr("Desactivar {0}", title) : tr("Activar {0}", title),
@@ -26,7 +26,7 @@ async function glDevices() {
           })) await glDevices();
     },enabled);
   }
-  row("reload",tr("Reiniciar USB"),tr("Reconectar todos los periféricos"),async ()=>{
+  if (DeviceSupport.check("usb.reset")) row("reload",tr("Reiniciar USB"),tr("Reconectar todos los periféricos"),async ()=>{
     usbIdle();
     if (await confirmed(tr("Reiniciar USB"),tr("Expulsa y desconecta las unidades antes de continuar. Perderás el control del equipo durante el reinicio del USB."),()=>gl("resetUSB"))) await glDevices();
   });
@@ -52,13 +52,13 @@ function jetRestartRow() {
 }
 function jetDisplayOptions(idle: JetResponses["getHostDisplayIdleMode"] | undefined,
                            mode: JetResponses["getVideoSleepMode"] | undefined) {
-  if (typeof idle?.enabled==="boolean") {
+  if (typeof idle?.enabled==="boolean" && DeviceSupport.check("display.idle")) {
     exclusive(tr("Monitor virtual en reposo"),"jet",tr("Si desconectas el monitor HDMI virtual al cerrar la última sesión, el sistema podría reorganizar las ventanas."));
     row("monitor",idle.enabled ? tr("Mantener el monitor conectado") : tr("Retirar el monitor al salir"),
       tr("Se aplica al cerrar la última sesión"),()=>confirmed(tr("Cambiar el monitor virtual"),tr("El escritorio puede cambiar de resolución o de pantalla."),
         ()=>rpc("setHostDisplayIdleMode",{enabled:!idle.enabled})));
   }
-  if (mode?.supported) {
+  if (mode?.supported && DeviceSupport.check("display.sleep")) {
     heading(tr("Reposo del vídeo sin sesiones"));
     const list=choices([[tr("Desactivado"),-1],[tr("1 minuto"),60],[tr("5 minutos"),300],[tr("15 minutos"),900]],
       mode.duration || 60,tr("Tiempo de reposo"));
@@ -232,7 +232,7 @@ function capturePanel() {
   if (clip) return row("camera",tr("Terminar y guardar"),tr("WebM sin audio"),()=>clip?.stop(false));
   if (!actual.video || !v.videoWidth) return p(tr("Espera a que el KVM reciba vídeo."));
   p(tr("Cielo solo guarda la pantalla remota. No graba la cámara, el micrófono ni el sonido del equipo."));
-  row("camera",tr("Guardar captura PNG"),v.videoWidth+" × "+v.videoHeight,async ()=>{
+  if (DeviceSupport.check("video.screenshot")) row("camera",tr("Guardar captura PNG"),v.videoWidth+" × "+v.videoHeight,async ()=>{
     const frame=el("canvas");
     frame.width=v.videoWidth;frame.height=v.videoHeight;
     const context=frame.getContext("2d");
@@ -240,7 +240,8 @@ function capturePanel() {
     context.drawImage(v,0,0);
     await exportBlob(await new Promise<Blob | null>(resolve=>frame.toBlob(resolve,"image/png")),"png");
   });
-  if (!window.MediaRecorder?.isTypeSupported("video/webm;codecs=vp8") || !(v.srcObject instanceof MediaStream) || !v.srcObject.getVideoTracks().length)
+  DeviceSupport.set("video.record",!!window.MediaRecorder?.isTypeSupported("video/webm;codecs=vp8"));
+  if (!DeviceSupport.check("video.record") || !(v.srcObject instanceof MediaStream) || !v.srcObject.getVideoTracks().length)
     return p(tr("Cielo no puede grabar este vídeo en formato WebM."));
   row("camera",tr("Grabar un clip"),tr("Hasta 30 segundos · WebM sin audio"),async ()=>{
     const generation=epoch;

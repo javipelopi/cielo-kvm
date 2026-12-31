@@ -76,6 +76,10 @@ For guided setup, choose **Set up step by step** on a fresh installation. You ca
 
 ## Explore the controls
 
+[Check your KVM](https://cielokvm.com/compatibility/) before connecting. Pick the model, KVM software version, Cielo version and client. To see what an update changes, select the same model twice, change just one version and turn on **Only differences**.
+
+In builds with the searchable **More → Compatibility** panel, select **This session** to see what the connected KVM reports. Choose **Check again** after changing a setting or accessory. If a check times out, Cielo leaves the result unconfirmed. Selecting another model in this panel only previews its features. It never changes the active connection.
+
 To practice offline, tap the sliders on the connection screen and open **Testing assistant**. To check a real KVM, connect to it and choose **Settings → Testing assistant**.
 
 Pick a check, read the expected result and choose **Try now**. When you finish, select **Record result** on the shortcut bar. If the bar is hidden, reopen the assistant from Settings. Mark the check **Pass**, **Fail** or **Skip**. You can review your report as soon as you’ve recorded one result. [Full instructions](hardware-testing.md#use-the-testing-assistant)

@@ -33,6 +33,7 @@ final class GlTools {
     static JSONObject command(Link link, JSONObject args) throws Exception {
         if (link.isJet()) throw new Link.Failure("Esta función requiere GLKVM.");
         switch (args.getString("action")) {
+            case "identity": return link.get("upgrade/version");
             case "info": return link.get("info?fields=system");
             case "stream": return link.get("streamer");
             case "params": return link.get("system/get_param");

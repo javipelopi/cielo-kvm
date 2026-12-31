@@ -45,6 +45,7 @@ function rig(isJet = true) {
     },
   };
   const context = vm.createContext({
+    Journey:{version:"0.10.0"}, desktopClient:true, jetUSB:null, otg:{}, provider:isJet?"jet":"gl",
     window, URL, TextEncoder, document: {}, call, section, demo: false, online: true, epoch: 1,
     activeView: "remote", usbBusy: false, jet: () => isJet, family: () => isJet ? "JetKVM" : "GLKVM",
     el: element, btn, previewOnly: () => false, inputBox: () => field("input"),
@@ -68,7 +69,7 @@ function rig(isJet = true) {
     drive() { context.sheet("", "drive"); },
     setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout() {},
   });
-  for (const file of ["core.js", "input.js", "jet.js", "remote.js"]) {
+  for (const file of ["core.js", "input.js", "jet.js", "capabilities.js", "device-support.js", "remote.js"]) {
     const filename = path.resolve(__dirname, "../app/src/main/assets", file);
     vm.runInContext(fs.readFileSync(filename, "utf-8"), context, { filename });
   }

@@ -67,17 +67,20 @@ Desktop users can give an agent [temporary local MCP access](docs/agents.md) und
 
 ## Hardware and features
 
-| Capability | GLKVM · Comet Pro GL-RM10 | JetKVM · original |
+<!-- compatibility:start -->
+[Compare devices and firmware](https://cielokvm.com/compatibility/) · [Release history](docs/support/releases.md) · [Hardware reports](docs/support/evidence.md)
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
 | --- | --- | --- |
-| Direct video and input | WebRTC FEC, HID WebSocket | WebRTC and data channels |
-| Audio in both directions | HDMI audio and USB microphone | USB audio and microphone when supported |
-| Camera from the client | WebRTC camera to USB UVC | MJPEG at the format requested by the USB host |
-| Virtual USB | Writable virtual drive, ISO, read-only disk, download from URL | Resumable upload, download, direct URL mount, disk and CD/DVD |
-| Input | Absolute pointer, relative pad, keyboard, shortcuts and text | Same, with text typed from the selected layout |
-| Shared tools | Named pointer calibrations, shortcut sequences, PNG capture and silent WebM clips where supported | Same |
-| Power | Wake-on-LAN, ATX and Fingerbot where present | Wake-on-LAN, USB wake, ATX or DC extension |
-| Video tools | Custom EDID, H.264 bitrate and FPS, HDMI privacy, OCR if available | Custom EDID, quality, codec, HDMI idle behavior and device display controls |
-| Administration | Vendor console for networking, firmware, terminal and advanced settings | Vendor console for networking, firmware, terminal and advanced settings |
+| Direct LAN connection | Requires setup · Select WebRTC (FEC) in the Comet console. | Requires setup · Complete setup in the JetKVM console. |
+| Forward camera | Requires setup · Requires GL-RM10 firmware 1.10.0 or later and WebRTC (FEC). | Requires setup · Enable the USB camera. The target selects the MJPEG format. |
+| Writable shared drive | Supported | Unavailable |
+| Mount a URL without saving a copy | Unavailable | Requires setup · Keep the server reachable. It must support HTTP byte ranges. |
+| Restore factory EDID | Unavailable | Supported |
+| ATX power and reset | Requires setup · Connect an ATX controller. | Requires setup · Select the ATX power extension. |
+| Hide the local HDMI monitor | Requires setup · Requires a compatible HDMI passthrough output. | Unavailable |
+| Read on-screen text (OCR) | Requires setup · Requires a recognition engine on the KVM. | Local console · Open More → Local console. Options vary by firmware. |
+<!-- compatibility:end -->
 
 Cielo targets [GLKVM](https://github.com/gl-inet/glkvm) on Comet Pro firmware 1.10.x and [JetKVM 0.5.12](https://github.com/jetkvm/kvm/tree/release/0.5.12). Ports, USB resources and APIs vary by firmware. I haven't verified older firmware or the JetKVM Mini. Cielo connects directly to the KVM and doesn't offer vendor cloud sign-in.
 

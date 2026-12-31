@@ -6,15 +6,24 @@ If you have a Comet Pro or an original JetKVM, try one task and tell us how it w
 
 ## Use the testing assistant
 
+Cielo 0.10.0 and earlier export the original checklist. The instructions for **KVM model and versions**, additional checks and version 2 reports apply to builds that include the new compatibility panel.
+
 1. To practice offline, tap the sliders on the connection screen and open **Testing assistant**. To test hardware, connect to the KVM and open **Settings → Testing assistant**. Keep another way to reach the computer in case a test interrupts the connection. Use an empty text editor and keep sensitive material off screen.
-2. Start with the first unchecked item or pick a row. Read the instructions and expected result. **Try now** opens the relevant controls where available. You still have to turn on the camera, microphone, agent access or scheduled mouse movement yourself. You also decide whether to make any storage changes.
-3. Choose **Record result** on the shortcut bar or reopen the assistant from Settings. Mark **Pass** if it worked, **Fail** and a symptom if it didn’t, or **Skip** if the check doesn’t apply. Skipped and untested items don’t count as passes. You can return to any row to correct it.
-4. Choose **Review report**. You can change a failed result and decide whether to include current diagnostics. Read the JSON before you export it. Use **Save JSON report** to choose where to save the file or, on Android, **Share report** to open the system share sheet with the text you reviewed. Cielo never submits a report automatically.
-5. Use **Clear results** to reset this list. Cielo saves results locally for each version of the app. Practice has its own list. Live results belong to a KVM model, network group and address. Before you connect a different computer to the same KVM, export the old results and reset the list.
+2. On hardware, check **KVM model and versions** before you start. If Cielo couldn’t read a field, you can fill it in for this session. Use the firmware version for a Comet and the **app** version for a JetKVM. Leave anything you can’t confirm blank. Your entries only affect the report and its checklist. They can’t enable a control.
+3. Pick a check and read the instructions. **Try now** opens the relevant controls where available. You still have to turn on the camera, microphone, agent access or scheduled mouse movement yourself. You also decide whether to make any storage changes.
+4. Choose **Record result** on the shortcut bar or reopen the assistant from Settings. Mark **Pass** if it worked, **Fail** and a symptom if it didn’t, or **Skip** if the check doesn’t apply. Record computer audio and USB microphone results separately. You can return to any row to correct it.
+5. Choose **Review report**. You can change a failed result and decide whether to include current diagnostics. Read the JSON before you export it. Use **Save JSON report** to choose where to save the file or, on Android, **Share report** to open the system share sheet with the text you reviewed. Cielo never submits a report automatically.
+6. Use **Clear results** to reset the current list. Cielo keeps separate lists for offline practice and for each KVM, network group, target OS, client and version combination. If you reconnect and entered any details manually, enter them again to find the same list. Before you switch to a different computer with the same OS on the same KVM, export your results and clear the list.
 
 The assistant can’t see what the other computer received. Record what you observed there. DeX and S Pen checks depend on your Samsung device. Android login checks require biometrics and HTTPS. Desktop MCP checks also require HTTPS.
 
-Reports use the `cielo-tests-v1` format. They include the app version, platform, practice or hardware mode, model family, test IDs and outcomes.
+If you’ve already tried a feature without a guided check, choose **Record another feature** below the list. Pick the feature and record what happened. This only adds a result. It won’t send commands to the KVM. Use the [hardware report form](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml) for any feature missing from the list.
+
+### What the report records
+
+In a `cielo-tests-v2` hardware report, each check has a feature ID. When you record a result, Cielo saves the UTC date, Cielo release, client platform or build, target OS profile and the KVM details available at that point. Those details can include the model, hardware revision, firmware or app version, JetKVM system version and active power extension. An empty field means unknown. The report marks the setup as `manual` if you supplied details, `detected` if Cielo read them, or `partial` if the model or firmware is missing.
+
+Practice results have no hardware setup or feature ID. If you have an older checklist for the same Cielo version, **Review earlier results** opens it in its original `cielo-tests-v1` format without adding any current hardware details.
 
 Optional diagnostics describe the session **when you review the report**. They may include the Android API level or desktop platform, target OS, network type, stream resolution, connection state, recovery count, frame rate, round-trip time and packet loss. They leave out addresses, login details, file names, key presses, screenshots, tokens and raw logs. **Never attach a settings backup to an issue.** It contains private data that the test report leaves out.
 
@@ -32,7 +41,9 @@ Use a computer you have permission to control. Save your work, open an empty tex
 
 ## Share the result
 
-Tell us which KVM model and firmware you used, your Cielo version or commit, the OS at each end and the type of network. Include your steps, what you expected, what happened and whether you could repeat it.
+Use the [hardware report form](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml) for any feature, including ones without a guided check. Name the feature, KVM model and firmware, Cielo version or commit, OS at each end and type of network. Include your steps, what you expected, what happened and whether you could repeat it. If you used the assistant, you can paste the reviewed JSON into the optional report field.
+
+A maintainer reviews each report before listing a result in the compatibility guide. A community report applies to the feature and setup that were tested. We track tests on a maintainer’s hardware separately. Practice, simulated devices, skipped checks and checks you haven’t run never count as successful hardware tests.
 
 GitHub issues are public. Leave out addresses, hostnames, identifiers, passwords, certificates, tokens, logs and screen contents. No one needs access to your KVM, account or Tailscale network to review your report.
 
