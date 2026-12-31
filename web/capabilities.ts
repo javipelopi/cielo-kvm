@@ -2,7 +2,9 @@
 // One record per operation, even when several operations share a button.
 // Labels are kept together so the same catalog also works outside the WebView.
 type CapabilityText = readonly [en:string, es:string, de:string, fr:string];
-type CapabilityRule = true | false | "console" | "unknown" | string;
+// true and false are fixed driver support. Other strings give a setup
+// requirement, except "console" and "unknown" which have their own status.
+type CapabilityRule = boolean | string;
 type CapabilityScope = "device" | "client" | "android" | "desktop";
 interface CapabilityContext {
   model: string; firmware: string; release: string; client: string;
@@ -45,36 +47,36 @@ const capabilityCatalog = [
   capability("connection.guide",["Guided setup","Configuración guiada","Einrichtungsassistent","Configuration guidée"],true,true,"client"),
 
   capability("input.pointer",["Absolute pointer","Puntero absoluto","Absoluter Mauszeiger","Pointeur absolu"]),
-  capability("input.relative",["Relative trackpad","Panel táctil relativo","Relatives Touchpad","Pavé tactile relatif"],true,"Enable the relative mouse in USB settings."),
-  capability("input.touch",["Touch, zoom and drag","Toques, zoom y arrastre","Touch, Zoom und Ziehen","Toucher, zoom et glissement"]),
-  capability("input.scroll",["Scroll direction and speed","Dirección y velocidad de desplazamiento","Scrollrichtung und Tempo","Sens et vitesse du défilement"]),
-  capability("input.click",["Right-click and click preference","Clic derecho y clic preferido","Rechtsklick und Maustasten","Clic droit et préférences"]),
-  capability("input.calibration",["Saved pointer alignment","Alineación guardada del puntero","Gespeicherte Zeigerausrichtung","Alignement du pointeur enregistré"]),
-  capability("input.schedule",["Scheduled mouse movement","Movimiento programado","Geplante Mausbewegung","Mouvement programmé"]),
+  capability("input.relative",["Relative trackpad","Panel táctil relativo","Relatives Touchpad","Pavé tactile relatif"],"Enable relative input in the console if required.","Enable the relative mouse in USB settings."),
+  capability("input.touch",["Touch, zoom and drag","Toques, zoom y arrastre","Touch, Zoom und Ziehen","Toucher, zoom et glissement"],true,true,"client"),
+  capability("input.scroll",["Scroll direction and speed","Dirección y velocidad de desplazamiento","Scrollrichtung und Tempo","Sens et vitesse du défilement"],true,true,"client"),
+  capability("input.click",["Right-click and click preference","Clic derecho y clic preferido","Rechtsklick und Maustasten","Clic droit et préférences"],true,true,"client"),
+  capability("input.calibration",["Saved pointer alignment","Alineación guardada del puntero","Gespeicherte Zeigerausrichtung","Alignement du pointeur enregistré"],true,true,"client"),
+  capability("input.schedule",["Scheduled mouse movement","Movimiento programado","Geplante Mausbewegung","Mouvement programmé"],true,true,"client"),
   capability("input.keyboard",["Physical and on-screen keyboards","Teclado físico y en pantalla","Hardware- und Bildschirmtastatur","Claviers physique et virtuel"]),
-  capability("input.layouts",["Remote keyboard layouts","Distribuciones de teclado","Tastaturlayouts","Dispositions de clavier"],"Match the layout to the remote computer."),
-  capability("input.extended",["194 searchable layouts","194 distribuciones con búsqueda","194 durchsuchbare Layouts","Recherche parmi 194 dispositions"],"Extended XKB layouts need a matching PC layout.","Extended XKB layouts need a matching PC layout.","device","0.8.3-final"),
-  capability("input.symbols",["Special characters and @","Caracteres especiales y @","Sonderzeichen und @","Caractères spéciaux et @"],"Available keys depend on the selected layout."),
-  capability("input.autotype",["macOS Auto-Type","Escritura automática en macOS","Automatische Eingabe unter macOS","Saisie automatique sous macOS"],"Match the Mac and target layouts."),
-  capability("input.shortcuts",["Custom shortcut bars","Barras de atajos personalizadas","Eigene Tastenkürzelleisten","Barres de raccourcis personnalisées"]),
-  capability("input.sequence",["Sequences of up to 16 shortcuts","Secuencias de hasta 16 atajos","Folgen mit bis zu 16 Kürzeln","Séquences de 16 raccourcis maximum"]),
-  capability("input.profiles",["Target OS and BIOS profiles","Perfiles del sistema remoto y BIOS","Zielsystem- und BIOS-Profile","Profils du système distant et du BIOS"]),
+  capability("input.layouts",["Remote keyboard layouts","Distribuciones de teclado","Tastaturlayouts","Dispositions de clavier"],"Match the layout to the remote computer.",undefined,"client"),
+  capability("input.extended",["194 searchable layouts","194 distribuciones con búsqueda","194 durchsuchbare Layouts","Recherche parmi 194 dispositions"],"Extended XKB layouts need a matching PC layout.",undefined,"client","0.8.3-final"),
+  capability("input.symbols",["Special characters and @","Caracteres especiales y @","Sonderzeichen und @","Caractères spéciaux et @"],"Available keys depend on the selected layout.",undefined,"client"),
+  capability("input.autotype",["macOS Auto-Type","Escritura automática en macOS","Automatische Eingabe unter macOS","Saisie automatique sous macOS"],"Match the Mac and target layouts.",undefined,"client"),
+  capability("input.shortcuts",["Custom shortcut bars","Barras de atajos personalizadas","Eigene Tastenkürzelleisten","Barres de raccourcis personnalisées"],true,true,"client"),
+  capability("input.sequence",["Sequences of up to 16 shortcuts","Secuencias de hasta 16 atajos","Folgen mit bis zu 16 Kürzeln","Séquences de 16 raccourcis maximum"],true,true,"client"),
+  capability("input.profiles",["Target OS and BIOS profiles","Perfiles del sistema remoto y BIOS","Zielsystem- und BIOS-Profile","Profils du système distant et du BIOS"],true,true,"client"),
   capability("input.text",["Send text as keystrokes","Enviar texto como pulsaciones","Text als Tastendrücke senden","Envoyer du texte par frappes"],"Choose a keymap on the Comet.","The selected layout must support each character."),
   capability("input.keymap",["Firmware text keymap","Mapa de texto del firmware","Textbelegung der Firmware","Disposition du micrologiciel"],true,false),
 
   capability("video.stream",["Live video","Vídeo en directo","Livebild","Vidéo en direct"],"Use WebRTC (FEC).",true),
-  capability("video.meter",["Bandwidth and stream statistics","Ancho de banda y estadísticas","Bandbreite und Statistik","Débit et statistiques"]),
+  capability("video.meter",["Bandwidth and stream statistics","Ancho de banda y estadísticas","Bandbreite und Statistik","Débit et statistiques"],true,true,"client"),
   capability("video.bitrate",["Exact H.264 bitrate","Tasa de bits H.264 exacta","H.264-Bitrate","Débit H.264 précis"],true,false),
   capability("video.fps",["Frame rate control","Ajuste de fotogramas por segundo","Bildrate einstellen","Réglage de la fréquence vidéo"],true,false),
   capability("video.fec",["FEC packet control","Ajuste de paquetes FEC","FEC-Pakete einstellen","Réglage des paquets FEC"],true,false),
   capability("video.quality",["High, medium or low quality","Calidad alta, media o baja","Qualität hoch, mittel oder niedrig","Qualité haute, moyenne ou basse"],false,true),
   capability("video.codec",["Auto, H.264 or H.265","Automático, H.264 o H.265","Automatisch, H.264 oder H.265","Auto, H.264 ou H.265"],false,"Both firmware and client decoder must support the codec."),
-  capability("video.buffer",["Playout delay","Latencia de reproducción","Wiedergabeverzögerung","Délai de lecture"],"Requires client support for jitter buffer control."),
-  capability("video.rotation",["Rotate the remote view","Girar la vista remota","Fernansicht drehen","Rotation de la vue distante"]),
+  capability("video.buffer",["Playout delay","Latencia de reproducción","Wiedergabeverzögerung","Délai de lecture"],"Requires client support for jitter buffer control.",undefined,"client"),
+  capability("video.rotation",["Rotate the remote view","Girar la vista remota","Fernansicht drehen","Rotation de la vue distante"],true,true,"client"),
   capability("video.restart",["Restart KVM video stream","Reiniciar la transmisión","Videostream neu starten","Relancer le flux vidéo"],true,false),
   capability("video.reconnect",["Restart video and audio","Reiniciar vídeo y audio","Bild und Ton neu starten","Relancer le son et la vidéo"],true,false),
-  capability("video.screenshot",["PNG screenshots","Capturas PNG","PNG-Bildschirmfotos","Captures PNG"]),
-  capability("video.record",["Silent WebM clips","Clips WebM sin sonido","WebM-Clips ohne Ton","Clips WebM sans son"],"Requires a VP8 encoder. Up to 30 seconds or 12 MiB."),
+  capability("video.screenshot",["PNG screenshots","Capturas PNG","PNG-Bildschirmfotos","Captures PNG"],true,true,"client"),
+  capability("video.record",["Silent WebM clips","Clips WebM sin sonido","WebM-Clips ohne Ton","Clips WebM sans son"],"Requires a VP8 encoder. Up to 30 seconds or 12 MiB.",undefined,"client"),
   capability("audio.listen",["Listen to the target","Escuchar el equipo remoto","Ton des Zielgeräts","Écouter le son distant"],"Send audio over HDMI.","Enable USB audio and select it on the target."),
   capability("audio.microphone",["Forward microphone","Compartir micrófono","Mikrofon weiterleiten","Transmettre le micro"],"Allow microphone access and select the USB microphone on the target."),
   capability("video.camera",["Forward camera","Compartir cámara","Kamera weiterleiten","Transmettre la caméra"],"Requires GL-RM10 firmware 1.10.0 or later and WebRTC (FEC).","Enable the USB camera. The target selects the MJPEG format."),
@@ -90,7 +92,7 @@ const capabilityCatalog = [
   capability("edid.edit",["Edit monitor EDID","Editar el EDID","EDID bearbeiten","Modifier l’EDID"]),
   capability("edid.import",["Import EDID from file or hex","Importar EDID de archivo o texto hexadecimal","EDID aus Datei oder Hex importieren","Importer un EDID depuis un fichier ou en hexadécimal"]),
   capability("edid.export",["Export EDID","Exportar EDID","EDID exportieren","Exporter l’EDID"]),
-  capability("edid.presets",["Presets and display matching","Perfiles y ajuste a la pantalla","Profile und Displayanpassung","Profils et adaptation à l’écran"]),
+  capability("edid.presets",["Presets and display matching","Perfiles y ajuste a la pantalla","Profile und Displayanpassung","Profils et adaptation à l’écran"],true,true,"client"),
   capability("edid.restore",["Restore previous EDID","Restaurar el EDID anterior","Vorherige EDID wiederherstellen","Restaurer l’EDID précédent"],"Requires a valid saved profile."),
   capability("edid.factory",["Restore factory EDID","Restaurar el EDID de fábrica","Werks-EDID wiederherstellen","Restaurer l’EDID d’usine"],false,true),
 
@@ -138,14 +140,18 @@ const capabilityCatalog = [
   capability("help.practice",["Offline practice","Práctica sin conexión","Offline üben","Entraînement hors connexion"],true,true,"client"),
   capability("help.assistant",["Testing assistant and JSON export","Asistente de pruebas e informes JSON","Testassistent und JSON-Export","Assistant de test et export JSON"],true,true,"client"),
   capability("agent.console",["JetKVM agent console shortcut","Acceso a la consola de agentes JetKVM","JetKVM-Agentenkonsole öffnen","Accès à la console des agents JetKVM"],false,"Requires compatible JetKVM firmware."),
-  capability("help.console",["Open local console","Abrir la consola local","Lokale Konsole öffnen","Ouvrir la console locale"]),
+  capability("help.console",["Open local console","Abrir la consola local","Lokale Konsole öffnen","Ouvrir la console locale"],true,true,"client"),
   capability("help.network",["Network, Wi-Fi and Tailscale setup","Red, Wi-Fi y Tailscale","Netzwerk, WLAN und Tailscale","Réseau, Wi-Fi et Tailscale"],"console"),
   capability("help.firmware",["Update KVM firmware","Actualizar el firmware del KVM","KVM-Firmware aktualisieren","Mettre à jour le micrologiciel du KVM"],"console"),
   capability("help.accounts",["Accounts and certificates","Cuentas y certificados","Konten und Zertifikate","Comptes et certificats"],"console"),
   capability("help.terminal",["Logs and advanced device tools","Registros y herramientas avanzadas","Protokolle und erweiterte Werkzeuge","Journaux et outils avancés"],"console"),
-  capability("help.clipboard",["Automatic clipboard sync","Sincronización del portapapeles","Zwischenablage synchronisieren","Synchronisation du presse-papiers"],false),
-  capability("help.forward",["Physical USB passthrough","Compartir un dispositivo USB físico","Physisches USB-Gerät durchreichen","Redirection d’un périphérique USB physique"],false),
-  capability("help.cloud",["Vendor cloud sign-in","Acceso por la nube del fabricante","Cloud-Anmeldung beim Hersteller","Connexion au cloud du fabricant"],false),
+  capability("help.clipboard",["Automatic clipboard sync","Sincronización del portapapeles","Zwischenablage synchronisieren","Synchronisation du presse-papiers"],false,undefined,"client"),
+  capability("help.forward",["Physical USB passthrough","Compartir un dispositivo USB físico","Physisches USB-Gerät durchreichen","Redirection d’un périphérique USB physique"],false,undefined,"client"),
+  capability("help.adb",["Direct ADB control","Control directo por ADB","Direkte ADB-Steuerung","Contrôle direct par ADB"],false,false,"client"),
+  capability("help.bluetooth",["Bluetooth connection","Conexión Bluetooth","Bluetooth-Verbindung","Connexion Bluetooth"],false,false,"client"),
+  capability("help.drag",["Drag-and-drop file transfer","Transferencia de archivos por arrastre","Dateien per Drag-and-drop übertragen","Transfert par glisser-déposer"],false,false,"client"),
+  capability("help.services",["JetKVM OS Services terminal","Terminal de JetKVM OS Services","JetKVM OS Services-Terminal","Terminal JetKVM OS Services"],false,false,"client"),
+  capability("help.cloud",["Vendor cloud sign-in","Acceso por la nube del fabricante","Cloud-Anmeldung beim Hersteller","Connexion au cloud du fabricant"],false,undefined,"client"),
 ] as const;
 type CapabilityId = (typeof capabilityCatalog)[number]["id"];
 type CapabilityStatus = "supported" | "conditional" | "console" | "unavailable" | "unknown";
@@ -156,7 +162,7 @@ const CieloCapabilities = (() => {
     {id:"jet-original",name:"Original JetKVM",provider:"jet",versionLabel:"JetKVM app",baseline:"0.5.12"},
     {id:"jet-mini",name:"JetKVM Mini",provider:"jet",versionLabel:"JetKVM app",baseline:""},
   ] as const;
-  const clients = {apk:"Android · GitHub APK",play:"Android · Google Play",macos:"macOS",windows:"Windows",linux:"Linux"};
+  const clients = {apk:"Android · GitHub APK",play:"Android · Google Play",managed:"Android · Managed",macos:"macOS",windows:"Windows",linux:"Linux"};
   // Explicit order keeps a final build distinct from the beta with the same version number.
   const releases = ["0.10.0","0.9.0","0.8.3-final","0.8.3"];
   const guided = {
@@ -168,7 +174,28 @@ const CieloCapabilities = (() => {
   } satisfies Record<string, CapabilityId | null>;
   const features = capabilityCatalog;
   const index = new Map(features.map(f=>[f.id,f]));
-  const camera = new Set<CapabilityId>(["video.camera","video.lens","video.orientation","usb.camera"]);
+  // Exceptions narrow the operation set. Omitted dimensions are irrelevant.
+  // Match release IDs exactly, including "-final". Firmware uses numeric tuples.
+  interface Restriction {
+    model: typeof profiles[number]["id"]; ids: readonly CapabilityId[];
+    revision?: string; release?: string; client?: keyof typeof clients;
+    firmware?: string; before?: string; reason: string;
+  }
+  const restrictions:readonly Restriction[] = [
+    {model:"gl-rm10", ids:["video.camera","video.lens","video.orientation","usb.camera"],
+      before:"1.10.0",reason:"Requires Comet Pro firmware 1.10.0 or later."},
+  ];
+  function earlier(value:string,limit:string) {
+    if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value)) return false;
+    const b=limit.split(".").map(Number);
+    const delta=value.split(".").map((part,i)=>Number(part)-b[i]).find(v=>v!==0);
+    return delta!==undefined && delta<0;
+  }
+  function applies(r:Restriction,id:CapabilityId,ctx:CapabilityContext) {
+    return r.model===ctx.model && r.ids.includes(id) && (!r.revision || ctx.revision===r.revision)
+      && (!r.release || r.release===ctx.release) && (!r.client || r.client===ctx.client)
+      && (!r.firmware || r.firmware===ctx.firmware) && (!r.before || earlier(ctx.firmware,r.before));
+  }
   const evidence: readonly CapabilityEvidence[] = /* reviewed observations */ [];
   const text = (labels:CapabilityText,locale:string) => labels[locale==="es"?1:locale==="de"?2:locale==="fr"?3:0];
   function matches(profile:typeof profiles[number],fw:string) {
@@ -182,7 +209,7 @@ const CieloCapabilities = (() => {
     const profile=profiles.find(p=>p.id===ctx.model);
     const provider=ctx.provider || profile?.provider;
     const device=f.scope==="device" || id==="video.orientation";
-    const android=["apk","play","android"].includes(ctx.client);
+    const android=["apk","play","managed","android"].includes(ctx.client);
     const clientKnown=android || ctx.client==="desktop" || Object.hasOwn(clients,ctx.client);
     const current=releases.indexOf(ctx.release);
     const rule=provider ? f[provider] : f.gl;
@@ -193,6 +220,7 @@ const CieloCapabilities = (() => {
     let enabled=status==="supported" || status==="conditional";
     function reject(message:string) { reason=message; status="unavailable"; enabled=false; }
     function unknown(message:string) { reason=message; status="unknown"; }
+    const block=restrictions.find(r=>applies(r,id,ctx));
     if (current<0 || !clientKnown) {
       unknown("Choose a documented Cielo build and platform.");
     } else if (f.since && current>releases.indexOf(f.since)) {
@@ -202,16 +230,22 @@ const CieloCapabilities = (() => {
       reject(f.scope==="android"?"Requires Android.":id==="input.autotype"?"Requires macOS.":"Requires the desktop client.");
     } else if (id==="connection.http" && ctx.client==="play") {
       reject("The Play build requires HTTPS.");
+    } else if (id==="connection.http" && ctx.client==="managed" && provider==="jet") {
+      unknown("Your Android installation policy determines whether HTTP is available.");
+    } else if (id==="client.update" && ctx.client==="managed") {
+      reject("Use the installer that manages this copy of Cielo.");
+    } else if (id==="client.update" && ctx.client==="android") {
+      unknown("Check which installer manages this copy of Cielo.");
     } else if (id==="client.update") {
       reason=ctx.client==="play"?"Google Play handles installation.":android?"Android may ask you to confirm installation and reopen Cielo.":"Keep the app in a writable folder to update and restart.";
+    } else if (block) {
+      reject(block.reason);
     } else if (device && (!profile || profile.provider!==provider || !profile.baseline)) {
       unknown("Exact model support is unconfirmed.");
     } else if (device && profile && !matches(profile,ctx.firmware)) {
-      if (profile.id==="gl-rm10" && camera.has(id) && /^(?:0\.\d+|1\.\d)\.\d+$/.test(ctx.firmware))
-        reject("Requires Comet Pro firmware 1.10.0 or later.");
-      else unknown("Outside the documented version. Check the device before relying on this feature.");
+      unknown("Outside the documented version. Check the device before relying on this feature.");
     }
-    if (device && !provider || (profile && ctx.provider && profile.provider!==ctx.provider)) enabled=false;
+    if (device && (!provider || (profile && ctx.provider && profile.provider!==ctx.provider))) enabled=false;
     if (status==="unknown" && !ctx.provider) enabled=false;
     const seen=ctx.facts?.[id];
     const checked=!!ctx.facts && Object.hasOwn(ctx.facts,id);
@@ -226,5 +260,5 @@ const CieloCapabilities = (() => {
       o.release===ctx.release && o.client===ctx.client && (!ctx.revision || o.revision===ctx.revision));
     return {status:status as CapabilityStatus,reason,enabled,readiness,evidence:observations};
   }
-  return {features,profiles,clients,releases,resolve,text,evidence,guided};
+  return {features,profiles,clients,releases,resolve,text,evidence,guided,restrictions};
 })();

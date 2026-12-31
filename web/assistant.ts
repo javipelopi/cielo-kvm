@@ -36,7 +36,7 @@ const TestAssistant = (() => {
     const override=!detectedOnly && manual?.session===epoch ? manual : null;
     const model=knownModel(ctx.model) || knownModel(override?.model);
     const firmware=version(ctx.firmware) || version(override?.firmware);
-    const client=["apk","play","android","desktop","macos","windows","linux"].find(v=>v===ctx.client) || (desktopClient?"desktop":"android");
+    const client=["apk","play","managed","android","desktop","macos","windows","linux"].find(v=>v===ctx.client) || (desktopClient?"desktop":"android");
     return {
       model, firmware, release:ctx.release===Journey.version+"-final" ? ctx.release : Journey.version, client,
       target:Object.hasOwn(titles,targetOS) ? targetOS : "other",
@@ -211,7 +211,8 @@ const TestAssistant = (() => {
   function chooseFeature() {
     if (!live()) return;
     sheet(tr("Anotar otra función"),"testFeature");
-    const choicesByName=extraFeatures().map<Choice>(f=>[CieloCapabilities.text(f.labels,CieloI18n.language),"feature:"+f.id])
+    const ctx=setup();
+    const choicesByName=extraFeatures().filter(f=>CieloCapabilities.resolve(f.id,ctx).status!=="unavailable").map<Choice>(f=>[CieloCapabilities.text(f.labels,CieloI18n.language),"feature:"+f.id])
       .sort(([a],[b])=>a.localeCompare(b,CieloI18n.language));
     const select=choices([[tr("Elige una función"),""],...choicesByName],"",tr("Elige una función"));
     select.id="testFeatureId";

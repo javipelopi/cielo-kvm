@@ -23,6 +23,19 @@ function validate(){
     assert(!f.since || releases.includes(f.since),f.id+" has an unknown release boundary");
     for(const provider of ["gl","jet"]) assert(typeof f[provider]==="boolean" || f[provider]?.trim());
   }
+  const limits=[];
+  for (const rule of catalog.restrictions) {
+    assert(profiles.some(p=>p.id===rule.model) && rule.reason.trim() && rule.ids.length);
+    assert(!rule.client || Object.hasOwn(clients,rule.client));
+    assert(!rule.release || releases.includes(rule.release));
+    assert(!(rule.before && rule.firmware));
+    for(const version of [rule.before,rule.firmware])if(version)assert(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version));
+    for(const id of rule.ids) {
+      assert(features.some(f=>f.id===id));
+      limits.push([id,rule.model,rule.firmware,rule.before,rule.revision,rule.release,rule.client].join("/"));
+    }
+  }
+  unique(limits);
   for(const e of evidence) validateObservation(e);
   unique(evidence.map(e=>[e.issue,e.id,e.model,e.revision,e.firmware,e.release,e.client,e.target,e.extension,e.systemVersion,e.date].join("/")));
 }
@@ -54,7 +67,7 @@ function intake(report,issue,source="community"){
       "Check ID does not match capability");
     assert.equal(profiles.find(p=>p.id===model)?.provider,report.model);
     assert.equal(release.replace(/-final$/,""),report.version);
-    assert.equal(["apk","play"].includes(client)?"android":"desktop",report.client);
+    assert.equal(["apk","play","managed"].includes(client)?"android":"desktop",report.client);
     const e={id:r.capability,source,model,firmware,client,release,revision,target,extension,systemVersion,outcome:r.outcome,date:r.date,issue};
     validateObservation(e);
     output.push(e);

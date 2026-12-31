@@ -31,7 +31,7 @@ const DeviceSupport = (() => {
     const configured: Facts = {}, observed = {...facts};
     const client = desktopClient ? (window.CieloPlatform==="darwin" ? "macos" :
       window.CieloPlatform==="win32" ? "windows" : window.CieloPlatform==="linux" ? "linux" : "desktop") :
-      buildClient || "android";
+      buildClient || (typeof deviceFeatures==="function" && deviceFeatures().httpsOnly ? "play" : "android");
     if (live()) {
       const ports = jet() ? jetUSB : otg;
       const jetList=jet() && ports && Object.values(ports).some(v=>typeof v==="boolean");
@@ -146,7 +146,7 @@ const DeviceSupport = (() => {
     if (!live()) return;
     const nativeInfo=read("build",request("updateInfo"),info=>{
       if (info?.installed===Journey.version || info?.installed===Journey.version+"-final") release=info.installed;
-      if (info?.channel==="play" || info?.channel==="apk") buildClient=info.channel;
+      if (info?.channel==="play" || info?.channel==="apk" || info?.channel==="managed") buildClient=info.channel;
     });
     if (full) {
       const features=deviceFeatures();

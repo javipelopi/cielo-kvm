@@ -162,3 +162,11 @@ test("A full compatibility refresh updates controls without OCR, power, storage 
   assert.equal(support.check("video.codec"),true);
   assert.equal(support.check("video.privacy"),false);
 });
+
+test("Play transport is HTTPS-only even before the first sign-in",()=>{
+  const {sandbox,support}=rig("jet");
+  sandbox.online=false;
+  sandbox.deviceFeatures=()=>({httpsOnly:true});
+  assert.equal(support.context().client,"play");
+  assert.equal(support.check("connection.http"),false);
+});

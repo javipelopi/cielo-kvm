@@ -81,9 +81,19 @@
           if (kind===3) { moves++; if (data[9]===1) clicks++; }
         } else if (label==="rpc") {
           const rpc=JSON.parse(data);
-          assert(rpc.method==="getUsbDevices", "Unexpected RPC " + rpc.method);
+          // One JetKVM answers identification. The other supports USB
+          // but rejects optional methods. Neither case may interrupt HID.
+          const reads={
+            getUsbDevices:{keyboard:true,absolute_mouse:true},
+            getLocalVersion:{appVersion:"0.5.12"},
+            getActiveExtension:"atx-power"
+          };
+          assert(Object.hasOwn(reads,rpc.method), "Unexpected RPC " + rpc.method);
+          assert(Object.keys(rpc.params).length===0,"Unexpected probe parameters");
+          const reply=letter==="D" && rpc.method!=="getUsbDevices" ?
+            {error:{code:-32601,message:"Method not found"}} : {result:reads[rpc.method]};
           if (!dropRpc) jitter(()=>channel.onmessage?.({data:JSON.stringify({
-            jsonrpc:"2.0",id:rpc.id,result:{keyboard:true,absolute_mouse:true}
+            jsonrpc:"2.0",id:rpc.id,...reply
           })}));
         }
       }};
@@ -243,6 +253,10 @@
       $("pass").value="fixture";
       $("connect").requestSubmit();
       await wait(live,"Initial stream failed");
+      if (isJet) {
+        assert(DeviceSupport.context().firmware===(letter==="D"?"":"0.5.12"),"Incorrect session version");
+        assert(DeviceSupport.details().extension===(letter==="D"?"":"atx-power"),"Incorrect session extension");
+      }
       burst();
     },
     async cycle(replace) {

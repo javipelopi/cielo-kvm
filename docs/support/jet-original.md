@@ -13,7 +13,7 @@ Support describes the controls in Cielo. A device can still need a setting, a pe
 | Connect over Tailscale | Requires setup · Set up routing to the KVM first. |
 | Automatic identification | Supported |
 | HTTPS and certificate check | Supported |
-| Explicit HTTP connection | Android · GitHub APK, macOS, Windows, Linux — Requires setup · Type http:// and confirm the warning. Login and signaling are unencrypted.<br>Android · Google Play — Unavailable · The Play build requires HTTPS. |
+| Explicit HTTP connection | Android · GitHub APK, macOS, Windows, Linux — Requires setup · Type http:// and confirm the warning. Login and signaling are unencrypted.<br>Android · Google Play — Unavailable · The Play build requires HTTPS.<br>Android · Managed — Unknown · Your Android installation policy determines whether HTTP is available. |
 | Access approval | Unavailable |
 | Passwordless sign-in | Requires setup · Enable passwordless local access on the KVM. |
 | Automatic reconnection | Supported |
@@ -34,7 +34,7 @@ Support describes the controls in Cielo. A device can still need a setting, a pe
 | Remote keyboard layouts | Requires setup · Match the layout to the remote computer. |
 | 194 searchable layouts | Requires setup · Extended XKB layouts need a matching PC layout. |
 | Special characters and @ | Requires setup · Available keys depend on the selected layout. |
-| macOS Auto-Type | Android · GitHub APK, Android · Google Play, Windows, Linux — Unavailable · Requires macOS.<br>macOS — Requires setup · Match the Mac and target layouts. |
+| macOS Auto-Type | Android · GitHub APK, Android · Google Play, Android · Managed, Windows, Linux — Unavailable · Requires macOS.<br>macOS — Requires setup · Match the Mac and target layouts. |
 | Custom shortcut bars | Supported |
 | Sequences of up to 16 shortcuts | Supported |
 | Target OS and BIOS profiles | Supported |
@@ -62,7 +62,7 @@ Support describes the controls in Cielo. A device can still need a setting, a pe
 | Forward microphone | Requires setup · Allow microphone access and select the USB microphone on the target. |
 | Forward camera | Requires setup · Enable the USB camera. The target selects the MJPEG format. |
 | Camera choice and quality | Requires setup · Grant camera access. Only devices exposed by the client appear. |
-| Rotate camera with phone | Android · GitHub APK, Android · Google Play — Requires setup · Requires camera forwarding.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| Rotate camera with phone | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires camera forwarding.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
 | Hide the local HDMI monitor | Unavailable |
 
 ## Display and EDID
@@ -125,16 +125,16 @@ Support describes the controls in Cielo. A device can still need a setting, a pe
 | Feature | Support and requirements |
 | --- | --- |
 | Saved KVMs and quick connect | Supported |
-| Saved passwords | Android · GitHub APK, Android · Google Play — Requires setup · Android 11+, strong biometrics and verified HTTPS.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| Saved passwords | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Android 11+, strong biometrics and verified HTTPS.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
 | Independent sessions | Requires setup · The KVM limits simultaneous streams. |
-| Home screen shortcuts | Android · GitHub APK, Android · Google Play — Requires setup · Requires launcher support.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
-| Samsung DeX | Android · GitHub APK, Android · Google Play — Requires setup · Requires a Galaxy with DeX.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
-| S Pen right-click | Android · GitHub APK, Android · Google Play — Requires setup · Requires a compatible Galaxy. Use a long press if One UI intercepts the button.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| Home screen shortcuts | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires launcher support.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| Samsung DeX | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires a Galaxy with DeX.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| S Pen right-click | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires a compatible Galaxy. Use a long press if One UI intercepts the button.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
 | English, Spanish, German and French | Supported |
 | Search More and Settings | Supported |
 | Transfer settings without passwords | Supported |
-| Update from Cielo | Android · GitHub APK — Supported · Android may ask you to confirm installation and reopen Cielo.<br>Android · Google Play — Supported · Google Play handles installation.<br>macOS, Windows, Linux — Supported · Keep the app in a writable folder to update and restart. |
-| Local MCP access | Android · GitHub APK, Android · Google Play — Unavailable · Requires the desktop client.<br>macOS, Windows, Linux — Requires setup · Requires an existing HTTPS session and your approval. |
+| Update from Cielo | Android · GitHub APK — Supported · Android may ask you to confirm installation and reopen Cielo.<br>Android · Google Play — Supported · Google Play handles installation.<br>Android · Managed — Unavailable · Use the installer that manages this copy of Cielo.<br>macOS, Windows, Linux — Supported · Keep the app in a writable folder to update and restart. |
+| Local MCP access | Android · GitHub APK, Android · Google Play, Android · Managed — Unavailable · Requires the desktop client.<br>macOS, Windows, Linux — Requires setup · Requires an existing HTTPS session and your approval. |
 
 ## Diagnostics and management
 
@@ -152,4 +152,8 @@ Support describes the controls in Cielo. A device can still need a setting, a pe
 | Logs and advanced device tools | Local console · Open More → Local console. Options vary by firmware. |
 | Automatic clipboard sync | Unavailable |
 | Physical USB passthrough | Unavailable |
+| Direct ADB control | Unavailable |
+| Bluetooth connection | Unavailable |
+| Drag-and-drop file transfer | Unavailable |
+| JetKVM OS Services terminal | Unavailable |
 | Vendor cloud sign-in | Unavailable |

@@ -99,6 +99,7 @@ function capabilityPanel() {
   filter.oninput=fw.oninput=draw;
   section.append(fw,summary,refresh,filter,content);
   if (live) {
+    row("monitor",tr("Controlar un Android"),tr("Salida HDMI y datos USB"),androidHelp);
     row("external",tr("Consola local"),"",localConsole);
     row("extra",tr("Herramientas de {0}",family()),"",toolbox);
   }

@@ -39,6 +39,13 @@ with sync_playwright() as pw:
         page.locator('#contents button').filter(has_text=label).first.click()
     def value(expr):
         return page.evaluate(expr)
+    def wait_for_state(expression):
+        # Poll from the test runner without changing the WebView script policy.
+        for _ in range(100):
+            if value(expression):
+                return
+            page.wait_for_timeout(50)
+        raise AssertionError("Timed out waiting for " + expression)
     def select_provider(model):
         if not page.is_visible('#providers'):
             click('#options summary')
@@ -137,7 +144,7 @@ with sync_playwright() as pw:
     assert page.is_visible('#editUser')
     assert not value("ops.some(a=>a.op==='login' || 'pass' in a)")
     click('#join')
-    page.wait_for_function("DeviceSupport.privacyControl() && DeviceSupport.context().model==='gl-rm10'")
+    wait_for_state("DeviceSupport.privacyControl() && DeviceSupport.context().model==='gl-rm10'")
     click('#t-extra')
     before=value("ops.length")
     page.fill('#menuSearch','Privacidad HDMI')
@@ -181,7 +188,7 @@ with sync_playwright() as pw:
     page.fill('#pass','test-not-persisted')
     click('#join')
     page.wait_for_selector('#t-camera')
-    page.wait_for_function("DeviceSupport.context().firmware==='0.5.12'")
+    wait_for_state("DeviceSupport.context().firmware==='0.5.12'")
     assert value("DeviceSupport.context().model==='' && DeviceSupport.details().systemVersion==='1.2.3'")
     assert value("!DeviceSupport.privacyControl() && !DeviceSupport.check('display.ocr')")
     assert value("DeviceSupport.context().configured['video.camera']===false")
@@ -190,7 +197,7 @@ with sync_playwright() as pw:
     click('#t-camera')
     assert not value('want.camera')
     tap('Cambiar USB')
-    page.wait_for_function('()=>actual.camera')
+    wait_for_state('actual.camera')
     value("receive('background')")
     assert not value('actual.camera')
     click('#t-extra');click('#powerTool')

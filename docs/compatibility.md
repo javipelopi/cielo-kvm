@@ -9,7 +9,7 @@ See the [user guide](guide.md) to set up Cielo or the [development guide](../DEV
 <!-- compatibility:start -->
 [Compare your setup](https://cielokvm.com/compatibility/) · [Comet Pro GL-RM10](support/gl-rm10.md) · [Original JetKVM](support/jet-original.md) · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)
 
-Cielo 0.10.0 covers 104 features. Choose a profile above for all platforms. The setup notes below explain how to use the controls.
+Cielo 0.10.0 covers 108 features. Choose a profile above for all platforms. The setup notes below explain how to use the controls.
 <!-- compatibility:end -->
 
 ## Connections and controls

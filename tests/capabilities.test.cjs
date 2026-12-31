@@ -75,3 +75,27 @@ test("only exact, reviewed hardware results may be projected onto public records
       assert(!c.resolve(check.capability,{...gl,...other}).evidence.includes(records[0]));
   }finally{c.evidence.pop();}
 });
+
+test("user-facing client features stay independent from missing KVM metadata",()=>{
+  const partial={...gl,model:"",firmware:"",client:"managed"};
+  assert.equal(status("client.update",partial),"unavailable");
+  assert.equal(status("input.profiles",partial),"supported");
+  assert.equal(status("video.screenshot",partial),"supported");
+  assert.equal(status("help.cloud",partial),"unavailable");
+  assert.equal(status("help.bluetooth",partial),"unavailable");
+  assert.equal(status("video.camera",partial),"unknown");
+  assert.equal(status("connection.http",{...jet,client:"managed"}),"unknown");
+});
+test("a specific revision restriction does not disable adjacent builds or devices",()=>{
+  const rule={model:"jet-original",revision:"2",firmware:"0.5.12",client:"apk",
+    release:"0.10.0",ids:["media.direct"],reason:"Test fixture"};
+  c.restrictions.push(rule);
+  try{
+    assert.equal(status("media.direct",{...jet,revision:"2"}),"unavailable");
+    assert.equal(status("media.direct",{...jet,revision:"3"}),"conditional");
+    assert.equal(status("media.direct",{...jet,revision:"2",client:"play"}),"conditional");
+    assert.equal(status("media.direct",{...jet,revision:"2",release:"0.9.0"}),"conditional");
+    c.restrictions.push(rule);
+    try{assert.throws(validate,/Duplicate/);}finally{c.restrictions.pop();}
+  }finally{c.restrictions.pop();}
+});
