@@ -32,6 +32,8 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
     private boolean foreground, manualFit, moving;
     private volatile boolean visible;
     private boolean httpsOnly, pinSupported, permissionReady;
+    private ApkUpdates updates;
+    private int updateRequest;
     private volatile String shortcutTarget, displayState;
     private PasswordVault passwords;
     private final Runnable recheck = this::checkDisplay;
@@ -66,7 +68,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         if (!changed && !manualFit) return;
         // Wait for the last resize, any system picker, and outstanding confirmations.
         if (capture != null || fileLink != null || webPicker != null || jsonPicker != null
-                || passwords.busy()) {
+                || passwords.busy() || updateRequest != 0) {
             scheduleDisplayCheck();
             return;
         }
@@ -99,6 +101,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         super.onResume();
         visible = true;
         foreground = true;
+        updates.onResume();
         grantCaptureWhenFocused();
         scheduleDisplayCheck();
     }
@@ -172,11 +175,27 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         if (b == null) shortcutTarget = SessionActivity.target(this);
         pinSupported = SessionActivity.pinSupported(this);
         try {
-            httpsOnly = !android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted()
-                    || Arrays.asList(getAssets().list("")).contains("PLAY_DISTRIBUTION");
+            boolean playDistribution = Arrays.asList(getAssets().list("")).contains("PLAY_DISTRIBUTION");
+            httpsOnly = playDistribution || !android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted();
         } catch (IOException e) {
             httpsOnly = true;
         }
+        updates = new ApkUpdates(this, new UpdateHost() {
+            public void reply(int id, JSONObject result) {
+                if (id == updateRequest) {
+                    updateRequest = 0;
+                    MainActivity.this.reply(id, result);
+                }
+            }
+            public void error(int id) {
+                if (id == updateRequest) {
+                    updateRequest = 0;
+                    MainActivity.this.error(id, "No se pudo buscar la actualización. Comprueba la conexión o inténtalo más tarde.");
+                }
+            }
+            public void progress(long written, long total) { emit("updateProgress", written, total); }
+            public boolean foreground() { return foreground && !destroyed && !rendererLost && !isFinishing(); }
+        });
         prefs = getSharedPreferences("devices", MODE_PRIVATE);
         passwords = new PasswordVault(prefs, new AndroidBiometrics(this, () -> visible, this::uiResources));
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -559,6 +578,16 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
 
     private void handle(int id, String op, JSONObject a) {
         switch (op) {
+            case "updateInfo":
+            case "checkUpdate":
+            case "openStore":
+            case "downloadUpdate":
+                if (id <= 0 || a.length() != 2 || updateRequest != 0 || moving) {
+                    error(id, "Operación no disponible.");
+                    return;
+                }
+                updateApp(id, op);
+                return;
             case "newSession":
                 try {
                     if (!foreground || !hasWindowFocus()) throw new IllegalStateException();
@@ -731,6 +760,41 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                 });
     }
 
+    // No renderer-controlled URL, file path, channel or version crosses the bridge.
+    private void updateApp(int id, String op) {
+        try {
+            if (op.equals("updateInfo") || op.equals("checkUpdate")) {
+                String installed;
+                try (InputStream in = getAssets().open("release.txt")) {
+                    installed = PortableJson.read(in).trim();
+                }
+                if (op.equals("updateInfo")) {
+                    reply(id, new JSONObject().put("installed", installed)
+                            .put("channel", updates.channel()).put("target", "Android"));
+                } else {
+                    if (!foreground) throw new IllegalStateException();
+                    updateRequest = id;
+                    updates.check(id, installed);
+                }
+                return;
+            }
+            if (!foreground || !hasWindowFocus()) throw new IllegalStateException();
+            if (op.equals("openStore") && updates.channel().equals("play")) {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(
+                        "https://play.google.com/store/apps/details?id=" + getPackageName()));
+                try { startActivity(intent.setPackage("com.android.vending")); }
+                catch (ActivityNotFoundException absent) { startActivity(intent.setPackage(null)); }
+                reply(id, new JSONObject());
+            } else if (op.equals("downloadUpdate")) {
+                updateRequest = id;
+                updates.download(id);
+            } else throw new IllegalStateException();
+        } catch (Exception failed) {
+            updateRequest = 0;
+            error(id, "Operación no disponible.");
+        }
+    }
+
     // SAF grants apply only to the document chosen here. Backups and reports
     // work from the connection screen and never pass through a KVM Link.
     private static final class JsonPicker {
@@ -828,6 +892,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (updates.onActivityResult(request, result, data)) return;
         if (request == 7) {
             finishJson(result, data == null ? null : data.getData());
             return;
@@ -938,6 +1003,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         visible = false;
         passwords.cancel();
         destroyed = true;
+        updates.onDestroy();
         jsonPicker = null;
         if (webPicker != null && !rendererLost) webPicker.onReceiveValue(null);
         webPicker = null;

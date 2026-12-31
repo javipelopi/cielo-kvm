@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import plistlib
 import re
@@ -20,7 +21,7 @@ NAME = "Cielo KVM"
 BUNDLE = "dev.cielo.kvm.next"
 VERSION = json.loads((HERE / "package.json").read_text())["version"]
 ASSETS = PROJECT / "app" / "src" / "main" / "assets"
-DESKTOP_FILES = ("package.json", "main.cjs", "agents.cjs", "agents.js", "agent-labels.js", "preload.cjs", "net.cjs", "desktop.js", "desktop.css", "icon.png")
+DESKTOP_FILES = ("package.json", "main.cjs", "agents.cjs", "agents.js", "agent-labels.js", "preload.cjs", "net.cjs", "updates.cjs", "provenance.cjs", "trusted_root.json", "desktop.js", "desktop.css", "icon.png")
 ASSET_TYPES = {".html", ".css", ".js", ".svg", ".png", ".woff2"}
 # macOS controls the language of its own permission prompts. Localize them
 # before signing, with English fallback for other system languages.
@@ -92,12 +93,13 @@ def fetch(target, cache):
 def app_files():
     for name in DESKTOP_FILES:
         yield name, HERE / name
+    yield "assets/release.txt", ASSETS / "release.txt"
     for source in sorted(ASSETS.iterdir()):
         if source.is_file() and source.suffix in ASSET_TYPES:
             yield "assets/" + source.name, source
 
 
-def populate(resources):
+def populate(resources, target):
     (resources / "default_app.asar").unlink()
     dest = resources / "app"
     dest.mkdir()
@@ -105,7 +107,15 @@ def populate(resources):
     for name, source in app_files():
         shutil.copy2(source, dest / name)
     shutil.copytree(HERE / "node_modules" / "ws", dest / "node_modules" / "ws")
+    shutil.copytree(HERE / "node_modules" / "@sigstore", dest / "node_modules" / "@sigstore")
     shutil.copytree(PROJECT / "THIRD_PARTY", dest / "THIRD_PARTY")
+    go = {"Windows-x64": "windows", "Linux-x64": "linux"}.get(target, "darwin")
+    arch = "arm64" if target.endswith("arm64") else "amd64"
+    helper = "cielo-update.exe" if go == "windows" else "cielo-update"
+    flags = "-s -w -H=windowsgui" if go == "windows" else "-s -w"
+    subprocess.run(["go", "build", "-trimpath", "-buildvcs=false", "-ldflags", flags,
+                    "-o", dest / helper, "."], cwd=PROJECT / "updater", check=True,
+                   env={**os.environ, "CGO_ENABLED": "0", "GOOS": go, "GOARCH": arch})
 
 
 def verify_client(archive, target):
@@ -116,6 +126,10 @@ def verify_client(archive, target):
             if z.read(base + name) != source.read_bytes():
                 raise ValueError(f"The packaged copy of {source.name} differs from the source file.")
         z.getinfo(base + "node_modules/ws/index.js")
+        z.getinfo(base + "node_modules/@sigstore/verify/dist/index.js")
+        helper = z.getinfo(base + ("cielo-update.exe" if target == "Windows-x64" else "cielo-update"))
+        if target != "Windows-x64" and not (helper.external_attr >> 16) & 0o111:
+            raise ValueError("The update helper lacks execute permission.")
         page = z.read(base + "assets/index.html").decode("utf-8")
         for ref in re.findall(r'<(?:script|link)\b[^>]*?\s(?:src|href)="([^"]+)"', page):
             z.getinfo(base + "assets/" + ref)
@@ -180,7 +194,6 @@ def rewrite_bundle(bundle, identifier, main=False):
         shutil.copy2(HERE / "icon.icns", resources / "cielo.icns")
         for license_file in ("LICENSE", "LICENSES.chromium.html"):
             shutil.copy2(bundle.parent / license_file, resources / license_file)
-        populate(resources)
     info.write_bytes(plistlib.dumps(metadata))
     new_path = bundle.with_name(name + ".app")
     bundle.rename(new_path)
@@ -221,6 +234,7 @@ def macos(folder, signer, target):
     for helper in sorted((root / "Contents" / "Frameworks").glob("Electron Helper*.app")):
         kind = helper.stem.removeprefix("Electron Helper").strip(" ()").lower()
         rewrite_bundle(helper, BUNDLE + ".helper" + ("." + kind if kind else ""))
+    populate(root / "Contents" / "Resources", target)
     bundle = rewrite_bundle(root, BUNDLE, main=True)
     order = signing_order(bundle, target)
     if signer:
@@ -250,7 +264,7 @@ def build(target, cache, output, signer):
         if target.startswith("macOS"):
             top = macos(folder, signer, target)
         else:
-            populate(folder / "resources")
+            populate(folder / "resources", target)
             windows = target.startswith("Windows")
             old, new = ("electron.exe", NAME + ".exe") if windows else ("electron", "cielo-kvm")
             (folder / old).rename(folder / new)

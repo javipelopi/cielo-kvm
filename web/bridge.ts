@@ -8,6 +8,9 @@ interface AuthResult {pending?: boolean; ok?: boolean; saved?: boolean}
 type SignIn = {user: string} & ({usePassword: true; pass?: never; savePassword?: never} |
                                {pass: string; savePassword?: true; usePassword?: never});
 interface Replies {
+  updateInfo: {channel: "desktop" | "apk" | "play" | "managed"; target: string; installed: string};
+  checkUpdate: {version: string; available: boolean; size?: number; storeOnly?: boolean};
+  downloadUpdate: {cancelled?: boolean};
   state: {
     drive_partition?: {connected: boolean}; drive?: {connected: boolean};
     busy: boolean; online: boolean;
@@ -61,7 +64,8 @@ function post(op: string, params: object = {}) {
   native?.post(JSON.stringify({ ...params, op }));
 }
 
-type NoArgs = "otg" | "complete" | "state" | "newSession" | "loadJSON" | "fec" | "console";
+type NoArgs = "otg" | "complete" | "state" | "newSession" | "loadJSON" | "fec" | "console"
+  | "updateInfo" | "checkUpdate" | "downloadUpdate" | "openStore";
 function request<K extends keyof CometResponses>(op: "gl", params: {action: K} & Record<string,unknown>): Promise<CometResponses[K]>;
 function request(op: DriveCommand, params: {name?: string; disk?: boolean}): Promise<void>;
 function request<Op extends keyof Commands | NoArgs>(op: Op,

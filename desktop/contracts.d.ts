@@ -21,6 +21,8 @@ type LinkEvent =
   | [event: "socket", id: number, kind: "open" | "text" | "bin" | "close" | "error", detail: number | string];
 type MainEvent =
   | LinkEvent
+  | [event: "updateRollback"]
+  | [event: "updateProgress", written: number, total: number]
   | [event: "reply", id: number, value: unknown, error: string]
   | [event: "agentTool", ...args: AgentArgs]
   | [event: "agentStopped" | "desktopReset" | "desktopExitFull" | "background" | "refit" | "release"];
@@ -72,6 +74,7 @@ type LinkCommand =
 type ExportPayload = {type: "png" | "webm" | "bin"; data: string};
 type DesktopCommand = {id?: number} & (
   | LinkCommand | Transfer
+  | {op: "updateReady" | "updateInfo" | "checkUpdate" | "downloadUpdate"}
   | {op: "cameraSensor" | "vibrate" | "quit" | "loadJSON" | "newSession" | "agentStop" |
       "active" | "refreshDisplay" | "resetZoom" | "disconnect"}
   | {op: "console"}

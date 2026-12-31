@@ -31,6 +31,9 @@ if (api.cielo_abi() !== 1 || api.cielo_buffer() + 65536 > api.memory.buffer.byte
 const compile = project => run(process.execPath, ["node_modules/typescript/bin/tsc", "-p", project]);
 compile("tsconfig.json");
 compile("desktop/tsconfig.json");
+// The release job can publish a second, final build with the same numeric version.
+const revision = read("release/revision.txt").trim();
+writeFileSync(assets + "/release.txt", revision === version + "-final" ? revision : version);
 const loader = read(assets + "/core.js");
 if (loader.split("CIELO_WASM").length !== 2) throw Error("Missing Wasm entry point");
 writeFileSync(assets + "/core.js", loader.replace("CIELO_WASM", "[" + wasm.join(",") + "]"));

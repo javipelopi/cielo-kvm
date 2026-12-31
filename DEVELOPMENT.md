@@ -123,7 +123,7 @@ For a prerelease, set `release/prerelease.txt` to the exact version. The latest 
 
 On Linux, configure the Android SDK and run `bash tools/play-bundle.sh`. The script builds the HTTPS-only variant in a temporary directory, checks the pinned bundletool digest, validates the bundle and inspects its manifest, assets and code. To reuse a local copy of the pinned JAR, set `BUNDLETOOL` to its path. The release run keeps the unsigned AAB for 14 days as `play-unsigned` and leaves it out of the public downloads. See [Play preparation](docs/play.md) for upload instructions.
 
-A push to `main` that changes `release/version.txt` or `release/revision.txt` starts `.github/workflows/release.yml`. For a separate final release, set the revision to the current version followed by `-final`. The publisher then uses a new tag and filenames, leaving the first release intact. Other versions follow the normal release process.
+A push to `main` that changes `release/version.txt` or `release/revision.txt` starts `.github/workflows/release.yml`. For a separate final release, set the revision to the current version followed by `-final` and increase `android:versionCode` in `app/src/main/AndroidManifest.xml`. Every new APK or Play release needs a higher version code, even when the version name stays the same. Cielo rejects equal or lower codes. The publisher then uses a new tag and filenames, leaving the first release intact. Other versions follow the normal release process.
 
 When changing the release number, update the Android manifest (including the numeric version code), the Rust manifest and lockfile, root and desktop npm manifests and lockfiles, `web/journey.ts`, the changelog and `release/notes.md`. A normal release needs neither a locally signed APK nor a new signing block.
 
@@ -145,6 +145,8 @@ The Android job builds the unsigned APK, runs the tests and identifies that buil
 On `main`, new releases and manual signing checks use the private key. A fresh Ubuntu job named `sign-android` downloads the same unsigned APK. It verifies the digest, package, version and signing certificate before using the key. Only the signing step receives the two environment secrets. It removes the temporary keystore on exit.
 
 A separate step verifies the APK signature, signer fingerprint, ZIP alignment, package ID and version before uploading the signed APK. A failed check blocks publication. CI never generates a signing key.
+
+The publish job signs the final file names and SHA-256 digests with the release workflow’s GitHub identity. It runs the desktop verifier before uploading `updates.sigstore.json`. The installed client checks the Sigstore signature, workflow on `main`, repository ID and signed package digest before staging. Keep the public Sigstore root in `mac/trusted_root.json` current with the official `sigstore/root-signing` trust material. If the workflow path or trust roots change, ship support for the new identity in a release verified by the current client first.
 
 Use the GitHub Actions environment **android-release**. In **Settings → Environments**, restrict deployments to the selected **branch** `main`. Use no tag patterns. Restrict who can change workflows and push to `main`. Any workflow allowed to use this environment could access the signing secrets. Review changes to release scripts, workflows and the pinned signer carefully.
 

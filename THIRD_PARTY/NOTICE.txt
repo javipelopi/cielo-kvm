@@ -27,6 +27,18 @@ https://publicsuffix.org/list/public_suffix_list.dat
 It is subject to the terms of the Mozilla Public License, v. 2.0:
 https://mozilla.org/MPL/2.0/
 
+In-app updates for the Google Play distribution only
+
+• Google Play In-App Updates 2.1.0 and Play Core Common 2.0.3, Google LLC.
+  Play Core Software Development Kit Terms of Service
+  https://developer.android.com/guide/playcore#license
+• Google Play services Tasks 18.0.2 and Basement 18.1.0, Google LLC.
+  Android Software Development Kit License Agreement
+  https://developer.android.com/studio/terms
+• AndroidX libraries, The Android Open Source Project.
+  Apache License, Version 2.0. See Apache-2.0.txt.
+  https://github.com/androidx/androidx
+
 User interface
 
 • Manrope Variable, The Manrope Project Authors. SIL OFL 1.1. See Manrope-OFL.txt.
@@ -36,3 +48,10 @@ Extended keyboard profiles
 
 Cielo generates the additional XKB character maps from xkeyboard-config.
 See xkeyboard-config.txt for attribution and license notices.
+
+Desktop updates
+
+• Go standard library, The Go Authors. See Go-LICENSE.txt.
+• Sigstore JS (verify, bundle, core and protobuf-specs) and the public
+  Sigstore trusted root, The Sigstore Authors. Apache License, Version 2.0.
+  See Apache-2.0.txt and https://github.com/sigstore/sigstore-js.

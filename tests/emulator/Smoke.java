@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.InputDevice;
@@ -105,6 +108,31 @@ public final class Smoke extends Instrumentation {
         await("assistant dismissed", "$('shade').hidden");
     }
 
+    private void updates() throws Exception {
+        // The AVD runs a disposable, locally signed copy of the release. Exercise
+        // Android's archive parser and install identity, then the real web bridge.
+        PackageManager pm = activity.getPackageManager();
+        String app = activity.getPackageName();
+        PackageInfo apk = pm.getPackageArchiveInfo(activity.getApplicationInfo().sourceDir,
+                PackageManager.GET_SIGNING_CERTIFICATES);
+        if (apk == null || !app.equals(apk.packageName) || apk.signingInfo == null
+                || apk.getLongVersionCode() != pm.getPackageInfo(app, 0).getLongVersionCode())
+            throw new AssertionError("Android did not identify the installed APK");
+        Signature[] signers = apk.signingInfo.getApkContentsSigners();
+        if (signers.length != 1 || !pm.hasSigningCertificate(app, signers[0].toByteArray(),
+                PackageManager.CERT_INPUT_RAW_X509))
+            throw new AssertionError("Installed and archived certificates differ");
+        if (!check("(request('updateInfo').then(info => window.smokeUpdates = info), true)"))
+            throw new AssertionError("Cannot query update channel");
+        await("local signing key keeps this install managed", "window.smokeUpdates?.channel === 'managed'"
+                + " && smokeUpdates.target === 'Android' && smokeUpdates.installed.split('-')[0] === Journey.version");
+        for (String op : new String[]{"checkUpdate", "downloadUpdate"}) {
+            if (!check("(request('" + op + "').catch(() => window.refusedUpdate = '" + op + "'), true)"))
+                throw new AssertionError("Cannot test " + op);
+            await("managed copy rejects " + op, "window.refusedUpdate === '" + op + "'");
+        }
+    }
+
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
@@ -132,6 +160,7 @@ public final class Smoke extends Instrumentation {
                 return;
             }
             await("WebAssembly core", "CieloCore.cielo_abi?.() === 1 && !document.body.inert");
+            updates();
             if ("upgrade".equals(phase)) {
                 await("0.8.3 profiles, keyboard and pointer calibration after update",
                         "Journey.version==='0.9.0' && opts.winLayout==='CH-FR'"

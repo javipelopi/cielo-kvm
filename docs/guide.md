@@ -19,6 +19,19 @@ If you already have 0.7.0 or 0.8.x, install the APK over it. Android should keep
 
 On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad hoc signed packages because Apple has not notarized them. Windows may warn that the publisher is unknown.
 
+## Update Cielo
+
+Open the sliders on the connection screen, then choose **Cielo updates**. During a session, use **Settings → Cielo updates**. You can also search for “updates” in **More** or **Settings**. If you're on 0.9.0 or earlier, get the first build with this option from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest).
+
+Choose **Check for updates**. If a newer version is available, save your work and select **Update and restart**. This ends all Cielo sessions. Keep Cielo open until the update starts.
+
+- **Google Play** handles the download, installation and restart. Follow any prompts. If Play can only update through the store, Cielo offers **Open Google Play**.
+- **Android APK from GitHub** downloads directly in Cielo. The first time, Android may ask you to allow Cielo to install the update. Return to Cielo and approve any system prompt. If Android blocks the automatic restart, reopen Cielo. Keep your existing app installed.
+- **macOS, Windows and Linux** download and verify the right package for your processor, then replace and reopen the app. Keep the original `Cielo KVM` folder or `Cielo KVM.app` name in a location you can write to. Finish any file transfers first. If the new version fails to start, the updater tries to restore and reopen the previous version.
+- **Other Android builds** use the store or administrator that manages the installation. For a build you signed yourself, use your original signing key.
+
+Checks are manual. GitHub builds look for stable releases, including Final revisions. A failed check leaves your current version in place. Check your internet connection and try again later.
+
 ## Choose the interface language
 
 Tap the globe beside Help on the connection screen, or choose **Settings → Interface language** during a session. Choose English, Spanish, German or French. Cielo switches immediately and remembers your choice on this device.

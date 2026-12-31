@@ -12,13 +12,15 @@ on:
       - '.github/workflows/release.yml'
       - 'tools/sign-android.sh'
       - 'tools/verify-release.sh'
-      - 'tools/play-bundle.sh'
       - 'tools/emulator.sh'
       - '.github/workflows/endurance.yml'
       - 'build.sh'
       - 'app/**'
       - 'web/**'
       - 'desktop/**'
+      - 'updater/**'
+      - 'tools/play*'
+      - 'tools/android-sdk.sh'
       - 'core/**'
       - 'Cargo.*'
       - 'package*.json'
@@ -249,6 +251,8 @@ jobs:
         run: |
           (cd mac && npm ci --ignore-scripts --no-audit --no-fund)
           bash mac/tests/permissions.sh
+      - name: Install and restart a packaged Linux client through the UI
+        run: xvfb-run -a bash mac/tests/restart.sh
   sign-android:
     needs: [android, emulator, quality, agent-permissions]
     if: github.ref == 'refs/heads/main'
@@ -344,6 +348,8 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # checkout@v6
         with:
@@ -353,9 +359,7 @@ jobs:
           pattern: release-*
           merge-multiple: true
           path: dist
-      - name: Publish all five packages together
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Prepare final package names and digests
         run: |
           set -euo pipefail
           version="$(cat release/version.txt)"
@@ -380,7 +384,35 @@ jobs:
             files+=("$file")
           done
           sha256sum "${files[@]}" > SHA256SUMS.txt
-          gh release create "v$release" "${files[@]}" SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title "$title" "${channel[@]}" \
+          echo "release=$release" >> "$GITHUB_ENV"
+          echo "title=$title" >> "$GITHUB_ENV"
+          echo "channel=${channel[*]}" >> "$GITHUB_ENV"
+      - name: Sign package digests with the release workflow identity
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS.txt
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify the attestation with the desktop client before publishing
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          npm ci --prefix mac --ignore-scripts --no-audit --no-fund
+          node mac/provenance.cjs "$BUNDLE" dist/SHA256SUMS.txt
+      - name: Publish all five packages with their signed provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cd dist
+          cp "$BUNDLE" updates.sigstore.json
+          sha256sum --check SHA256SUMS.txt
+          read -r -a flags <<< "$channel"
+          mapfile -t files < <(cut -c 67- SHA256SUMS.txt)
+          gh release create "v$release" "${files[@]}" SHA256SUMS.txt updates.sigstore.json \
+            --target "$GITHUB_SHA" --title "$title" "${flags[@]}" \
             --notes-file "../release/notes.md"
           gh release view "v$release" --json url,assets,tagName,isDraft

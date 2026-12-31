@@ -66,6 +66,7 @@ const CieloSearch = (() => {
       settingsItem(tr("Otra sesión"),"new window multi session", "#newSession");
     settingsItem(tr("Asistente de pruebas"),"testing assistant reports checklist",null,TestAssistant.show);
     settingsItem(privacy,"privacy data",null,Journey.privacy);
+    settingsItem(tr("Actualizaciones de Cielo"),"app updates version actualizar actualización mise à jour aktualisieren Google Play APK ZIP",null,AppUpdates.show);
     const priv = group([prefs,privacy],Journey.privacy,"shield");
     priv(tr("Exportar preferencias"),"backup preferences JSON " + tr("Copia de preferencias"),"#backup");
     priv(tr("Política de privacidad"),"privacy policy",true);

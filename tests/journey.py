@@ -35,6 +35,7 @@ with sync_playwright() as pw:
         const a=JSON.parse(raw);ops.push(a);
         if (!a.id) return;
         let r={ok:true},err="";
+        if (a.op==="updateInfo") r={channel:"play",installed:"0.9.0",target:"Android"};
         if (a.op==="probe") {
           r.provider="gl";
           if (window.fail) err="Certificate changed on private.kvm";
@@ -48,6 +49,66 @@ with sync_playwright() as pw:
     page.goto(origin+"index.html")
     click=page.click
     val=page.evaluate
+    # Mock only the host operations. Settings and search must never trigger
+    # a release lookup or pass a KVM address, download URL or path to the host.
+    for channel in ("play", "managed", "apk", "desktop"):
+        page.reload()
+        val("""channel => {
+          window.CieloNative.post = raw => {
+            const cmd = JSON.parse(raw);
+            if (!cmd.id) return;
+            ops.push(cmd);
+            const reply = result => receive("reply",cmd.id,result,"");
+            if (cmd.op === "updateInfo") reply({channel,installed:"0.9.0",
+              target:channel==="desktop"?"Linux x64":"Android"});
+            if (cmd.op === "openStore") reply({});
+          };
+        }""", channel)
+        click("#hub")
+        click("#updates")
+        page.wait_for_selector("#contents .featureNote")
+        assert val("ops.filter(a=>a.id).map(a=>a.op)") == ["updateInfo"]
+        if channel == "managed":
+            assert not page.locator("#contents button").count()
+            continue
+        click("#checkUpdate")
+        val('receive("reply",ops.at(-1).id,null,"offline")')
+        assert "try again" in page.inner_text("#contents")
+        if channel == "play":
+            click("#checkUpdate")
+            val('receive("reply",ops.at(-1).id,{available:false,storeOnly:true,version:""},"")')
+            click("#openStore")
+            assert val("ops.at(-1).op") == "openStore"
+        click("#checkUpdate")
+        val('receive("reply",ops.at(-1).id,{available:false,version:"0.9.0"},"")')
+        assert not page.locator("#downloadUpdate").count()
+        click("#checkUpdate")
+        click("#close")
+        click("#hub")
+        val('play=>receive("reply",ops.at(-1).id,{available:true,version:play?"":"0.10.0",size:1500000},"")',
+            channel == "play")
+        assert val('activeView==="hub"')
+        click("#updates")
+        assert ("Update available" if channel == "play" else "0.10.0") in page.inner_text("#contents")
+        assert "Update and restart" in page.inner_text("#downloadUpdate")
+        assert "close all sessions" in page.inner_text("#contents")
+        assert not val('ops.some(a=>a.op==="downloadUpdate")')
+        click("#downloadUpdate")
+        assert val('ops.at(-1).op==="downloadUpdate"')
+        assert not page.locator("#downloadUpdate").count()
+        if channel != "play":
+            val('receive("reply",ops.at(-1).id,{cancelled:true},"")')
+            click("#downloadUpdate")
+            val('receive("updateProgress",23,100)')
+            click("#close")
+            click("#hub")
+            click("#updates")
+            assert val('$("updateProgress").value') == 23
+        val('receive("reply",ops.at(-1).id,{},"")')
+        assert "Restarting Cielo" in page.inner_text("#contents")
+        assert val("ops.filter(a=>a.id).every(a=>Object.keys(a).length===2)")
+    print("OK · Update and restart, Play fallback, managed installs, retry, cancellation and progress")
+    page.reload()
     click("#firstRun")
     page.select_option("#contents select:first-of-type", "tail")
     click("#guideNext")
@@ -135,6 +196,11 @@ with sync_playwright() as pw:
     print("OK · Preferences round trip, credential exclusions and invalid import rejected")
     val("ops.length=0")
     page.evaluate("start(true)")
+    click("#t-sliders")
+    page.fill("#menuSearch", "updates")
+    click("#menuMatch0")
+    assert val('activeView==="updates" && !ops.some(a=>a.op==="checkUpdate")')
+    click("#close")
     click("#t-usb")
     click("#contents button:has-text('Cielo-Live.iso')")
     click("#demoEject")
