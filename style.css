@@ -210,6 +210,10 @@ footer { padding-block: 2.75rem }
   .foot .logo { width: 100% }
   .foot, .credits { gap: .15rem 1.1rem }
 }
+@media (45rem < width <= 52rem) {
+  .home-bar nav { gap: .75rem }
+  .home-bar nav a { font-size: .875rem }
+}
 @media (max-width: 45rem) {
   .bar { flex-wrap: wrap; min-height: auto; padding-top: .7rem; gap: .35rem .8rem }
   .logo { font-size: 1.35rem; gap: .4rem }
