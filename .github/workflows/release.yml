@@ -251,6 +251,8 @@ jobs:
         run: |
           (cd mac && npm ci --ignore-scripts --no-audit --no-fund)
           bash mac/tests/permissions.sh
+      - name: Install and restart a packaged Linux client through the UI
+        run: xvfb-run -a bash mac/tests/restart.sh
   sign-android:
     needs: [android, emulator, quality, agent-permissions]
     if: github.ref == 'refs/heads/main'

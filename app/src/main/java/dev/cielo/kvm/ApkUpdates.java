@@ -373,7 +373,10 @@ public final class ApkUpdates {
     void onDestroy() {
         destroyed = true;
         if (installing == this) {
-            if (staged) abandon(session);
+            if (staged || approval != null) {
+                abandon(session);
+                activity.getSharedPreferences(STATE, Context.MODE_PRIVATE).edit().clear().apply();
+            }
             installing = null;
         }
     }

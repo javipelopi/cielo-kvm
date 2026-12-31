@@ -3,6 +3,7 @@ package dev.cielo.kvm;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import com.google.android.play.core.appupdate.AppUpdateInfo;
 import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
@@ -15,7 +16,7 @@ import org.json.JSONObject;
 /** Compiled only into the Play bundle. Play owns the UI, install and restart. */
 final class ApkUpdates {
     private static final int REQUEST = 204;
-    private static final String PENDING = "immediate";
+    private static final String PENDING = "targetVersion";
     private static final AppUpdateOptions OPTIONS = AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build();
     // All callbacks run on the main thread. Only one window can present Play at a time.
     private static Object owner;
@@ -76,8 +77,15 @@ final class ApkUpdates {
     void onResume() {
         // Do not query Play on routine launches. A process restart can lose an
         // activity result, so remember when the user has already requested an update.
-        if ((owner == null || owner == window) && !querying && state.getBoolean(PENDING, false))
-            start(true);
+        if ((owner != null && owner != window) || querying) return;
+        int target = state.getInt(PENDING, 0);
+        if (target <= 0) return;
+        try {
+            long current = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0)
+                    .getLongVersionCode();
+            if (current >= target) state.edit().remove(PENDING).apply();
+            else start(true);
+        } catch (PackageManager.NameNotFoundException ignored) {}
     }
 
     private void start(boolean resume) {
@@ -101,7 +109,7 @@ final class ApkUpdates {
                         finish(Activity.RESULT_FIRST_USER, true);
                         return;
                     }
-                    state.edit().putBoolean(PENDING, true).apply();
+                    state.edit().putInt(PENDING, info.availableVersionCode()).apply();
                     if (!manager().startUpdateFlowForResult(info, activity, OPTIONS, REQUEST))
                         finish(Activity.RESULT_FIRST_USER, true);
                 } catch (Exception failure) {
