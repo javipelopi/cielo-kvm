@@ -1,5 +1,12 @@
 # Cielo KVM changes
 
+## 0.10.0 · 2026-12-31
+
+- Open **Cielo updates** from the connection screen or Settings to check for a new version. **Update and restart** closes all sessions and installs the update.
+- On macOS, Windows and Linux, Cielo verifies the release signature and download, then reopens the app. If the new version fails to start, the updater tries to restore the previous one.
+- The GitHub APK verifies the download and signing certificate before asking Android to install the update. Android may require confirmation or ask you to reopen Cielo. Version code 16 keeps the package and certificate used since 0.7.0.
+- The separate Google Play build uses Play’s in-app update flow. Other managed Android installations keep their existing update source.
+
 ## 0.9.0 · 2026-12-30
 
 - Your saved devices, layouts, shortcuts and pointer calibrations carry over when you update. Android keeps the same application ID and native host. The version code is now 15.

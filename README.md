@@ -2,7 +2,7 @@
 
 Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS, Windows or Linux. You can keep both computers open side by side, use a different keyboard layout for each and switch between them without signing out. Connect over your local network or Tailscale.
 
-[Download 0.9.0](https://github.com/javipelopi/cielo-kvm/releases/latest) · [User guide](docs/guide.md) · [Check your model](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [Hardware fundraiser](https://gofund.me/c6227bfb9) · [Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+[Download 0.10.0](https://github.com/javipelopi/cielo-kvm/releases/latest) · [User guide](docs/guide.md) · [Check your model](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [Hardware fundraiser](https://gofund.me/c6227bfb9) · [Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
 ![Cielo KVM connection screen in the HTTPS-only build](docs/desktop.png)
 
@@ -17,11 +17,11 @@ Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS
 
 To use Cielo in English, Spanish, German or French, select the globe on the connection screen or open **Settings → Interface language**. Changing the language leaves the remote keyboard layout alone.
 
-## What’s new in 0.9.0
+## What’s new in 0.10.0
 
-If you installed the 0.9.0 prerelease, you're up to date. On Android you can install 0.9.0 over 0.7.0 or 0.8.x. Versions 0.4.0 through 0.6.0 stay installed separately. Both icons say Cielo KVM, so keep the old app until you've copied your settings and connected with the new one. [Android installation guide](docs/guide.md#install-the-client)
+You can now install the next stable release from inside Cielo. Open the sliders on the connection screen or go to **Settings** during a session. Choose **Cielo updates → Check for updates**. When an update is available, save your work and select **Update and restart**. This closes all sessions.
 
-The shared client and Electron app now use TypeScript. Each window runs Rust locally through WebAssembly. The Android host still uses Java. See [how to build Cielo](DEVELOPMENT.md#build-the-shared-client) and [what we checked against 0.8.3 Final](docs/upgrade-0.9.0.md).
+If you're using 0.9.0 or earlier, [install 0.10.0](docs/guide.md#install-the-client) first. On Android, keep your current app installed. On desktop, extract the full ZIP to a writable location and keep the original app or folder name. [How updates work](docs/guide.md#update-cielo)
 
 ## Everyday use
 
