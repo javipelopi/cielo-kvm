@@ -19,6 +19,19 @@ If you already have 0.7.0 or 0.8.x, install the APK over it. Android should keep
 
 On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad hoc signed packages because Apple has not notarized them. Windows may warn that the publisher is unknown.
 
+## Update Cielo
+
+Open the sliders on the connection screen, then choose **Cielo updates**. During a session, use **Settings → Cielo updates**. You can also search for “updates” in **More** or **Settings**. If you're on 0.9.0 or earlier, get the first build with this option from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest).
+
+The panel shows your installed version and where to get updates. Finish any sessions before you install an update.
+
+- **Google Play** — Select **Open Google Play**. Choose **Update** if Play offers it for your device.
+- **Android APK from GitHub** — Select **Check for updates**, then **Download APK**. Open the downloaded file and confirm the update in Android. Keep your existing app installed.
+- **Desktop ZIP from GitHub** — Select **Check for updates**, then **Download ZIP**. Choose a new filename. Cielo selects the package for your current app’s platform and processor, checks the file size and SHA-256 against GitHub’s release metadata, then shows you the archive. Quit Cielo, extract the entire ZIP into a new folder and open the new copy. You can close the update panel during the download. Keep the app window open until it finishes.
+- **Other Android builds** — If another store manages updates or you signed the app yourself, use the original source and signing key.
+
+Checks are manual. GitHub builds look for stable releases, including Final revisions. A failed check leaves your current version in place. Check your internet connection and try again later.
+
 ## Choose the interface language
 
 Tap the globe beside Help on the connection screen, or choose **Settings → Interface language** during a session. Choose English, Spanish, German or French. Cielo switches immediately and remembers your choice on this device.

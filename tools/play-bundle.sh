@@ -22,6 +22,7 @@ cp tools/dependencies.lock "$work/tools/"
 cd "$work"
 sed -i 's/android:usesCleartextTraffic="true"/android:usesCleartextTraffic="false"/' app/src/main/AndroidManifest.xml
 echo https > app/src/main/assets/PLAY_DISTRIBUTION
+cp app/src/play/java/dev/cielo/kvm/ApkUpdates.java app/src/main/java/dev/cielo/kvm/
 CIELO_UNSIGNED=1 bash build.sh
 "$ANDROID_HOME/build-tools/36.0.0/aapt2" convert --output-format proto -o proto.apk build/Cielo-unsigned.apk
 python3 - <<'PY'
@@ -53,6 +54,10 @@ assert m.get("package") == "dev.cielo.kvm.client" and m.get(a + "versionName") =
 assert m.find("application").get(a + "usesCleartextTraffic") == "false"
 with ZipFile("play.aab") as z:
     assert z.read("base/assets/PLAY_DISTRIBUTION") == b"https\n"
+    assert z.read("base/assets/release.txt").strip().decode() in (sys.argv[1], sys.argv[1] + "-final")
+    for name in z.namelist():
+        if name.endswith(".dex"):
+            assert b"api.github.com/repos/javipelopi/cielo-kvm/releases" not in z.read(name)
     for path in ["base/dex/classes.dex", "base/assets/index.html", "base/resources.pb"]:
         assert z.getinfo(path).file_size
 PY

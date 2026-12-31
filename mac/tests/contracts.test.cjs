@@ -113,6 +113,22 @@ test("Main validates the sender and every command before dispatch", async () => 
   assert.deepEqual(delivered,["state"]);
 });
 
+test("Updates work without a KVM and the renderer cannot supply a URL or a destination", async t => {
+  const {request, replies} = mainFixture(null);
+  const network = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected network request"));
+  await request({op:"updateInfo",id:1});
+  const [, , info, error] = replies.pop();
+  assert.equal(error, "");
+  assert.equal(info.channel, "desktop");
+  assert.equal(info.installed.replace(/-final$/, ""), require("../package.json").version);
+  assert.match(info.target, /^(macOS (arm64|x64)|Windows x64|Linux x64)$/);
+  for (const op of ["updateInfo", "checkUpdate", "downloadUpdate"]) {
+    await request({op,id:2,url:"https://example.invalid",filePath:"other.zip"});
+    assert.match(replies.pop()[3], /Operación/);
+  }
+  assert.equal(network.mock.callCount(), 0);
+});
+
 test("The asset handler serves the local page only and blocks unknown extensions", async () => {
   const {assets} = mainFixture(null);
   for (const url of ["https://example.invalid/index.html", "https://cielo.invalid/main.cjs",

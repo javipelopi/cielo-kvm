@@ -806,6 +806,7 @@ function testHID(): CieloHidSession {
 }
 function appEvent(type: string, ...args: unknown[]) {
   const [a, b, c] = args;
+  if (type === "updateProgress" && typeof a === "number" && typeof b === "number") return AppUpdates.progress(a, b);
   if (type === "refit") return refitDisplay();
   if (type === "resumeDisplay" && typeof a === "number") return resumeDisplay(a);
   if (type === "orientation" && typeof a === "number" && typeof b === "number") {

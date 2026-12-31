@@ -19,6 +19,7 @@ function tr(text: string, ...args: string[]) {
 }
 const translateDesktop: (key: LabelKey, language: DesktopLanguage) => string = require("./agent-labels.js");
 const {openAgent}: typeof import("./agents.cjs") = require("./agents.cjs");
+const {DesktopUpdates}: typeof import("./updates.cjs") = require("./updates.cjs");
 type Connection = InstanceType<typeof Link>;
 type LocalAgent = Awaited<ReturnType<typeof openAgent>>;
 let pins: InstanceType<typeof Pins>;
@@ -112,6 +113,8 @@ function optionalBoolean(value: unknown) {
 function validCommand(cmd: Record<string, unknown>): cmd is DesktopCommand & Record<string, unknown> {
   if (cmd.id !== undefined && !Number.isSafeInteger(cmd.id)) return false;
   switch (cmd.op) {
+    case "updateInfo": case "checkUpdate": case "downloadUpdate":
+      return cmd.id !== undefined && Object.keys(cmd).length === 2;
     case "cameraSensor": case "vibrate": case "quit": case "loadJSON": case "newSession":
     case "agentStop": case "active": case "refreshDisplay": case "resetZoom": case "disconnect":
     case "console": case "upload": case "otg": case "fec": case "state": case "mount": case "eject":
@@ -152,6 +155,7 @@ function validCommand(cmd: Record<string, unknown>): cmd is DesktopCommand & Rec
 // IPC replies, socket IDs and agent grant. Only public settings and trust
 // decisions are shared across windows.
 function createSession(win: DesktopWindow, link: Connection | null = null) {
+  const updates = new DesktopUpdates(assets);
   let transfer = false, exporting = false, exiting = false;
   let wakeLock: number | null = null;
   function keepAwake(value: boolean) {
@@ -351,6 +355,10 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
   let generation = 0;
   async function handle(a: DesktopCommand) {
     switch (a.op) {
+      case "updateInfo": return updates.info();
+      case "checkUpdate": return updates.check();
+      case "downloadUpdate": return updates.download(win, dialog, shell,
+        (written, total) => emit("updateProgress", written, total));
       case "cameraSensor": case "vibrate": return;
       case "layout": win.webContents.setIgnoreMenuShortcuts?.(a.show === true); return;
       case "quit": win.close(); return;
@@ -438,7 +446,7 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
       if (exiting) return;
       exiting = true;
       background();
-      await disconnect();
+      await Promise.all([disconnect(), updates.close()]);
     },
   };
 }

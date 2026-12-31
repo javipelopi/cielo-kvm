@@ -348,7 +348,12 @@ async def test(folder):
                         '-d',folder,root/'app/src/main/java/dev/cielo/kvm/Link.java',
                         root/'app/src/main/java/dev/cielo/kvm/GlTools.java',
                         root/'app/src/main/java/dev/cielo/kvm/PasswordVault.java',
+                        root/'app/src/main/java/dev/cielo/kvm/PortableJson.java',
+                        root/'app/src/main/java/dev/cielo/kvm/ApkUpdates.java',
+                        root/'tests/ApkUpdatesTest.java',
                         root/'tests/LinkTest.java'],check=True)
+        subprocess.run(['java', '-ea', '-cp', cp, 'dev.cielo.kvm.ApkUpdatesTest',
+                        root/'release/android/signer.sha256'], check=True)
         proc=await asyncio.create_subprocess_exec('java','-cp',cp,'dev.cielo.kvm.LinkTest',str(port),pin,str(plain_port))
         status=await proc.wait()
         if status: raise RuntimeError('LinkTest failed')

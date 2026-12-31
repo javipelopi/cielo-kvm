@@ -22,6 +22,7 @@ You can try the controls offline without a KVM. To connect over your LAN or Tail
 4. Confirm your developer identity, support email and public [privacy policy](privacy.md) URL. Check the build you’re submitting, including optional camera, microphone, file and network features. Local connections alone don’t tell you what to declare. Complete Data safety, app access, content rating, target audience, ads and any testing requirements in Play Console.
 5. Capture current phone and tablet screenshots using fictitious data. Provide an icon and feature graphic. Test the internal track on physical devices, including a device without a camera or biometrics. Check denial and revocation of permissions, offline practice, two windows and a network transition. Verify that HTTP is blocked before login.
 6. Give reviewers the practice steps below. Identify the hardware needed for live sessions. Arrange a dedicated review environment if requested. Never include personal KVM credentials in the listing or public repository.
+7. On an internal track install, choose **Cielo updates → Open Google Play**. Verify that the listing opens for `dev.cielo.kvm.client` and that a newer build on the same track updates in place. The Play build must never offer an APK download.
 
 ## Reviewer path without hardware
 

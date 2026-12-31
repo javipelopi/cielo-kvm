@@ -89,7 +89,7 @@ interface ElectronMain {
     }): Promise<{response: number}>;
     showErrorBox(title: string, message: string): void;
   };
-  shell: {openExternal(url: string): Promise<void>};
+  shell: {openExternal(url: string): Promise<void>; showItemInFolder(path: string): void};
   systemPreferences: {askForMediaAccess(kind: "camera" | "microphone"): Promise<boolean>};
   session: {defaultSession: {
     protocol: {handle(scheme: "https", handler: (req: Request) => Promise<Response>): void};

@@ -46,6 +46,7 @@ const Journey = (() => {
     row("shield",tr("Privacidad y datos"),tr("Cámara, micrófono y preferencias"),privacy).id="privacy";
     if (demo) row("pointer",tr("Reto del puntero"),tr("Pulsa los cuatro objetivos"),Practice.challenge);
     else row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health).id="health";
+    AppUpdates.entry();
   }
   function hub() {
     if (busy) return;
@@ -57,6 +58,7 @@ const Journey = (() => {
     row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health).id="health";
     if (!verified) row("monitor",tr("Mis KVM"),tr("Ver o quitar KVM guardados"),showLibrary);
     row("info",tr("Compatibilidad"),tr("Funciones y accesorios por modelo"),compatibility);
+    AppUpdates.entry();
   }
   function setup() {
     if (online || busy || verified) return;

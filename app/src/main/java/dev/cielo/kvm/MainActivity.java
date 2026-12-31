@@ -31,7 +31,9 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
     private int displayId, densityDpi;
     private boolean foreground, manualFit, moving;
     private volatile boolean visible;
-    private boolean httpsOnly, pinSupported, permissionReady;
+    private boolean httpsOnly, playDistribution, pinSupported, permissionReady;
+    private boolean checkingUpdate;
+    private String checkedApk;
     private volatile String shortcutTarget, displayState;
     private PasswordVault passwords;
     private final Runnable recheck = this::checkDisplay;
@@ -172,10 +174,10 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         if (b == null) shortcutTarget = SessionActivity.target(this);
         pinSupported = SessionActivity.pinSupported(this);
         try {
-            httpsOnly = !android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted()
-                    || Arrays.asList(getAssets().list("")).contains("PLAY_DISTRIBUTION");
+            playDistribution = Arrays.asList(getAssets().list("")).contains("PLAY_DISTRIBUTION");
+            httpsOnly = playDistribution || !android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted();
         } catch (IOException e) {
-            httpsOnly = true;
+            playDistribution = httpsOnly = true;
         }
         prefs = getSharedPreferences("devices", MODE_PRIVATE);
         passwords = new PasswordVault(prefs, new AndroidBiometrics(this, () -> visible, this::uiResources));
@@ -559,6 +561,12 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
 
     private void handle(int id, String op, JSONObject a) {
         switch (op) {
+            case "updateInfo":
+            case "checkUpdate":
+            case "openStore":
+            case "downloadUpdate":
+                updateApp(id, op);
+                return;
             case "newSession":
                 try {
                     if (!foreground || !hasWindowFocus()) throw new IllegalStateException();
@@ -729,6 +737,57 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                         error(id, Link.reason(e));
                     }
                 });
+    }
+
+    // Each window keeps its own checked download. The renderer can neither
+    // supply a URL nor choose the distribution channel.
+    private void updateApp(int id, String op) {
+        String channel = playDistribution ? "play" : ApkUpdates.channel(this);
+        String failure = "No se pudo buscar la actualización. Comprueba la conexión o inténtalo más tarde.";
+        try {
+            if (op.equals("updateInfo") || op.equals("checkUpdate")) {
+                String installed;
+                try (InputStream in = getAssets().open("release.txt")) {
+                    installed = PortableJson.read(in).trim();
+                }
+                if (op.equals("updateInfo")) {
+                    reply(id, new JSONObject().put("installed", installed)
+                            .put("channel", channel).put("target", "Android"));
+                    return;
+                }
+                if (!foreground || !channel.equals("apk") || checkingUpdate) throw new IllegalStateException();
+                checkedApk = null;
+                checkingUpdate = true;
+                int generation = page;
+                // A slow release check must not queue ahead of KVM commands or disconnect.
+                CompletableFuture.supplyAsync(() -> {
+                    try { return ApkUpdates.check(installed); }
+                    catch (Exception failed) { throw new CompletionException(failed); }
+                }).whenComplete((result, failed) -> runOnUiThread(() -> {
+                    checkingUpdate = false;
+                    if (destroyed || rendererLost || generation != page) return;
+                    if (failed != null) error(id, failure);
+                    else {
+                        checkedApk = (String)result.remove("url");
+                        reply(id, result);
+                    }
+                }));
+                return;
+            }
+            if (!foreground || !hasWindowFocus()) throw new IllegalStateException();
+            if (op.equals("openStore") && channel.equals("play")) {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(
+                        "https://play.google.com/store/apps/details?id=" + getPackageName()));
+                try { startActivity(intent.setPackage("com.android.vending")); }
+                catch (ActivityNotFoundException absent) { startActivity(intent.setPackage(null)); }
+            } else if (op.equals("downloadUpdate") && channel.equals("apk") && checkedApk != null) {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(checkedApk))
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
+            } else throw new IllegalStateException();
+            reply(id, new JSONObject());
+        } catch (Exception failed) {
+            error(id, op.equals("openStore") || op.equals("downloadUpdate") ? "No se encuentra un navegador." : failure);
+        }
     }
 
     // SAF grants apply only to the document chosen here. Backups and reports
