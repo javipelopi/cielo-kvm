@@ -69,6 +69,10 @@ The language selector stores `uiLanguage` locally. Automatic mode tries the syst
 
 `tests/i18n.test.cjs` checks the catalogs and error bridge. The provider suite runs `tests/language_shortcuts.py` to verify live switching, regional preferences, shortcut capture, editing, persistence and reordering. Keep action indexes stable when changing presets. The bar uses the same per-target keys as version 0.5.0.
 
+## Preview compatibility
+
+During development, mark new capabilities with the `preview` boundary. The public comparison defaults to the latest release. For release preparation, set the boundary to the published version, add it to the release list, update the input text requirement and preview tests, then run `npm run compatibility`.
+
 ## Export EDID profiles
 
 Run `node tools/export-edids.cjs` from the repository root to write binary and text pairs to a new or empty `build/Cielo-EDID` folder. Pass another empty directory as the first argument to choose the destination. The exporter uses the app's timing table. The [display guide](docs/display-profiles.md) is included in the pack.
@@ -90,6 +94,8 @@ python3 tests/ui.py
 python3 tests/android_sessions.py
 python3 tests/journey.py
 python3 tests/tuning_ui.py
+python3 tests/streaming_ui.py
+python3 tests/clipboard.py
 python3 tests/assistant.py
 python3 tests/screenshots.py
 python3 tests/resilience.py

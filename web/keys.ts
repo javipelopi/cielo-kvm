@@ -272,7 +272,10 @@ const Keys = (function (host: Window) {
       if (typeof this.onChange === "function") this.onChange();
     }
 
+    // A replacement HID channel must never inherit an in-flight typing job.
+    resetCount = 0;
     reset(): void {
+      ++this.resetCount;
       const changed = this.held.size || this.latched.size;
       this.held.clear();
       this.latched.clear();
@@ -356,6 +359,18 @@ const Keys = (function (host: Window) {
     // Every character is planned before any JetKVM text is sent. A missing key
     // must never silently substitute a glyph from another input source.
     static textPlan(text: string, layout: string, target: string): CharacterPlan {
+      return Keys.plan(text,layout,target);
+    }
+
+    // Preview has exactly the same composition rules as typing, but never
+    // returns a partial plan which could accidentally omit a character.
+    static unsupported(text: string, layout: string, target: string): Set<string> {
+      const missing=new Set<string>();
+      Keys.plan(text,layout,target,missing);
+      return missing;
+    }
+
+    private static plan(text: string, layout: string, target: string, missing?: Set<string>): CharacterPlan {
       if (typeof text !== "string") throw Error(tr("Comprueba el texto y la distribución de teclado."));
       const map = characterTable(layout,target);
       const plan: CharacterPlan = [];
@@ -365,8 +380,9 @@ const Keys = (function (host: Window) {
         const composed = group.normalize("NFC");
         for (const c of !map.has(group) && map.has(composed) ? composed : group) {
           const strokes = map.get(c);
+          if (!strokes && missing) { missing.add(c); continue; }
           if (!strokes) throw Error(tr("Este teclado no permite escribir algunos de los caracteres del texto."));
-          plan.push(...strokes.map(chord=>chord.slice()));
+          if (!missing) plan.push(...strokes.map(chord=>chord.slice()));
         }
       }
       return plan;

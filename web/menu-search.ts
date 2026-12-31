@@ -38,26 +38,33 @@ const CieloSearch = (() => {
     }
     const tools = group([more],toolbox,"extra");
     const settingsItem = group([prefs],settings,"sliders");
+    const openRoot = source === "tools" ? toolbox : settings;
+    const shared = group([root],openRoot,"sliders");
+    const advanced = tr("Configuración avanzada");
+    const device = group([root,advanced],openRoot,"sliders");
+    settingsItem(tr("Ajustes básicos"),"basic settings simple","#basicSettings");
+    shared(advanced,"advanced settings expert","#advancedToggle");
     tools(tr("Escribir texto"),"type text paste clipboard pegar portapapeles einfügen coller keymap",null,textPanel);
+    tools(tr("Copiar texto de una zona"),"OCR local copy screen clipboard Bereich zone", "#localOcrTool");
     tools(keys,"keyboard shortcuts navegación navigation F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 esc caps lock print screen",null,extendedKeys);
     if (DeviceSupport.check("input.relative")) tools(tr("Ratón relativo"),"relative mouse BIOS trackpad",true);
-    tools(display,"video display screen hdmi monitor quality calidad qualität qualité " + tr("Ancho de banda y pantalla"),null,videoPanel);
-    tools(controls,"controls bandwidth input " + mouse + " " + keyboard,null,CieloTuning.panel);
+    shared(display,"video display screen hdmi monitor quality calidad qualität qualité " + tr("Ancho de banda y pantalla"),null,videoPanel);
+    shared(controls,"controls bandwidth input " + mouse + " " + keyboard,null,CieloTuning.panel);
     tools(tr("Encendido"),demo ? "power" : "power Wake on LAN WOL " +
       (DeviceSupport.check("power.atx") ? "ATX reset " : "") +
       (DeviceSupport.check("power.dc") ? "DC " : "") + (DeviceSupport.check("power.fingerbot") ? "Fingerbot" : ""),null,powerPanel);
-    tools(usb,"USB ISO IMG disk image CD DVD mount storage media upload files drive disco montar archivo",
+    shared(usb,"USB ISO IMG disk image CD DVD mount storage media upload files drive disco montar archivo",
       null,demo ? Practice.disk : DeviceSupport.driver().storage);
-    tools(tr("Configuración USB"),"USB peripherals " + tr("Periféricos USB"),null,DeviceSupport.driver().peripherals);
+    device(tr("Configuración USB"),"USB peripherals " + tr("Periféricos USB"),null,DeviceSupport.driver().peripherals);
     tools(tr("Captura y grabación"),"capture screen screenshot recording clip PNG WebM video",null,capturePanel);
     tools(tr("Secuencias de teclas"),"macro key sequences automation automatización séquence automatisierung",null,macroPanel);
     if (DeviceSupport.check("display.ocr")) tools(tr("Leer texto de la pantalla"),"OCR read screen",true);
-    if (DeviceSupport.check("usb.resetHid")) tools(tr("Reiniciar teclado y ratón"),"reset HID keyboard mouse",true);
-    if (!demo && DeviceSupport.availableAgent()) tools(tr("Agentes y API"),"MCP API AI IA agent token",null,Journey.agents);
-    if (demo) tools(tr("Reto del puntero"),"pointer challenge",true);
+    if (!demo && DeviceSupport.check("usb.resetHid")) device(tr("Reiniciar teclado y ratón"),"reset HID keyboard mouse",true);
+    if (!demo && DeviceSupport.availableAgent()) device(tr("Agentes y API"),"MCP API AI IA agent token",null,Journey.agents);
+    if (demo) shared(tr("Reto del puntero"),"pointer challenge",true);
     else {
-      tools(tr("Resolver el problema"),"troubleshoot health report reconnect " + tr("Informe sin identificadores"),null,Journey.health);
-      tools(tr("Diagnóstico"),"diagnostics WebRTC network statistics audio",null,DeviceSupport.driver().diagnostics);
+      shared(tr("Resolver el problema"),"troubleshoot health report reconnect " + tr("Informe sin identificadores"),null,Journey.health);
+      device(tr("Diagnóstico"),"diagnostics WebRTC network statistics audio",null,DeviceSupport.driver().diagnostics);
     }
     tools(tr("Compatibilidad"),"compatibility hardware GLKVM Comet JetKVM",null,compatibility);
     tools(tr("Consola local"),"local console firmware network security admin red seguridad réseau sécurité netzwerk sicherheit", "#consoleTool");
@@ -84,11 +91,11 @@ const CieloSearch = (() => {
       settingsItem(opts.pad ? tr("Usar la pantalla como trackpad") : tr("Toque directo"),"trackpad touch tactile finger",true);
       settingsItem(spen() ? tr("Gestos y S Pen") : tr("Gestos y ratón"),"gestures zoom drag click",null,gestures);
     }
-    if (!demo && DeviceSupport.check("video.reconnect")) settingsItem(tr("Reiniciar vídeo y audio"),"restart video audio",true);
+    if (!demo && !jet() && DeviceSupport.check("video.reconnect")) device(tr("Reiniciar vídeo y audio"),"restart video audio",true);
     if (DeviceSupport.media("camera")) {
       settingsItem(camera,"camera quality webcam video HD " + tr("Videoconferencia"),null,cameraSettings);
-      settingsItem(tr("Vista previa de tu cámara"),"camera preview webcam",true);
       const lens = group([prefs,camera],cameraSettings,"camera");
+      lens(tr("Vista previa de tu cámara"),"camera preview webcam",true);
       lens(tr("Girar imagen 90°"),"rotate camera orientation",true);
       if (!desktopClient) {
         lens(tr("Frontal"),"front camera selfie",'[data-side="user"]');
@@ -110,35 +117,42 @@ const CieloSearch = (() => {
     group([keyboard],openSpecialCharacters,"keyboard")(tr("Caracteres especiales"),"special characters symbols at sign arroba símbolos sonderzeichen symboles caractères spéciaux");
     group([more,keys],shortcutBuilder,"keyboard")(tr("Crear combinación"),"new custom shortcut " + tr("Detectar teclas"));
 
-    const video = group([more,display],videoPanel,"monitor");
+    const video = group([root,display],videoPanel,"monitor");
     video(tr("Giro de la imagen local"),"video rotation orientation degrees", "#localRotation");
     if (demo) video(tr("Tasa de bits"),"bitrate bandwidth", "#demoRate");
     else {
+      if (DeviceSupport.check("video.quality") || (DeviceSupport.check("video.bitrate") && DeviceSupport.check("video.fps")))
+        video(tr("Modo de transmisión"),"adaptive streaming quality jitter " + Object.values(CieloStreaming.labels()).join(" "), "#streamMode");
+      const displayOptions = group([root,display,advanced],videoPanel,"monitor");
+      device(tr("Ajustes avanzados de vídeo"),"advanced video settings",null,advancedVideo);
       const receiver = call?.peers?.video?.pc?.getReceivers?.().find((r: RTCRtpReceiver)=>r.track?.kind==="video");
       if (receiver && "jitterBufferTarget" in receiver)
-        video(tr("Latencia de reproducción"),"latency buffer smooth jitter", "#playout");
-      const edid = tr("EDID del monitor");
-      video(edid,"HDMI EDID eidid monitor resolution resolución auflösung résolution",null,edidPanel);
-      const presets = group([more,display,edid],edidPanel,"monitor");
-      presets(tr("Ajustar a mi pantalla"),"match display resolution ultrawide HiDPI Mac ultrapanorámica resolución auflösung résolution " + tr("Perfiles de Cielo"), "#edidChoices");
-      presets(tr("Perfil personalizado"),"custom hexadecimal import .bin", "#edidHex");
+        displayOptions(tr("Latencia de reproducción"),"latency buffer smooth jitter", "#playout");
+      if (DeviceSupport.check("edid.edit")) {
+        const edid = tr("EDID del monitor");
+        displayOptions(edid,"HDMI EDID eidid monitor resolution resolución auflösung résolution",null,edidPanel);
+        const presets = group([root,display,advanced,edid],edidPanel,"monitor");
+        presets(tr("Ajustar a mi pantalla"),"match display resolution ultrawide HiDPI Mac ultrapanorámica resolución auflösung résolution " + tr("Perfiles de Cielo"), "#edidChoices");
+        presets(tr("Perfil personalizado"),"custom hexadecimal import .bin", "#edidHex");
+      }
+      if (DeviceSupport.check("display.rotation")) displayOptions(tr("Girar pantalla 180°"),"rotate jetkvm screen",true);
       if (DeviceSupport.check("video.quality")) video(tr("Calidad de imagen"),"quality factor bitrate bandwidth",true);
-      if (DeviceSupport.check("video.codec")) video(tr("Códec remoto"),"codec H264 H265",true);
-      if (DeviceSupport.check("display.brightness")) video(tr("Brillo"),"brightness backlight",true);
-      if (DeviceSupport.check("display.idle")) video(tr("Monitor virtual en reposo"),"virtual display idle",true);
-      if (DeviceSupport.check("display.sleep")) video(tr("Tiempo de reposo"),"sleep timeout",true);
-      if (DeviceSupport.check("video.fec")) video(tr("Paquetes FEC"),"FEC packets forward error correction", "#fecLevel");
+      if (DeviceSupport.check("video.codec")) displayOptions(tr("Códec remoto"),"codec H264 H265",true);
+      if (DeviceSupport.check("display.brightness")) displayOptions(tr("Brillo"),"brightness backlight",true);
+      if (DeviceSupport.check("display.idle")) displayOptions(tr("Monitor virtual en reposo"),"virtual display idle",true);
+      if (DeviceSupport.check("display.sleep")) displayOptions(tr("Tiempo de reposo"),"sleep timeout",true);
+      if (DeviceSupport.check("video.fec")) displayOptions(tr("Paquetes FEC"),"FEC packets forward error correction", "#fecLevel");
       if (DeviceSupport.check("video.bitrate")) video(tr("Tasa de bits"),"bitrate bandwidth H264 kbps mbps", "#glBandwidth");
       if (DeviceSupport.check("video.fps")) video(tr("Fotogramas por segundo"),"fps frame rate", "#glFPS");
       if (DeviceSupport.privacyControl()) video(tr("Privacidad HDMI"),"HDMI screen privacy hide monitor",true);
-      if (DeviceSupport.check("video.restart")) video(tr("Reiniciar transmisión"),"restart stream",true);
-      const ports = group([more,tr("Configuración USB")],DeviceSupport.driver().peripherals,"usb");
+      if (DeviceSupport.check("video.restart")) displayOptions(tr("Reiniciar transmisión"),"restart stream",true);
+      const ports = group([root,advanced,tr("Configuración USB")],DeviceSupport.driver().peripherals,"usb");
       if (DeviceSupport.check("usb.reset")) ports(jet() ? tr("Reconectar USB") : tr("Reiniciar USB"),"USB reset reconnect",true);
       if (DeviceSupport.check("usb.microphone") && typeof (jet() ? jetUSB?.microphone : otg.enable_mic)==="boolean") ports(tr("Micrófono"),"microphone mic audio",true);
       if (DeviceSupport.check("usb.camera") && typeof (jet() ? jetUSB?.camera : otg.enable_camera)==="boolean") ports(tr("Cámara"),"webcam camera",true);
       if (DeviceSupport.check("usb.audio") && typeof jetUSB?.audio==="boolean") ports(tr("Audio"),"sound speaker",true);
       if ((!jet() || jetUSB?.mass_storage !== false) && (DeviceSupport.check("media.download") || DeviceSupport.check("media.direct")))
-        group([more,usb],DeviceSupport.driver().storage,"usb")(tr("Imagen desde URL"),"remote ISO download descargar télécharger herunterladen http",true);
+        group([root,usb],DeviceSupport.driver().storage,"usb")(tr("Imagen desde URL"),"remote ISO download descargar télécharger herunterladen http",true);
     }
     return list;
   }
@@ -178,7 +192,11 @@ const CieloSearch = (() => {
     return panel.querySelector<HTMLElement>(".sheetTitle")?.offsetHeight ?? 0;
   }
 
-  async function open(item: Destination) {
+  function advancedVideo() {
+    return open({navigate:videoPanel, anchor:"#advancedToggle", title:tr("Ajustes avanzados de vídeo")});
+  }
+
+  async function open(item: Pick<Destination, "navigate" | "anchor" | "title">) {
     const pending = item.navigate();
     // A late device response must never steal focus from another panel.
     const current = currentPanel();
@@ -192,12 +210,16 @@ const CieloSearch = (() => {
       target = label?.closest(".item") ?? label ?? null;
     } else target = section.querySelector(item.anchor);
     if (!target) return;
+    const disclosure = target.closest("details.advancedSettings");
+    if (disclosure instanceof HTMLDetailsElement) disclosure.open = true;
     const box = target.closest("label") || target;
     const panel = $("sheet");
     const header = titleHeight(panel) + (section.querySelector<HTMLElement>(".menuSearch")?.offsetHeight || 0);
     const bounds = box.getBoundingClientRect();
     const delta = bounds.top-panel.getBoundingClientRect().top;
-    panel.scrollTop += delta - header - Math.max(6, (panel.clientHeight-header-bounds.height)/2);
+    // Leave room below a section heading for the controls it reveals.
+    const gap = box.matches("summary, h3#basicSettings") ? 6 : Math.max(6, (panel.clientHeight-header-bounds.height)/2);
+    panel.scrollTop += delta - header - gap;
     box.classList.add("menuLocated");
     setTimeout(()=>box.classList.remove("menuLocated"),2500);
   }
@@ -297,5 +319,5 @@ const CieloSearch = (() => {
       }
     };
   }
-  return {attach};
+  return {attach,advancedVideo};
 })();

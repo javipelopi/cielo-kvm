@@ -273,13 +273,17 @@ final class Link {
 
     // One user-selected origin, anonymous requests only. Keep these separate
     // from request(), which is available only after the probe and TLS approval.
+    private boolean checkingRoute;
+
     private Response anonymousStatus(String path) throws Exception {
         if (closed) throw new Failure("Sesión cerrada.");
         Request r = new Request.Builder()
                 .url(origin + path)
                 .header("Cache-Control", "no-store")
                 .build();
-        Response res = client.newCall(r).execute();
+        Call status = client.newCall(r);
+        if (checkingRoute) status.timeout().timeout(3500, TimeUnit.MILLISECONDS);
+        Response res = status.execute();
         if (!cleartext && (observed == null || res.handshake() == null)) {
             res.close();
             throw new CertificateException();
@@ -355,6 +359,17 @@ final class Link {
                 throw new Failure("No se ha encontrado la API de GLKVM en esa dirección.");
             }
         }
+    }
+
+    // Only a previously paired HTTPS endpoint can participate. The caller
+    // owns a temporary Link, separate from any active session and its cookies.
+    boolean reachable() throws Exception {
+        if (closed || verified || automatic || cleartext || expected.isEmpty()
+                || !expected.equalsIgnoreCase(prefs.getString(pinKey(), ""))) return false;
+        checkingRoute = true;
+        probeSelectedProvider();
+        return !closed && expected.equalsIgnoreCase(observed)
+                && expected.equalsIgnoreCase(prefs.getString(pinKey(), ""));
     }
 
     JSONObject probe() throws Exception {

@@ -25,10 +25,9 @@ const Journey = (() => {
   function sessions() {
     if (canOpen()) row("plus",tr("Otra sesión"),tr("Abrir otro KVM en una ventana independiente"),newSession).id="newSession";
   }
-  function toolRows() {
-    if (!demo && DeviceSupport.availableAgent()) row("monitor",tr("Agentes y API"),desktopClient ? tr("Acceso local mediante MCP") : "JetKVM",agents).id="agents";
+  function supportRow() {
     if (demo) row("pointer",tr("Reto del puntero"),tr("Pulsa los cuatro objetivos"),Practice.challenge);
-    else row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health);
+    else row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health).id="health";
   }
   function agents() {
     sheet(tr("Agentes y API"));
@@ -44,8 +43,6 @@ const Journey = (() => {
     sessions();
     TestAssistant.entry();
     row("shield",tr("Privacidad y datos"),tr("Cámara, micrófono y preferencias"),privacy).id="privacy";
-    if (demo) row("pointer",tr("Reto del puntero"),tr("Pulsa los cuatro objetivos"),Practice.challenge);
-    else row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health).id="health";
     AppUpdates.entry();
   }
   function hub() {
@@ -63,7 +60,7 @@ const Journey = (() => {
   function setup() {
     if (online || busy || verified) return;
     let network: NetworkName=net, familyMode: ProviderChoice=mode;
-    let addr=$("host").value.trim(), os=targetOS, layout: string=opts[layoutKey()] || "ES";
+    let addr=$("host").value.trim(), os=targetOS, layout: string=activeLayout();
     const pages=[tr("Red y dispositivo"),tr("Dirección del KVM"),tr("Equipo remoto")];
     function show(index: number): void {
       sheet(pages[index],"guided");
@@ -240,11 +237,40 @@ const Journey = (() => {
     sessionEpoch=epoch;
     downSince=0;
   }
+  let checking=false, checkedAt=0;
+  const canSwitch=()=>allowHandoff && !clip && enabled() && !document.hidden && navigator.onLine!==false &&
+    !busy && !usbBusy && !changingEDID && !writingText && !modalAction && !activeView &&
+    hid?.status()!=="ready" && hid?.status()!=="closed" && !actual.video;
+  async function tryAlternate() {
+    const id=epoch;
+    const host=profiles[profileKey()]?.host;
+    const current=host && matchingItem(host);
+    const other=current && partner(current,savedList());
+    if (!current || !other || checking) return;
+    checkedAt=Date.now();
+    checking=true;
+    try {
+      const [here,there]=await Promise.all([routeAvailable(current),routeAvailable(other)]);
+      if (id!==epoch || here || !there || !canSwitch()) return;
+      const latest=matchingItem(host), peer=latest && partner(latest,savedList());
+      if (!peer || !sameEndpoint(peer,other) || peer.provider!==provider) return;
+      closeSession();
+      chooseItem(peer,true,true);
+      allowHandoff=true;
+      toast(tr("Red cambiada a {0}. Vuelve a iniciar sesión.",routeLabel(peer)));
+    } finally { checking=false; }
+  }
   function watch() {
     if (!enabled()) return;
     if (sessionEpoch!==epoch) { sessionEpoch=epoch; lastAttempt=attempts=downSince=0; }
-    if (ready() || hid?.status()==="closed") { downSince=0; return; }
+    if (ready()) { downSince=attempts=checkedAt=0; return; }
+    // A superseded JetKVM session deliberately yielded control. Never try
+    // to reclaim it through the other network, even after the LAN disappears.
+    if (hid?.status()==="closed") { downSince=0; return; }
     if (!downSince) downSince=Date.now();
+    if (Date.now()-downSince>6500 && Date.now()-checkedAt>30000 && canSwitch())
+      void tryAlternate();
+    if (checking) return;
     // Let the adapters try first. Recreate stuck WebRTC and HID channels at most twice.
     if (CieloCore.session_retry(attempts, Date.now()-downSince, Date.now()-lastAttempt)) reconnect();
   }
@@ -270,5 +296,5 @@ const Journey = (() => {
     document.addEventListener("visibilitychange",resumed);
     setInterval(watch,1800);
   }
-  return {version,init,setup,privacy,agents,failed,sessionRows,toolRows,report,health};
+  return {version,init,setup,privacy,agents,failed,sessionRows,supportRow,report,health};
 })();

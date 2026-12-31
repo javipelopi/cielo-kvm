@@ -128,7 +128,7 @@ function pointerPanel() {
   if (data.items.length) {
     heading(tr("Perfiles de este KVM para {0}", osName()));
     const select=(name: string)=>{
-      save(key,{...data,active:name});pointerCache=null;dismiss();toast(name || tr("Coordenadas originales."));
+      savePointerProfiles(key,{...data,active:name});pointerCache=null;dismiss();toast(name || tr("Coordenadas originales."));
     };
     row("reload",tr("Sin corrección"),tr("Usar las coordenadas originales"),()=>select(""), !data.active);
     for (const item of data.items) {
@@ -138,7 +138,7 @@ function pointerPanel() {
         if (await ask(tr("Eliminar perfil"),item.name,tr("Eliminar"))) {
           data.items=data.items.filter(other=>other!==item);
           if (data.active===item.name) data.active="";
-          save(key,data);pointerCache=null;pointerPanel();
+          savePointerProfiles(key,data);pointerCache=null;pointerPanel();
         }
       },"round","trash");
       remove.setAttribute("aria-label",tr("Eliminar {0}", item.name));
@@ -162,7 +162,7 @@ function saveAlignment(key: string, fit: Calibration, summary: string) {
     const items=data.items.filter(item=>item.name!==title);
     if (items.length!==data.items.length && !await ask(tr("Reemplazar perfil"),title,tr("Reemplazar"))) return;
     if (id!==epoch || key!==pointerKey()) return toast(tr("La resolución ha cambiado."));
-    save(key,{active:title,items:[{name:title,fit},...items]});
+    savePointerProfiles(key,{active:title,items:[{name:title,fit},...items]});
     pointerCache=null; dismiss(); toast(tr("Alineación guardada."));
   },"primary"),btn(tr("Cancelar"),dismiss,"secondary"));
 }

@@ -41,7 +41,9 @@ const CieloBackup = (() => {
     check((network==="lan" || network==="tail") && typeof os==="string" && Object.hasOwn(titles,os));
     const host=label(item.host,255);
     check(/^(?:https?:\/\/)?(?:[\w.-]+|\[[\da-f:]+\])(?::\d{1,5})?\/?$/i.test(host));
-    return {host, name:label(item.name ?? "",48), network, provider:model(item.provider), mode:model(item.mode), os};
+    const peer=item.peer===undefined?{}:{peer:label(item.peer,255)};
+    const layout=typeof item.layout==="string" && Keys.layouts.includes(item.layout)?{layout:item.layout}:{};
+    return {...peer,...layout,host, name:label(item.name ?? "",48), network, provider:model(item.provider), mode:model(item.mode), os};
   }
   function action(item: unknown): PersonalAction {
     const [title,hint,raw]=list(item,3);
@@ -52,7 +54,7 @@ const CieloBackup = (() => {
   }
   function pointerData(raw: unknown): PointerProfiles {
     const value=record(raw);
-    const items=list(value.items,100).map(item=>{
+    const items=list(value.items,200).map(item=>{
       const v=record(item), axes=list(v.fit,2);
       check(axes.length===2);
       const fit=axes.map(pair=>{
@@ -69,6 +71,7 @@ const CieloBackup = (() => {
     const data=record(raw);
     check(data.format==="cielo-settings" && data.version===1);
     const devices=list(data.devices,250).map(device);
+    for (const d of devices) if (d.peer!==undefined) check(partner(d,devices));
     const settings=record(data.options), shortcuts=record(data.keyboard);
     const options: Preferences["options"]={}, keyboard: Preferences["keyboard"]={};
     for (const key of ["pad","reverse","ctrl","noPreview","noPenHold"])
@@ -136,10 +139,14 @@ const CieloBackup = (() => {
   function restore(data: Preferences): void {
     if (online || verified || busy) return;
     const library=savedList();
+    const added: SavedDevice[]=[];
     for (const d of data.devices) {
-      if (library.some(old=>old.network===d.network && addressKey(old.host)===addressKey(d.host))) continue;
-      library.push({...d,user:d.provider==="jet"?"":"admin",unlock:false});
+      if ([...library,...added].some(old=>sameEndpoint(old,d))) continue;
+      added.push({...d,user:d.provider==="jet"?"":"admin",unlock:false});
     }
+    // Never link imported addresses to a locally trusted device by accident.
+    for (const d of added) if (!partner(d,added)) delete d.peer;
+    library.push(...added);
     const changes={library,opts:{...opts,...data.options},...data.keyboard,...data.alignment,...data.tuning};
     const original=new Map<string,string|null>();
     try {

@@ -62,7 +62,7 @@ Let us know if you can repeat the test on a future build. If you have access to 
 
 ## Beta checks for 0.8.2
 
-1. Keep another way to reach the target. On each KVM, open **More → Video and display → Monitor EDID** and save the original profile. Note the incoming resolution and the local display size.
+1. Keep another way to reach the target. On each KVM, open **More → Video and display → Advanced settings → Monitor EDID** and save the original profile. Note the incoming resolution and the local display size.
 2. Preview **Match my display**. Try moving the app to a second screen. Confirm that the recommendation follows the display and the KVM signal stays unchanged. Reopen the editor if DeX rebuilds the session.
 3. Start with a standard timing such as 1440 × 900 at 60 Hz on a 2880 × 1800 display. Load it, review it and confirm. On the target Mac check **System Settings → Displays**. Compare the actual video size in Cielo, then test audio and pointer alignment.
 4. For an optional 3440 × 1440 test, try 1720 × 720 at 60 Hz on original JetKVM or 3440 × 1440 at 30 Hz on Comet Pro. Record the requested mode, the Mac output, the received video size and any black bars or distortion. These [experimental profiles](display-profiles.md) have no timed rollback.

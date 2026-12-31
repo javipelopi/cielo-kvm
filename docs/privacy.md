@@ -4,10 +4,11 @@ Effective December 29, 2026. This policy covers Cielo KVM for Android, macOS, Wi
 
 ## What leaves your device
 
-Cielo connects to the KVM address you choose over your network or an existing Tailscale connection. Your network and DNS providers handle those connections under their own policies. Cielo has no account service, advertising or analytics backend. The project does not sell your data.
+Cielo connects to the KVM address you choose over your network or an existing Tailscale connection. When you link LAN and Tailscale addresses, Cielo can check both previously verified HTTPS endpoints at connection time and during recovery. These status requests contain no login credentials. Your network and DNS providers handle those connections under their own policies. Cielo has no account service, advertising or analytics backend. The project does not sell your data.
 
 - The KVM receives your login information, connection details, input and device commands. It sends screen video, status and any enabled audio to Cielo. The connected computer receives the input and any enabled virtual peripherals.
 - You choose whether to use the camera or microphone. In a live session, Cielo sends the audio or video you enable to the KVM, which forwards it to the remote computer. Meeting software and anyone with access to that computer may see, hear or record it. Use the toolbar to stop sharing. In offline practice, the camera and microphone stay local.
+- **Paste from clipboard** reads plain text into a local draft. You choose when to send it. **Copy text from an area** recognizes text on this device and copies it only on request. Cielo keeps no clipboard history. Your operating system may store or sync copied text. Comet’s separate screen reader uses its own OCR engine.
 - You decide what to type, paste, upload or mount. If you mount a network image, the KVM may contact the server hosting it. Files you store on the KVM may stay there after you disconnect. Use the KVM’s controls to unmount or delete them.
 - The manufacturer’s console opens separately and has its own login and data practices. You configure Tailscale outside Cielo.
 - When you check for updates in a GitHub build, Cielo requests the latest public release from GitHub. Choosing **Update and restart** downloads the package and, on desktop, its signed release information. GitHub and its download servers see your IP address. Cielo sends no KVM addresses, credentials or session data. Verification takes place on your device.

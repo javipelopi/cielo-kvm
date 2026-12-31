@@ -234,7 +234,7 @@ CieloI18n.add({
   "Vídeo, WebRTC y USB": ["Video, WebRTC and USB", "Video, WebRTC und USB", "Vidéo, WebRTC et USB"],
   "Videoconferencia": ["Video calls", "Videokonferenzen", "Visioconférence"],
   "Vista previa de tu cámara": ["Camera preview", "Kameravorschau", "Aperçu de la caméra"],
-  "Local, en la esquina inferior derecha": ["Local, in the bottom right corner", "Lokal, unten rechts", "En local, en bas à droite"],
+  "Ocultar la vista previa no apaga la cámara.": ["Hiding the preview leaves the camera on.", "Wenn du die Vorschau ausblendest, bleibt die Kamera an.", "Masquer l’aperçu laisse la caméra allumée."],
   "Gestos y S Pen": ["Gestures and S Pen", "Gesten und S Pen", "Gestes et S Pen"],
   "Gestos y ratón": ["Gestures and mouse", "Gesten und Maus", "Gestes et souris"],
   "Zoom, arrastre y clic derecho": ["Zoom, drag and right-click", "Zoom, Ziehen und Rechtsklick", "Zoom, glisser et clic droit"],

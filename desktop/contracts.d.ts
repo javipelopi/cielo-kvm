@@ -78,11 +78,13 @@ type DesktopCommand = {id?: number} & (
   | {op: "cameraSensor" | "vibrate" | "quit" | "loadJSON" | "newSession" | "agentStop" |
       "active" | "refreshDisplay" | "resetZoom" | "disconnect"}
   | {op: "console"}
+  | {op: "clipboardText"}
   | {op: "layout"; show: boolean}
   | {op: "saveJSON"; text: string; report?: boolean}
   | {op: "agentStart"; control?: boolean}
   | {op: "fullscreen"; value: boolean}
   | {op: "forget"; host: string}
+  | {op: "route"; host: string; provider: "gl" | "jet"}
   | ({op: "probe"} & ProbeOptions)
   | ({op: "export"} & ExportPayload)
 );

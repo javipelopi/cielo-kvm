@@ -8,6 +8,7 @@ interface AuthResult {pending?: boolean; ok?: boolean; saved?: boolean}
 type SignIn = {user: string} & ({usePassword: true; pass?: never; savePassword?: never} |
                                {pass: string; savePassword?: true; usePassword?: never});
 interface Replies {
+  clipboardText: {text?: string; tooLong?: boolean};
   updateInfo: {channel: "desktop" | "apk" | "play" | "managed"; target: string; installed: string};
   checkUpdate: {version: string; available: boolean; size?: number; storeOnly?: boolean};
   downloadUpdate: {cancelled?: boolean};
@@ -17,11 +18,13 @@ interface Replies {
     storage?: {images?: Record<string,{size: number; complete?: boolean}>;
       parts?: Record<string,{free?: number}>; free?: number};
   };
+  route: boolean;
   probe: ProbeResult; login: AuthResult; complete: AuthResult;
   credential: {saved: boolean}; otg: Record<string, boolean>;
   loadJSON: {text: string; cancelled?: boolean}; saveJSON: {ok: boolean}; export: {ok: boolean};
 }
 interface Commands {
+  route: {host:string; provider:Provider};
   probe: {host: string; provider: ProviderChoice; allowHttp: boolean; pin?: string};
   login: SignIn;
   enable: {key: string; value?: boolean};
@@ -64,7 +67,7 @@ function post(op: string, params: object = {}) {
   native?.post(JSON.stringify({ ...params, op }));
 }
 
-type NoArgs = "otg" | "complete" | "state" | "newSession" | "loadJSON" | "fec" | "console"
+type NoArgs = "clipboardText" | "otg" | "complete" | "state" | "newSession" | "loadJSON" | "fec" | "console"
   | "updateInfo" | "checkUpdate" | "downloadUpdate" | "openStore";
 function request<K extends keyof CometResponses>(op: "gl", params: {action: K} & Record<string,unknown>): Promise<CometResponses[K]>;
 function request(op: DriveCommand, params: {name?: string; disk?: boolean}): Promise<void>;

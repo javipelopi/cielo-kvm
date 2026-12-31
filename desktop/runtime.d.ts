@@ -17,6 +17,7 @@ interface DesktopWindow {
   setTitle(title: string): void;
   setFullScreen(visible: boolean): void;
   isVisible(): boolean;
+  isFocused(): boolean;
   isMinimized(): boolean;
   isDestroyed(): boolean;
   close(): void;
@@ -60,6 +61,7 @@ type MenuEntry =
       "copy" | "paste" | "selectAll" | "minimize" | "zoom" | "close"}
   | {label: string; click: (item: unknown, window?: DesktopWindow) => void};
 interface ElectronMain {
+  clipboard: {readText(): string};
   BrowserWindow: {
     new(settings: WindowSettings): DesktopWindow;
     fromWebContents(contents: DesktopContents): DesktopWindow | null;

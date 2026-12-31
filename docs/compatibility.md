@@ -163,6 +163,17 @@ Cielo 0.10.0 · 108 entries. Platform differences appear in the cells. For a sho
 | Drag-and-drop file transfer | Unavailable | Unavailable |
 | JetKVM OS Services terminal | Unavailable | Unavailable |
 | Vendor cloud sign-in | Unavailable | Unavailable |
+
+### Development build only
+
+[Compare the preview with the latest release](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&release=preview&release2=0.10.0&diff=1).
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| Choose between linked LAN and Tailscale addresses | Requires setup · Verify each HTTPS address separately. | Requires setup · Verify each HTTPS address separately. |
+| Paste, preview and cancel local typing | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
+| Automatic streaming and presets | Requires setup · Automatic mode needs live video statistics and permission to change shared quality. | Requires setup · Automatic mode needs live video statistics and permission to change shared quality. |
+| Copy text from a screen selection (offline English OCR) | Supported | Supported |
+| Basic and advanced settings | Supported | Supported |
 <!-- compatibility:end -->
 
 ## Connections and controls
@@ -189,7 +200,7 @@ If a JetKVM stream stalls, end the session and reconnect. The Comet can restart 
 
 Select a camera in the preview and adjust quality in **Settings → Camera and quality**. On a phone, the image rotates with the device. To check that forwarding works, select the KVM's camera and microphone in the meeting app on the target. If USB resources run low, disable an unused peripheral.
 
-In **More → Video and display → Monitor EDID**, select a profile from the KVM, paste hexadecimal text or import a `.bin`, `.edid` or `.txt` file. Cielo checks the header, verifies that the profile is 128 or 256 bytes long and validates each block's checksum. It saves a local copy of the previous profile if valid. Keep another way to access the target in case it stops producing a compatible video signal.
+In **More → Video and display → Advanced settings → Monitor EDID**, select a profile from the KVM, paste hexadecimal text or import a `.bin`, `.edid` or `.txt` file. Cielo checks the header, verifies that the profile is 128 or 256 bytes long and validates each block's checksum. It saves a local copy of the previous profile if valid. Keep another way to access the target in case it stops producing a compatible video signal.
 
 ## Storage and power
 

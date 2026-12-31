@@ -13,6 +13,12 @@ secret = "sample-private-value"
 pin = "a" * 64
 origin = "https://cielo.invalid/"
 bridge = """
+// Drive the recovery watcher deterministically, without waiting on browser timers.
+const schedule = window.setInterval.bind(window);
+window.setInterval = (fn, ms, ...args) => {
+  if (fn.name === "watch" && ms === 1800) { window.checkRecovery = fn; return 0; }
+  return schedule(fn, ms, ...args);
+};
 window.scenario = {};
 window.ops = [];
 window.secretWrites = [];
@@ -28,6 +34,7 @@ window.CieloNative = {
     if (!a.id) return;
     ops.push(a);
     let result = {ok:true}, error = "";
+    if (a.op === "route") result = !!scenario.routes?.[a.host];
     if (a.op === "probe") {
       if (scenario.unknown && a.provider === "auto")
         error = "Elige GLKVM o JetKVM manualmente.";
@@ -374,4 +381,91 @@ with sync_playwright() as pw:
     assert not calls() and profiles() == before
     safe()
     print("OK · Retry on the verified device, contextual help and saved model protection")
+    # A linked device keeps one profile, separate users and independent trust.
+    fresh()
+    p.evaluate("""() => {
+      const a={name:"Desk",host:"desk.local",network:"lan",provider:"gl",mode:"auto",os:"linux",layout:"CH",unlock:true,user:"operator"};
+      const b={...a,name:"Remote",host:"desk.ts.net",network:"tail",unlock:false,user:"other",os:"mac",layout:"DE"};
+      save("library",[a,b]);
+      save(CieloTuning.storageKey(a),{right:true,axis:"x",rate:12,fec:5,buffer:0});
+      save(CieloTuning.storageKey(b),{right:false,fec:15,buffer:100});
+      for(const [d,offset] of [[a,.01],[b,.02]]) {
+        save(pointerPrefix(d)+"linux.1920x1080",{active:"Screen",items:[{name:"Screen",fit:[{scale:1,offset},{scale:1,offset}]}]});
+      }
+      updateLibrary();
+    }""")
+    mock()
+    click("#library")
+    click('[aria-label="Editar Desk"]')
+    click("#linkAddress")
+    p.fill("#peerHost","http://other.local")
+    click("#contents .primary")
+    p.wait_for_selector("#toast")
+    assert not p.evaluate("savedList().some(x=>x.peer)")
+    tap("Remote")
+    tap("Vincular direcciones")
+    p.wait_for_selector("#unlinkAddress")
+    assert not calls()
+    assert p.evaluate("()=>{const t=get('tuning.tail.gl.desk.ts.net');return t.right && t.axis==='x' && t.rate===12 && t.fec===15 && t.buffer===100}")
+    assert p.evaluate("CieloBackup.collect().devices.every(d=>d.peer && d.layout==='CH' && !d.user && !d.unlock)")
+    assert p.evaluate("savedList().every(d=>readAlignments(pointerPrefix(d)+'linux.1920x1080').items.length===2)")
+    click("#close")
+    reload()
+    mock(routes={"desk.ts.net": True}, saved=True)
+    click("#library")
+    assert p.locator(".savedRow").count()==1
+    tap("Desk")
+    p.wait_for_selector("#pass")
+    assert p.inner_text("#authHost")=="desk.ts.net"
+    assert len(calls())==1 and calls()[0]["host"]=="desk.ts.net"
+    assert p.evaluate("ops.filter(x=>x.op==='route').length===2 && currentUser==='other' && activeLayout()==='CH'")
+    p.fill("#pass",secret)
+    click("#join")
+    session("gl")
+    p.evaluate("setLayout('US')")
+    assert all(d["layout"]=="US" for d in profiles())
+    # No automatic handoff while transferring. Recovery must sign in at the new origin.
+    mock(routes={"desk.local": True})
+    p.evaluate("""() => {
+       window.now=Date.now();
+       Date.now=()=>window.now;
+       hid.status=()=>"closed";
+       actual.video=false;
+       usbBusy=true;
+    }""")
+    p.evaluate("usbBusy=false; checkRecovery(); window.now+=10000; checkRecovery()")
+    assert p.evaluate("online && !ops.some(x=>x.op==='route')")  # Terminal close yields control.
+    p.evaluate("hid.status=()=>'offline'; usbBusy=true; checkRecovery(); window.now+=10000; checkRecovery()")
+    assert p.evaluate("online && !ops.some(x=>x.op==='route')")
+    p.evaluate("usbBusy=false; checkRecovery()")
+    p.wait_for_selector("#pass")
+    assert p.inner_text("#authHost")=="desk.local"
+    assert all(x["op"]!="login" for x in calls())
+    safe()
+    click("#editConnection")
+    reload()
+    mock(routes={"desk.local": True})
+    click("#library")
+    click('[aria-label="Editar Desk"]')
+    click("#testRoutes")
+    p.wait_for_selector("#testRoutes:enabled")
+    assert "ms" in p.inner_text("#only-lan")
+    assert "Sin respuesta" in p.inner_text("#only-tail")
+    mock(routes={"desk.local": True})
+    click("#only-tail")
+    p.wait_for_selector("#pass")
+    assert p.inner_text("#authHost")=="desk.ts.net"
+    assert p.evaluate("!allowHandoff && !ops.some(x=>x.op==='route')")
+    click("#editConnection")
+    click("#options summary")
+    click("[data-net=lan]")
+    assert p.input_value("#host")=="desk.local" and p.evaluate("currentUser")== "operator"
+    click("#library")
+    click('[aria-label="Editar Desk"]')
+    click("#unlinkAddress")
+    assert p.locator(".savedRow").count()==2
+    assert all("peer" not in x for x in profiles())
+    assert sorted(x["user"] for x in profiles())==["operator","other"]
+    safe()
+    print("OK · Linked verified routes, calibration, layout, independent sign-in, failover and manual selection")
     browser.close()

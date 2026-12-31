@@ -48,3 +48,19 @@
   .menuSearchField { padding-left: 9px; gap: 6px; }
   .menuSearchField input { font-size: 13px; }
 }
+.advancedSettings { margin-top: 14px; }
+.advancedSettings summary {
+  padding: 12px;
+  cursor: pointer;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--soft);
+  font-weight: 680;
+  scroll-margin-top: var(--menuInset, 72px);
+}
+.advancedSettings summary::-webkit-details-marker { display: none; }
+.advancedSettings summary .sub { display: block; margin-top: 2px; }
+.advancedSettings summary:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.advancedSettings[open] summary { border-color: #315354; }
+.advancedSettings[open] summary > svg:last-child { transform: rotate(90deg); }
+.advancedSettings :is(button, input, select) { scroll-margin-top: var(--menuInset, 72px); }

@@ -864,7 +864,8 @@ const JetDriver = (function (host: Window) {
       this.reset();
     }
 
-    async paste(text: string, layout = "ES", target: string | boolean = "mac"): Promise<void> {
+    async paste(text: string, layout = "ES", target: string | boolean = "mac",
+                delay = 24, progress?: (sent: number, total: number) => boolean): Promise<void> {
       if (this.state !== "ready" || this.pasting) throw Error(tr("El teclado no está disponible."));
       const os = typeof target === "boolean" ? (target ? "win" : "mac") : target;
       const plan: readonly (readonly string[])[] = host.Keys.textPlan(text, layout, os);
@@ -879,8 +880,9 @@ const JetDriver = (function (host: Window) {
       this.releaseAll();
       const task = this.pasting = {};
       try {
-        for (const frame of frames) {
-          if (this.pasting !== task || this.state !== "ready" || !this.link)
+        for (const [sent,frame] of frames.entries()) {
+          if (this.pasting !== task || this.state !== "ready" || !this.link ||
+              (progress && !progress(sent, frames.length)))
             throw Error(tr("Pegado interrumpido."));
           // A single complete report and release per glyph, including dead
           // keys. No remote macro persists if the window loses focus.
@@ -889,7 +891,7 @@ const JetDriver = (function (host: Window) {
             ? this.transmit(link.hid, packet)
             : this.reportChord(packet);
           if (!send(frame) || !send(release)) throw Error(tr("Pegado interrumpido."));
-          await wait(24);
+          await wait(delay);
         }
       } finally {
         for (const frame of frames) frame.fill(0);

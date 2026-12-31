@@ -53,7 +53,7 @@ test("The preload exposes exactly the declared methods and removes IPC event obj
   assert.deepEqual(seen, [["socket",3,"close",1000]]);
 });
 
-function mainFixture(link) {
+function mainFixture(link, readClipboard = () => assert.fail("unexpected clipboard read")) {
   const handlers = new Map(), replies = [];
   let assets, check, grant;
   const sender = {
@@ -62,6 +62,7 @@ function mainFixture(link) {
   };
   const electron = {
     app: {commandLine: {appendSwitch() {}}, setName() {}, setAppUserModelId() {}, whenReady: () => new Promise(() => {})},
+    clipboard: {readText:readClipboard},
     ipcMain: {on: (name, fn) => handlers.set(name, fn)},
     BrowserWindow: {fromWebContents: () => win},
     systemPreferences: {askForMediaAccess: async () => true},
@@ -72,7 +73,7 @@ function mainFixture(link) {
   };
   const win = {
     webContents: sender, isDestroyed: () => false,
-    isVisible: () => true, isMinimized: () => false,
+    isVisible: () => true, isMinimized: () => false, isFocused: () => true,
   };
   const scope = loadScript("main.cjs", electron, {win, activeLink: link});
   vm.runInContext("sessions.set(win.webContents,createSession(win,activeLink));installBridge();localAssets()", scope);
@@ -415,4 +416,29 @@ test("Desktop shortcut handling releases keys on Command-up and keeps horizontal
   mouse.get("pointerdown")({target:area,clientX:320,clientY:240,button:0,ctrlKey:true,pointerId:1,preventDefault});
   hostEvent("release");
   assert.deepEqual(calls,[["preventDefault"],["input","move",0,0],["input","button","right",true],["right",false],["release"]]);
+});
+
+test("Clipboard reads stay local to the authenticated, focused session", async () => {
+  let reads=0;
+  const link={verified:true,token:null};
+  const {request,replies,win}=mainFixture(link,()=>++reads===1 ? "data" : "x".repeat(4097));
+  const input={op:"clipboardText",id:9};
+  await request(input);
+  assert.equal(replies.pop()[2],null);
+  link.token="ready";
+  await request(input,{});
+  await request({...input,path:"unknown"});
+  assert.equal(replies.pop()[2],null);
+  win.isFocused=()=>false;
+  await request(input);
+  assert.equal(replies.pop()[2],null);
+  assert.equal(reads,0);
+  win.isFocused=()=>true;
+  await request(input);
+  assert.equal(replies.pop()[2].text,"data");
+  await request(input);
+  const tooLong=replies.pop()[2];
+  assert.equal(tooLong.tooLong,true);
+  assert.equal(tooLong.text,undefined);
+  assert.equal(reads,2);
 });

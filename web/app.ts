@@ -110,6 +110,7 @@ function toast(text: string) {
   toastTimer = setTimeout(() => ($("toast").hidden = true), 3700);
 }
 function dismiss() {
+  stopReading?.();
   ++panelNumber;
   if (writingText && jet()) hid?.releaseAll();
   const action = modalAction;
@@ -122,6 +123,7 @@ function dismiss() {
   if (action) action(false);
 }
 function sheet(title: string, view = "dialog") {
+  stopReading?.();
   if (modalAction) dismiss();
   ++panelNumber;
   activeView = view;
@@ -448,8 +450,19 @@ function platformPicker(container: HTMLElement) {
     return b;
   }));
 }
+// Use the saved layout for this computer. The OS preference remains
+// the default for unsaved devices and older profiles.
+let draftLayout: string | undefined;
+function activeLayout() {
+  return !demo && draftLayout && Keys.layouts.includes(draftLayout) ? draftLayout : (opts[layoutKey()] || "ES");
+}
 function setLayout(code: string) {
   if (!Keys.layouts.includes(code)) return;
+  if (!demo) {
+    draftLayout=code;
+    if (online) saveItem(profiles[profileKey()].host,provider,currentUser);
+    else pickedOS=true;
+  }
   opts[layoutKey()] = code;
   save("opts", opts);
   selectOS(targetOS, false, true);
@@ -468,7 +481,7 @@ function chooseTarget() {
   section.append(done);
 }
 function renderTarget() {
-  $("selectedTarget").textContent = osName() + " · " + (opts[layoutKey()] || "ES");
+  $("selectedTarget").textContent = osName() + " · " + activeLayout();
   if (!online) return;
   const host = profiles[profileKey()]?.host || "";
   const title = demo ? tr("Prueba · ") + family() : matchingItem(host)?.name || host || family();
@@ -484,6 +497,7 @@ function selectOS(value: string, persist: boolean, silent = false) {
   windows = value === "win";
   android = value === "android";
   if (persist) {
+    draftLayout=undefined;
     pickedOS = true;
     save("os", value);
     if (online && !demo) {
@@ -618,7 +632,7 @@ function typeSymbol(c: string) {
     return toast(tr("Espera a que estén disponibles el vídeo y los controles."));
   post("vibrate");
   try {
-    if (!keys.character(c,opts[layoutKey()] || "ES",targetOS)) toast(tr("Sin conexión de teclado."));
+    if (!keys.character(c,activeLayout(),targetOS)) toast(tr("Sin conexión de teclado."));
   } catch (error) { toast(errorText(error)); }
 }
 $("quickAt").onclick = () => typeSymbol("@");
@@ -631,7 +645,7 @@ $("layouts").onclick = () => showLayoutPicker();
 function drawKeys() {
   const keyboardSession = keys;
   if (!keyboardSession || $("keys").hidden) return;
-  const toggle=$("symbolKeys"), layout=opts[layoutKey()] || "ES";
+  const toggle=$("symbolKeys"), layout=activeLayout();
   const picker=$("layouts");
   picker.replaceChildren(el("span",layout));
   picker.insertAdjacentHTML("beforeend",icon("down"));
@@ -712,7 +726,7 @@ function physical(e: PhysicalKey, down: boolean) {
   // macOS Unicode events (including KeePassXC Auto-Type) can report virtual
   // key 0, i.e. KeyA, for every character. Even "a" needs mapping on AZERTY.
   // Ordinary hardware shortcuts, Tab and Enter stay on the physical path.
-  const layout = opts[layoutKey()] || "ES";
+  const layout = activeLayout();
   if (desktopClient && window.CieloPlatform === "darwin" && e.code === "KeyA" &&
       !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.key &&
       (e.key !== "a" || (Keys.supports("a",layout,targetOS) && Keys.textPlan("a",layout,targetOS)[0][0] !== "KeyA")) &&
@@ -823,6 +837,7 @@ function appEvent(type: string, ...args: unknown[]) {
   } else if (type === "physical" && typeof a === "string" && typeof b === "boolean") physical({ code: a, preventDefault() {} }, b);
   else if (type === "release") keys?.releaseAll();
   else if (type === "background" && online) {
+    if (activeView==="local-ocr" || activeView==="text") dismiss();
     stopExtras();
     keys?.releaseAll();
     if (want.mic || want.camera) {
@@ -1109,6 +1124,9 @@ async function exit() {
     ))
   )
     return;
+  closeSession();
+}
+function closeSession() {
   stopExtras();
   epoch++;
   CieloTuning.stop();
@@ -1211,6 +1229,14 @@ async function cameraSettings() {
   metrics.id = "cameraStats";
   section.append(metrics);
   reportCamera();
+  const preview = row("eye", tr("Vista previa de tu cámara"), tr("Ocultar la vista previa no apaga la cámara."), () => {
+    opts.noPreview = !opts.noPreview;
+    save("opts", opts);
+    renderTools();
+    preview.setAttribute("aria-pressed", String(!opts.noPreview));
+    if (preview.lastElementChild) preview.lastElementChild.outerHTML = icon(opts.noPreview ? "plus" : "check");
+  }, !opts.noPreview);
+  preview.setAttribute("aria-pressed", String(!opts.noPreview));
   row("switch", tr("Girar imagen 90°"), opts.trim ? tr("Corrección · ") + opts.trim*90 + "°" : tr("Giro automático"), () => {
     opts.trim = ((opts.trim || 0) + 1) % 4;
     cameraTrim(opts.trim);
@@ -1310,25 +1336,53 @@ function forgetPasswordRow() {
   });
 }
 
+// Collect the rows emitted by the synchronous panel helpers into a native
+// disclosure. Only a user's toggle changes the default. A search can reveal
+// one control without changing the next visit or any KVM preferences.
+function advancedSettings(panel: "settings" | "tools" | "video", hint: string, render: () => void) {
+  const start = section.childElementCount;
+  render();
+  const controls = Array.from(section.children).slice(start);
+  if (!controls.length) return;
+  const group = el("details", null, "advancedSettings");
+  const summary = el("summary", null, "item");
+  const label = el("span", tr("Configuración avanzada"), "grow");
+  label.append(el("span", hint, "sub"));
+  summary.id = "advancedToggle";
+  summary.innerHTML = icon("sliders");
+  summary.append(label);
+  summary.insertAdjacentHTML("beforeend", icon("chevron"));
+  const key = "advanced." + panel;
+  group.open = get<unknown>(key, false) === true;
+  summary.onclick = event => {
+    event.preventDefault();
+    group.open = !group.open;
+    try { save(key, group.open); } catch (_) { /* Storage may be unavailable. */ }
+    if (group.open) summary.scrollIntoView({block:"start"});
+  };
+  group.append(summary, ...controls);
+  section.append(group);
+}
+
 function settings() {
+  // Changing the target or pointer options redraws this sheet in place.
+  const scroll = activeView === "settings" ? $("sheet").scrollTop : 0;
   sheet(tr("Ajustes"), "settings");
-  Journey.sessionRows();
+  const basic = el("h3", tr("Ajustes básicos"));
+  basic.id = "basicSettings";
+  section.append(basic);
+  videoEntry();
+  CieloTuning.entry();
+  if (DeviceSupport.media("camera")) row("camera", tr("Cámara y calidad"), cameraLabel() + " · " + qualityNames[want.quality ?? "auto"], cameraSettings).id = "cameraSettings";
+  storageEntry();
+  Journey.supportRow();
+  deviceSettings("settings");
+  heading(tr("Pantalla y ratón"));
   row("fit", tr("Reajustar pantalla"), samsung ? tr("Reajustar al pasar de DeX al móvil o al monitor") : tr("Volver a encajar el vídeo en la ventana"), () => {
     dismiss();
     post("refreshDisplay");
   }).id = "refreshDisplay";
   if (!demo) row("mouse",tr("Alinear el ratón"),tr("Corregir desfase de posición y escala"),pointerPanel).id="alignPointer";
-  row("extra", tr("Herramientas de {0}", family()), tr("Vídeo, encendido, texto y consola"), toolbox);
-  forgetPasswordRow();
-  CieloTuning.entry();
-  row("globe", tr("Idioma de la interfaz"), CieloI18n.names[CieloI18n.language], languagePicker).id = "languageSettings";
-  heading(tr("Equipo que controlas"));
-  const picker = el("div", null, "switch os targets");
-  platformPicker(picker);
-  section.append(picker);
-  layoutPicker();
-  row("edit", tr("Atajos de {0}", osName()), favorites.length === 1 ? tr("1 acción rápida") : tr("{0} acciones rápidas", favorites.length), editShortcuts);
-  if (android) row("info", tr("Conectar un Android"), tr("HDMI y control por USB"), androidHelp);
   if (spen()) row("mouse", tr("Clic derecho con el S Pen"), tr("Mantén la punta quieta sobre la pantalla"), () => toggle("noPenHold"), !opts.noPenHold);
   if (!desktopClient) row(
     "mouse",
@@ -1336,39 +1390,21 @@ function settings() {
     opts.pad ? tr("Desliza para mover. Toca para hacer clic.") : tr("El cursor va al punto que tocas."),
     () => toggle("pad"),
   );
-
-
-  if (jet()) {
-    if (!demo) row("activity", tr("Diagnóstico"), tr("Vídeo, WebRTC y USB"), jetDiagnostics);
-  }
-  if (DeviceSupport.media("camera")) {
-  heading(tr("Videoconferencia"));
-  row("camera", tr("Cámara y calidad"), cameraLabel() + " · " + qualityNames[want.quality ?? "auto"], cameraSettings).id = "cameraSettings";
-  row(
-    "eye",
-    tr("Vista previa de tu cámara"),
-    tr("Local, en la esquina inferior derecha"),
-    () => {
-      opts.noPreview = !opts.noPreview;
-      save("opts", opts);
-      renderTools();
-      settings();
-    },
-    !opts.noPreview,
-  );
-  }
   if (!desktopClient) row("help", spen() ? tr("Gestos y S Pen") : tr("Gestos y ratón"), tr("Zoom, arrastre y clic derecho"), gestures);
-  if (!demo && !jet()) {
-    row("activity", tr("Diagnóstico"), tr("Vídeo, sonido y USB"), diagnostics);
-    if (DeviceSupport.check("video.reconnect")) row("reload", tr("Reiniciar vídeo y audio"), tr("Apaga la cámara y el micrófono"), () => {
-      if (!call || !online || jet() || !DeviceSupport.check("video.reconnect")) return;
-      dismiss();
-      call.stop();
-      want.mic = want.camera = false;
-      startConference();
-    });
-  }
+
+  heading(tr("Equipo que controlas"));
+  const picker = el("div", null, "switch os targets");
+  platformPicker(picker);
+  section.append(picker);
+  layoutPicker();
+  row("edit", tr("Atajos de {0}", osName()), favorites.length === 1 ? tr("1 acción rápida") : tr("{0} acciones rápidas", favorites.length), editShortcuts);
+  if (android) row("info", tr("Conectar un Android"), tr("HDMI y control por USB"), androidHelp);
+  heading(tr("Sesión y ayuda"));
+  row("globe", tr("Idioma de la interfaz"), CieloI18n.names[CieloI18n.language], languagePicker).id = "languageSettings";
+  Journey.sessionRows();
+  row("extra", tr("Herramientas de {0}", family()), tr("Vídeo, encendido, texto y consola"), toolbox);
   CieloSearch.attach("settings");
+  $("sheet").scrollTop = scroll;
   function toggle(k: "pad" | "noPenHold") {
     opts[k] = !opts[k];
     save("opts", opts);

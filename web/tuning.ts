@@ -128,14 +128,29 @@ const CieloTuning = (() => {
   }
   function buffer(receiver: RTCRtpReceiver) {
     if (receiver?.track?.kind !== "video" || !("jitterBufferTarget" in receiver)) return;
-    try {receiver.jitterBufferTarget = config.buffer === -1 ? null : config.buffer;} catch (_) {}
+    const delay=CieloStreaming.playout(config.buffer);
+    try {receiver.jitterBufferTarget = delay === -1 ? null : delay;} catch (_) {}
+  }
+  // Share how the computer is controlled, but keep jitter, FEC and
+  // idle schedules on their original network. Never copy session consent.
+  function shareInput(from:SavedDevice,to:SavedDevice) {
+    const source=get(storageKey(from),null);
+    if (!source) return;
+    const {angle,fastKeys,hideCursor,right,rate,axis}=clean(source);
+    const destination=storageKey(to);
+    save(destination,{...clean(get(destination,null)),angle,fastKeys,hideCursor,right,rate,axis});
   }
   function store() {
     config = clean(config);
-    if (key) save(key, config);
+    if (!key) return;
+    save(key, config);
+    const item=matchingItem(profiles[profileKey()].host);
+    const peer=item && partner(item,savedList());
+    if (item && peer && key===storageKey(item)) shareInput(item,peer);
   }
   function start() {
     stop();
+    CieloStreaming.start();
     const host = profiles[profileKey()]?.host;
     key = !demo && host ? storageKey({network:net,provider,host}) : null;
     config = clean(key && get(key,null) || {axis:opts.reverse ? "both" : "normal", hideCursor:!desktopClient});
@@ -151,6 +166,7 @@ const CieloTuning = (() => {
     badge = null;
   }
   function stop() {
+    CieloStreaming.stop();
     disarm();
     latest = key = null;
     reset();
@@ -303,36 +319,8 @@ const CieloTuning = (() => {
     },!!opts.ctrl);
   }
 
-  function meter() {
-    const pc=call?.peers?.video?.pc;
-    if (!pc?.getStats) return;
-    const visible=currentPanel();
-    const output=el("p",tr("Midiendo la tasa de bits del vídeo…"),"tuningMeter");
-    section.append(output);
-    let last: VideoSample | undefined;
-    const sample = async () => {
-      if (!visible() || pc!==call?.peers?.video?.pc) return;
-      try {
-        const stats=await pc.getStats();
-        if (!visible()) return;
-        stats.forEach(s=>{
-          if (s.type!=="inbound-rtp" || s.kind!=="video" || !Number.isFinite(s.bytesReceived)) return;
-          const speed=rateMbps(last,s); last=s;
-          if (speed===null) return;
-          const parts=[tr("Recibido · {0} Mb/s",speed.toFixed(2))];
-          if (s.framesPerSecond) parts.push(s.framesPerSecond+" fps");
-          if (s.packetsReceived>0 && s.packetsLost>=0) {
-            parts.push(tr("{0} % perdido",(100*s.packetsLost/(s.packetsReceived+s.packetsLost)).toFixed(1)));
-          }
-          output.textContent=parts.join(" · ");
-        });
-        setTimeout(sample,1500);
-      } catch (_) {output.hidden=true;}
-    };
-    sample();
-  }
   function display() {
-    meter();
+    CieloStreaming.display();
     heading(tr("Giro de la imagen local"));
     const rotation=el("div",null,"switch");
     rotation.id="localRotation";
@@ -352,17 +340,21 @@ const CieloTuning = (() => {
       rotation.append(b);
     }
     section.append(rotation);
+  }
+
+  function displayAdvanced() {
     if (demo) return;
     const pc=call?.peers?.video?.pc;
     const receiver=pc?.getReceivers?.().find(r=>r.track?.kind==="video");
     if (receiver && "jitterBufferTarget" in receiver) {
       heading(tr("Latencia de reproducción"));
       const select=choices([[tr("Automático"),-1],[tr("Respuesta rápida"),0],[tr("Imagen fluida"),100]],
-        config.buffer,tr("Latencia de reproducción"));
+        CieloStreaming.playout(config.buffer),tr("Latencia de reproducción"));
       select.id="playout";
       select.onchange=()=>{
         config.buffer=pick(+select.value,[-1,0,100],-1);
         store();
+        CieloStreaming.manualBuffer();
         buffer(receiver);
       };
     }
@@ -387,14 +379,11 @@ const CieloTuning = (() => {
 
   function bitrate(stream: CometStream) {
     const {desired_fps,h264_bitrate}=stream.params;
-    const limits=stream.limits || {};
-    const min=Math.max(500,Math.ceil(limits.h264_bitrate?.min ?? 500));
-    const max=Math.min(20000,Math.floor(limits.h264_bitrate?.max ?? 20000));
-    const rates=[15,24,30,50,60].filter(n=>n>=(limits.desired_fps?.min ?? 0) && n<=(limits.desired_fps?.max ?? 60));
-    const supported=!!rates.length && min<=max && Number.isFinite(h264_bitrate);
+    const {min,max,rates,supported}=CieloStreaming.bounds(stream);
     DeviceSupport.set("video.bitrate",supported);
     DeviceSupport.set("video.fps",supported);
     if (!supported || !DeviceSupport.check("video.bitrate") || !DeviceSupport.check("video.fps")) return;
+    CieloStreaming.controls(stream);
     exclusive(tr("Codificación H.264"),"gl",tr("Elige la tasa de bits del vídeo remoto y el máximo de fotogramas por segundo. El firmware puede imponer límites inferiores."));
     const fps=choices(rates.map(n=>[n+" fps",n]),desired_fps,tr("Fotogramas por segundo"));
     fps.id="glFPS";
@@ -418,7 +407,7 @@ const CieloTuning = (() => {
     section.append(btn(tr("Aplicar calidad"),()=>{
       if (!rate.checkValidity()) throw Error(tr("Usa un valor entre {0} y {1} kb/s.",min,max));
       const values={fps:+fps.value,kbps:+rate.value};
-      return confirmed(tr("Calidad de vídeo"),values.fps+" fps · "+values.kbps+" kb/s",()=>gl("video",values));
+      return CieloStreaming.manualQuality(values.fps+" fps · "+values.kbps+" kb/s",()=>gl("video",values));
     },"secondary"));
   }
 
@@ -429,7 +418,7 @@ const CieloTuning = (() => {
     window.addEventListener("pagehide",stop);
   }
   return {entry, panel, schedulePanel, start, stop, input, button, turned, orient, modKey, physical, reset,
-    storageKey, clean, scheduled, inverse, wheel, rateMbps, buffer, display, bitrate,
-    get hideCursor(){return config.hideCursor;}, get fec(){return config.fec;}};
+    storageKey, shareInput, clean, scheduled, inverse, wheel, rateMbps, buffer, display, displayAdvanced, bitrate,
+    get angle(){return config.angle;}, get hideCursor(){return config.hideCursor;}, get fec(){return config.fec;}};
 })();
 if (typeof module!=="undefined") module.exports=CieloTuning;

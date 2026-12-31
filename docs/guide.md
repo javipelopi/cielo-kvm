@@ -66,7 +66,7 @@ For guided setup, choose **Set up step by step** on a fresh installation. You ca
 | KVM model | Connection | Leave Auto on unless identification fails. This selects the device protocol. |
 | Network | Connection | Groups saved addresses. Cielo suggests Tailscale for its IPv4 range and names ending in `.ts.net`. For subnet routes or short MagicDNS names, choose the group yourself. The operating system handles routing. |
 | Target OS | Remote computer or the session title | Changes keys and shortcuts for the device connected to the KVM. Cielo remembers the target for each saved address. |
-| Keyboard layout | Remote computer, Settings or the virtual keyboard | Sets the input layout for that target OS across saved KVMs. Tap the layout name to [search the catalog](#find-a-keyboard-layout). |
+| Keyboard layout | Remote computer, Settings or the virtual keyboard | Cielo saves this layout with the computer and uses it as the default for new computers with that OS. Tap the layout name to [search the catalog](#find-a-keyboard-layout). |
 | Camera, audio and USB | Session toolbar | Available controls depend on the KVM and firmware. Use More for additional tools. |
 
 <p>
@@ -97,6 +97,17 @@ After you connect, Cielo saves the device in **My KVMs** beside the address fiel
 - Select a device to start verification and connect.
 - To save a KVM before you connect, enter its address, open the list, name the KVM and save it.
 - Open **•••** beside a device to rename it, change its target profile, edit the address in the connection form or forget the device.
+
+### Use LAN and Tailscale for the same computer
+
+1. Sign in to the KVM over HTTPS, then disconnect. Open **My KVMs → ••• → Link another address**.
+2. Enter its address on the other network or choose an existing entry. Check that both addresses belong to the same physical KVM before selecting **Link addresses**. Cielo keeps the first name, OS and keyboard layout and combines pointer profiles by resolution. Mouse controls, screen rotation and key release preferences also follow the computer. Each address keeps its own network tuning, username, certificate and saved password.
+3. Select the new address under **LAN and Tailscale**. Check its certificate independently and sign in. **Test both addresses** shows the time for a verified status check, including connection setup. An unpaired address can’t win automatic selection.
+4. Next time, choose the computer in **My KVMs** or **Quick connect**. Cielo tries both verified addresses together and uses the first response. If neither responds, Cielo tries the selected address through the normal sign-in screen. To force a particular route for a session, select its address under **•••**.
+
+If both video and controls stop and only the other verified address responds, Cielo can switch networks while the session is visible and idle. Sign in at the new address, using biometrics if configured. Cielo never forwards a password, session cookie or pending keystrokes from the previous connection. Camera and microphone stay off.
+
+**Unlink addresses** keeps two independent entries and copies of the shared calibrations. **Forget this address** clears the displayed address and its trust data. A JetKVM connection over HTTP stays separate.
 
 ### Sign in with biometrics on Android
 
@@ -138,7 +149,13 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 
 ## Find a control
 
-Open **More** or **Settings** during a session. Either search field checks both menus. Type a name or abbreviation. The path under each result tells you where to find it. Click a result or use the arrow keys and Enter. Cielo opens the panel and highlights the control. You decide whether to change the setting or run the command.
+During a session, open **Settings**. Under **Basic settings** you can adjust the video, mouse, keyboard and camera, open a virtual drive or troubleshoot the connection. To hide your camera preview, open **Camera and quality**. Hiding the preview leaves the camera on.
+
+Expand **Advanced settings** in **Settings** or **More** for USB configuration, diagnostics and other device controls. Choose **Advanced video settings** for options such as EDID, playback latency, FEC on Comet or codec selection on JetKVM. You can also expand **Advanced settings** inside **Video and display**.
+
+Cielo remembers which sections you opened or closed on this client. Searching can reveal a hidden control for one visit without changing your preference.
+
+The search field in **More** or **Settings** checks both menus. Type a name or abbreviation. The path under each result tells you where to find it. Click a result or use the arrow keys and Enter. Cielo opens the panel and highlights the control. You decide whether to change the setting or run the command.
 
 For example, search for `EDID` to open the monitor editor, `jiggle` to see the schedule or `scroll direction` to locate the scrolling preference. Searching for `Portuguese` opens the layout picker with that filter ready. Options depend on the session and KVM. Press Escape or clear the text to return to the menu. Searches run locally and do not send keystrokes to the remote computer.
 
@@ -173,6 +190,10 @@ Use the 177 **XKB** profiles with the matching PC input source, usually on Linux
 | Set up the keyboard | Select the active input layout on the target. Virtual modifiers apply to the next key. The pencil on the shortcut bar lets you create and reorder shortcuts. |
 | Send special keys or text | **More** includes F1–F12, navigation keys and text entry. BIOS shortcuts vary by manufacturer. Text entry simulates keystrokes in the focused field. Check tabs and line breaks. Some layouts cannot represent every character. |
 
+## Paste or copy text
+
+Open **More → Type text** to preview a local draft, check unsupported characters and choose a typing speed. To copy from the remote computer, choose **More → Copy text from an area** and drag over the text in the frozen frame. Check recognition errors before copying. The [clipboard guide](clipboard.md) explains the offline English model, cancellation and the alternative Comet firmware mode.
+
 ## Type symbols and use macOS Auto-Type
 
 In **Remote computer**, choose the system and keyboard layout of the computer you’re controlling. For example, if you use a Mac to control a Windows PC with a Spanish keyboard, choose **Windows** and **ES**. Changing the app language leaves these settings alone.
@@ -188,13 +209,13 @@ In **Remote computer**, choose the system and keyboard layout of the computer yo
 1. Select the target OS. If you control a Windows computer from a Mac, select **Windows**.
 2. Open **Settings → Align pointer** and start calibration. Wait for the remote pointer to stop. Mark its tip inside the image, then repeat at the second position. Cielo keeps both clicks local.
 3. Name the computer and save the profile. Check the center and all four corners of the screen. The calibration corrects position and scale on both axes for absolute input. Choose **No correction** to use the original coordinates again.
-4. Cielo remembers the last calibration you used for each combination of KVM address, model, target OS and incoming video resolution. If two computers share those settings, save a profile for each one and switch by name. LAN and Tailscale addresses have separate profiles.
+4. Cielo remembers the last calibration you used for each combination of KVM address, model, target OS and incoming video resolution. If two computers share those settings, save a profile for each one and switch by name. Linked LAN and Tailscale addresses share pointer profiles.
 
 ## Edit the monitor EDID
 
 See [Cielo display profiles](display-profiles.md) for Mac scaling, experimental ultrawide timings and examples for each KVM.
 
-Open **More → Video and display → Monitor EDID** and save the current EDID. Under **Cielo presets**, choose **Match my display** or a specific resolution. The preview shows the estimated local display size, incoming video and proposed full-screen fit. Choose **Load into editor**, review the summary, then select **Apply custom profile** and confirm. You can also import a 128-byte or 256-byte binary file or edit the hexadecimal text.
+Open **More → Video and display → Advanced settings → Monitor EDID** and save the current EDID. Under **Cielo presets**, choose **Match my display** or a specific resolution. The preview shows the estimated local display size, incoming video and proposed full-screen fit. Choose **Load into editor**, review the summary, then select **Apply custom profile** and confirm. You can also import a 128-byte or 256-byte binary file or edit the hexadecimal text.
 
 Changing EDID can interrupt the HDMI signal. Keep a second way to reach the target. Cielo stores the previous profile locally when it can read and validate it.
 
@@ -246,7 +267,7 @@ If you need help, choose **Report without identifiers** and review the JSON befo
 
 ## Troubleshoot a connection
 
-Open diagnostics in Settings to inspect the control channel, USB devices and video.
+Open **Settings → Advanced settings → Diagnostics** to inspect the control channel, USB devices and video.
 
 - No video from the target? Check HDMI first. On Comet, also check WebRTC FEC.
 - Video works but input doesn’t? Check the USB data cable and USB settings.

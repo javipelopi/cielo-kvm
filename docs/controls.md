@@ -25,7 +25,28 @@ The schedule runs on your client. It has no background service or firmware task.
 
 ## Video
 
-Open **Bandwidth and display** to check the incoming video bitrate, frame rate and packet loss when available. The meter counts the WebRTC video bytes you receive over time. It leaves out audio, uploads and network overhead, so it can’t tell you the total connection speed.
+Select the network and resolution under the session title, or open **Bandwidth and display**. The dot turns amber when Cielo sees sustained packet loss or jitter. The meter shows incoming video bitrate, frame rate, recent packet loss and jitter when available. Jitter measures how much packet arrival times vary. The meter leaves out audio, uploads and network overhead.
+
+### Choose a streaming mode
+
+Open **Streaming mode**, choose a preset and review the proposed settings. **Apply mode** asks for confirmation because a change on the KVM can affect other viewers. The KVM keeps its last quality setting after you disconnect. Cielo starts each new session in **Custom** and only starts automatic adjustments with your approval.
+
+| Mode | Comet Pro target | JetKVM target |
+| --- | --- | --- |
+| Automatic | Starts at 4,500 kb/s and 30 fps. Can step down to 1,500 kb/s and 15 fps or up to 9,000 kb/s and 50 fps. | Starts at Medium and can switch to Low or High. |
+| Productivity | 8,500 kb/s and 24 fps for sharp text | High |
+| Low latency | 3,500 kb/s and 50 fps | Medium |
+| Multimedia | 12,000 kb/s and 60 fps for smooth motion | High |
+| Data saver | 1,000 kb/s and 15 fps | Low |
+| Custom | Set bitrate and frame rate yourself. | Choose Low, Medium or High. |
+
+Cielo respects the limits the Comet reports. Actual bitrate and frame rate depend on the video source and network. Low latency and Multimedia also request a local playback buffer of 0 ms and 100 ms respectively on supported clients. You can override this in **Playback latency**.
+
+**Automatic** needs live WebRTC statistics. Cielo samples about every two seconds and waits at least 14 seconds between adjustments. It lowers quality after two poor samples and raises it after six good ones. It ignores idle periods with too few packets, pauses while the app is hidden and checks the current KVM quality before making another change. If another viewer has changed the setting or the video connection is replaced, Cielo stops adjusting.
+
+To stop, select **Stop adjusting automatically** or apply a manual quality setting. Stopping leaves the last encoder setting on the KVM. Reconnecting, importing preferences or opening the panel never starts automatic adjustments.
+
+### Manual controls
 
 | Control | Comet Pro | JetKVM |
 | --- | --- | --- |

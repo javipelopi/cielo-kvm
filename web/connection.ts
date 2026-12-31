@@ -3,6 +3,7 @@
 // The verification state is valid for one connection attempt and its sign-in retries.
 interface VerifiedDevice {host: string; provider: Provider; biometric: boolean}
 let verified: VerifiedDevice | null = null, networkChosen = false, manualSignIn = false, modelChosen = false;
+let allowHandoff=false;
 const modelName = (value: string) => value === "gl" ? "Comet" : value === "jet" ? "JetKVM" : tr("Auto");
 const networkName = () => net === "tail" ? "Tailscale" : tr("Red local");
 function inferNetwork(host: string): NetworkName {
@@ -23,6 +24,7 @@ function changeNet(network: NetworkName, draft?: string, selection?: SavedDevice
   if (item && item.provider !== "auto" && providers.includes(item.provider)) provider = item.provider;
   if (item && item.mode !== "auto" && providers.includes(item.mode)) mode = item.mode;
   currentUser = item?.user || "admin";
+  draftLayout=item?.layout;
   selectOS(item?.os || get("os." + profileKey(), get("os", "mac")), false);
   $("options").open = false;
   refreshConnection();
@@ -81,15 +83,21 @@ function updateDraft() {
   const saved = item?.provider;
   provider = mode !== "auto" ? mode : saved === "jet" ? "jet" : "gl";
   currentUser = item?.user || "admin";
-  if (item && !pickedOS) selectOS(item.os, false);
+  if (!pickedOS) {
+    draftLayout=item?.layout;
+    selectOS(item?.os || targetOS, false);
+  }
   refreshConnection();
 }
 function setupConnection() {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-net],[data-provider]")) b.onclick = () => {
     if (busy || online || verified) return;
     if (b.dataset.net) {
+      const selected=matchingItem($("host").value.trim());
+      const peer=selected && partner(selected,savedList());
       networkChosen = true;
       net = b.dataset.net === "tail" ? "tail" : "lan";
+      if (peer && peer.network===net) $("host").value=peer.host;
     } else {
       modelChosen = true;
       mode = b.dataset.provider === "jet" ? "jet" : b.dataset.provider === "gl" ? "gl" : "auto";
@@ -219,9 +227,35 @@ async function signIn(unlock: boolean) {
   start(false);
   if (remember && !r.saved) toast(tr("Has iniciado sesión, pero no se ha guardado la contraseña."));
 }
+// Route checks run in isolated native clients. Only the selected origin
+// enters identify(), which still performs the complete trust and model check.
+async function routeAvailable(item: SavedDevice) {
+  if (!secureAddress(item) || item.provider==="auto") return false;
+  try {
+    return await Promise.race([request("route",{host:item.host,provider:item.provider}),
+      sleep(4000).then(()=>false)])===true;
+  } catch { return false; }
+}
+async function chooseRoute(item: SavedDevice, other: SavedDevice) {
+  setConnectionStatus(tr("Comprobando LAN y Tailscale…"));
+  const winner=await Promise.any([item,other].map(async endpoint=>{
+    if (await routeAvailable(endpoint)) return endpoint;
+    throw Error();
+  })).catch(()=>item);
+  const list=savedList();
+  const current=list.find(d=>sameEndpoint(d,item));
+  const peer=current && partner(current,list);
+  if (!current || !peer || !sameEndpoint(peer,other) || current.provider!==item.provider)
+    throw Error(tr("Este KVM ya no figura en Mis KVM."));
+  if (winner===other) {
+    const os=targetOS, keep=pickedOS, layout=draftLayout;
+    changeNet(peer.network,peer.host,peer);
+    if (keep) { selectOS(os,true); draftLayout=layout; renderTarget(); }
+  }
+}
 async function connect(e: SubmitEvent) {
   e.preventDefault();
-  const host = $("host").value.trim();
+  let host = $("host").value.trim();
   if (busy || online || activeView || !host) return;
   busy = true;
   $("troubleshoot").hidden = true;
@@ -234,6 +268,13 @@ async function connect(e: SubmitEvent) {
     if (verified) {
       await signIn(false);
     } else {
+      const selected=matchingItem(host);
+      const peer=selected && !networkChosen && !modelChosen && !manualSignIn && partner(selected,savedList());
+      allowHandoff=!!peer;
+      if (selected && peer) {
+        await chooseRoute(selected,peer);
+        host=$("host").value.trim();
+      }
       verified = await identify(host);
       if (!verified) { post("disconnect"); return; }
       const item = matchingItem(host), user = jet() ? "" : currentUser;
