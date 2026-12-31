@@ -6,6 +6,12 @@ Tap the information icon in **More** to check which features your KVM supports. 
 
 See the [user guide](guide.md) to set up Cielo or the [development guide](../DEVELOPMENT.md) to build and test it.
 
+<!-- compatibility:start -->
+[Compare your setup](https://cielokvm.com/compatibility/) · [Comet Pro GL-RM10](support/gl-rm10.md) · [Original JetKVM](support/jet-original.md) · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)
+
+Cielo 0.10.0 covers 104 features. Choose a profile above for all platforms. The setup notes below explain how to use the controls.
+<!-- compatibility:end -->
+
 ## Connections and controls
 
 | Feature | GLKVM · Comet Pro | Original JetKVM |

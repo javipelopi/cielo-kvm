@@ -609,8 +609,11 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
             case "shareTest":
                 try {
                     String text = a.getString("text");
-                    if (!foreground || !hasWindowFocus() || text.length() > 16384
-                            || !"cielo-tests-v1".equals(new JSONObject(text).getString("schema")))
+                    if (!foreground || !hasWindowFocus() || text.length() > 64 * 1024)
+                        throw new IllegalArgumentException();
+                    String schema = new JSONObject(text).getString("schema");
+                    if (!"cielo-tests-v2".equals(schema)
+                            && !("cielo-tests-v1".equals(schema) && text.length() <= 16384))
                         throw new IllegalArgumentException();
                     Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, text);

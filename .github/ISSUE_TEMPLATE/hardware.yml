@@ -9,12 +9,14 @@ body:
     id: hardware
     attributes:
       label: KVM model and firmware version
+      description: Include the hardware revision if known. On JetKVM list the app and system versions separately. Leave out serial numbers.
     validations:
       required: true
   - type: input
     id: client
     attributes:
       label: Cielo version and client OS
+      description: Include the exact release or commit and installation source, such as the GitHub APK or Google Play.
     validations:
       required: true
   - type: input
@@ -31,6 +33,20 @@ body:
         - LAN
         - Tailscale
         - Offline practice
+  - type: input
+    id: feature
+    attributes:
+      label: Feature or check
+      description: Use the name in Cielo or the feature ID from your report. Mention any required accessory.
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: What happened on your hardware?
+      options:
+        - Worked
+        - Failed
+        - Mixed results
+        - Could not test on hardware
   - type: textarea
     id: result
     attributes:
@@ -38,3 +54,9 @@ body:
       description: What did you expect to happen? List the steps we can follow. If you changed displays, include which display you started on, where you moved the session and the window size.
     validations:
       required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Testing assistant report (optional)
+      description: Review the JSON before pasting it here. The issue is public. Never paste a settings backup or connection logs.
+      render: json

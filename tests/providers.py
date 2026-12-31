@@ -22,7 +22,8 @@ with sync_playwright() as pw:
         if (!a.id) return;
         ops.push(a);let result={ok:true};
         if (a.op==='probe' && a.provider==='auto') result.provider='gl';
-        if (a.action==='params') result={privacy_enable:false};
+        if (a.action==='identity') result={model:'rm10',version:'1.10.3'};
+        if (a.action==='params') result=window.noPrivacy ? {} : {privacy_enable:false};
         if (a.action==='stream') result={params:{desired_fps:30,h264_bitrate:4000}};
         if (a.action==='finger') result={exist:true};
         if (a.action==='ocr') result={text:'<em>plain</em>'};
@@ -114,6 +115,7 @@ with sync_playwright() as pw:
           remoteCalls.push([method,params]);
           switch(method){
             case 'getUsbDevices':return this.devices;
+            case 'getLocalVersion':return {appVersion:'0.5.12',systemVersion:'1.2.3'};
             case 'checkUsbDevices':return {fits:true};
             case 'setUsbDevices':this.devices=params.devices;return true;
             case 'getVirtualMediaState':return this.mounted || null;
@@ -135,10 +137,32 @@ with sync_playwright() as pw:
     assert page.is_visible('#editUser')
     assert not value("ops.some(a=>a.op==='login' || 'pass' in a)")
     click('#join')
-    click('#t-extra');click('#videoTool')
+    page.wait_for_function("DeviceSupport.privacyControl() && DeviceSupport.context().model==='gl-rm10'")
+    click('#t-extra')
+    before=value("ops.length")
+    page.fill('#menuSearch','Privacidad HDMI')
+    page.wait_for_selector('#menuMatch0')
+    assert value("ops.length") == before
+    click('#menuMatch0')
     tap('Ocultar monitor local')
     tap('Cancelar')
     assert not value("ops.some(a=>a.action==='privacy')")
+    # A successful read without the switch removes both paths to this command.
+    value("window.noPrivacy=true")
+    click('#t-extra');click('#videoTool')
+    page.wait_for_selector('#edidTool')
+    assert not page.locator('#contents button').filter(has_text='Ocultar monitor local').count()
+    click('#close')
+    click('#t-extra')
+    page.fill('#menuSearch','Privacidad HDMI')
+    assert not page.locator('#menuMatch0').count()
+    click('#close')
+    value("compatibility()")
+    page.wait_for_selector('#capabilities [data-feature="video.privacy"]')
+    assert value("DeviceSupport.context().facts['video.privacy']===false")
+    page.select_option('#capabilityModel','jet-original')
+    assert value("provider==='gl' && DeviceSupport.context().model==='gl-rm10'")
+    click('#close')
     click('#t-extra');tap('Leer texto de la pantalla')
     assert page.locator('#contents textarea').input_value()=='<em>plain</em>'
     click('#close')
@@ -157,6 +181,10 @@ with sync_playwright() as pw:
     page.fill('#pass','test-not-persisted')
     click('#join')
     page.wait_for_selector('#t-camera')
+    page.wait_for_function("DeviceSupport.context().firmware==='0.5.12'")
+    assert value("DeviceSupport.context().model==='' && DeviceSupport.details().systemVersion==='1.2.3'")
+    assert value("!DeviceSupport.privacyControl() && !DeviceSupport.check('display.ocr')")
+    assert value("DeviceSupport.context().configured['video.camera']===false")
     assert value("ops.filter(a=>a.op==='login' && a.pass==='test-not-persisted').length===1")
     assert not value("JSON.stringify(localStorage).includes('test-not-persisted')")
     click('#t-camera')

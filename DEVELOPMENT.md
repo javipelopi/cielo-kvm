@@ -189,3 +189,19 @@ Before relying on the client, move the session between displays, check pointer a
 - [GLKVM source code](https://github.com/gl-inet/glkvm)
 - [JetKVM reference release](https://github.com/jetkvm/kvm/tree/release/0.5.12)
 - [JetKVM firmware changelog](https://jetkvm.com/changelog)
+
+## Add a feature or review a hardware report
+
+Edit the feature definitions and four labels in `web/capabilities.ts`. The two rules describe Comet and JetKVM respectively. Use an explicit requirement when the user needs a setting, accessory or permission. Set the first release for new features. Keep the newest published stable build first in `releases`, with each final build listed separately. A new protocol still needs its own driver, identity checks, transport allowlist and fixtures.
+
+`web/device-support.ts` reads per-session facts. A disabled switch still exists. Only a confirmed absence should remove a control. Clear session facts when the connection changes. Never start capture, send input or change settings to test for a feature. Keep confirmations and host-side validation in place.
+
+Run `npm run compatibility` after editing the catalog. Commit the updated README, guide and files in `docs/support`. Each tag preserves the comparison and release differences in its source tree. Run `npm run compatibility:check` to check for drift and stage the static page in `build/pages/compatibility`. The Compatibility workflow tests the site against the homepage assets and updates the comparison directory on the Pages branch.
+
+Keep hardware reports outside the repository. Read the issue and check the model, software versions and actual outcome. For a reviewed report, run the following with the public issue number.
+
+```sh
+node tools/compatibility.cjs --review /path/to/reviewed-report.json 123 community
+```
+
+Inspect the proposed records before copying them into the evidence list in `web/capabilities.ts`. Use `maintainer` only for a test you performed on hardware. Review conflicting results side by side. Practice, skipped and incomplete checks cannot confirm support. A report never changes a rule automatically. Keep simulation evidence separate and link it to the issue describing the fixture. Regenerate the documentation and send the change for review.

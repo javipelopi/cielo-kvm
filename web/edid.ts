@@ -81,7 +81,8 @@ let changingEDID = false;
 async function applyEDID(candidate: string | null, current: string) {
   if (changingEDID || !online || demo) return;
   const id=epoch, key=editorKey();
-  const target = candidate === null && jet() ? "" : readEDID(candidate).hex;
+  if (!DeviceSupport.check("edid.edit") || (candidate===null && !DeviceSupport.check("edid.factory"))) return;
+  const target = candidate === null ? "" : readEDID(candidate).hex;
   const old = validEDID(current);
   if (old?.hex === target) return toast(tr("Ese perfil ya está activo."));
   const customMode = target && CieloDisplays.profiles(provider).some(m =>
@@ -222,10 +223,10 @@ async function edidPanel() {
   }
   const active = validEDID(current), previous = validEDID(get(editorKey(),""));
   note(tr("Perfil actual"),active?.summary || (current ? tr("Cielo no pudo validar el perfil que envió el KVM.") : tr("El KVM no indica que tenga un EDID personalizado.")));
-  if (active) row("download",tr("Guardar EDID actual"),tr("Archivo binario .bin"),()=>exportBlob(new Blob([active.bytes]),"bin"));
-  if (previous && previous.hex !== active?.hex)
+  if (active && DeviceSupport.check("edid.export")) row("download",tr("Guardar EDID actual"),tr("Archivo binario .bin"),()=>exportBlob(new Blob([active.bytes]),"bin"));
+  if (previous && previous.hex !== active?.hex && DeviceSupport.check("edid.restore"))
     row("reload",tr("Recuperar perfil anterior"),previous.summary,()=>applyEDID(previous.hex,current));
-  if (jet()) row("reload",tr("Restaurar EDID de fábrica"),tr("Predeterminado de JetKVM"),()=>applyEDID(null,current));
+  if (DeviceSupport.check("edid.factory")) row("reload",tr("Restaurar EDID de fábrica"),tr("Predeterminado de JetKVM"),()=>applyEDID(null,current));
   const picker=el("input"), edit=el("textarea",null,"toolInput");
   picker.type="file"; picker.hidden=true; picker.accept=".bin,.edid,.txt";
   edit.placeholder=tr("Pega aquí el EDID hexadecimal");

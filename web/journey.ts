@@ -26,15 +26,15 @@ const Journey = (() => {
     if (canOpen()) row("plus",tr("Otra sesión"),tr("Abrir otro KVM en una ventana independiente"),newSession).id="newSession";
   }
   function toolRows() {
-    if (!demo && (desktopClient || jet())) row("monitor",tr("Agentes y API"),desktopClient ? tr("Acceso local mediante MCP") : "JetKVM",agents).id="agents";
+    if (!demo && DeviceSupport.availableAgent()) row("monitor",tr("Agentes y API"),desktopClient ? tr("Acceso local mediante MCP") : "JetKVM",agents).id="agents";
     if (demo) row("pointer",tr("Reto del puntero"),tr("Pulsa los cuatro objetivos"),Practice.challenge);
     else row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health);
   }
   function agents() {
     sheet(tr("Agentes y API"));
-    if (desktopClient && window.openAgentSettings)
+    if (desktopClient && DeviceSupport.check("client.mcp") && window.openAgentSettings)
       row("sliders",tr("Acceso local mediante MCP"),tr("Solo para esta sesión"),()=>window.openAgentSettings?.());
-    if (jet()) {
+    if (DeviceSupport.check("agent.console")) {
       exclusive(tr("Acceso del dispositivo"),"jet",tr("Requiere un firmware compatible. Se administra desde JetKVM."));
       p(tr("En la consola del JetKVM, abre Settings → Agents and API. Concede solo el acceso necesario y revócalo al terminar. Nunca pegues el token en el chat."));
       row("external",tr("Consola local"),"JetKVM",localConsole);

@@ -4,6 +4,8 @@
   "private": true,
   "engines": { "node": ">=22" },
   "scripts": {
+    "compatibility": "node tools/compatibility.cjs",
+    "compatibility:check": "node tools/compatibility.cjs --check",
     "build": "node tools/build-client.mjs",
     "check": "tsc --noEmit && tsc -p desktop --noEmit",
     "test": "cargo test --locked && node --test tests/*.test.cjs mac/tests/*.test.cjs"

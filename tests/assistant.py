@@ -1,6 +1,7 @@
 """Exercise the guided assistant with real web assets and isolated local fixtures."""
 import json
 import os
+from datetime import date
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -18,8 +19,10 @@ window.CieloNative = {
   post(raw) {
     const op=JSON.parse(raw);
     ops.push(op);
-    if (op.id) setTimeout(() => receive("reply",op.id,{ok:true,
-      provider:op.host?.includes("jet")?"jet":"gl"},""),1);
+    const response = op.op === "updateInfo" ? {channel:window.CieloDesktop?"desktop":"apk",installed:Journey.version} :
+      op.op === "gl" && op.action === "identity" ? {model:"private-unknown",version:"private-not-a-version"} :
+      {ok:true,provider:op.host?.includes("jet")?"jet":"gl"};
+    if (op.id) setTimeout(() => receive("reply",op.id,response,""),1);
   },
   socket(){}, send(){}, drop(){}
 };
@@ -38,6 +41,12 @@ adapters = """() => {
   };
   window.JetSession=class extends window.Conference {
     constructor(opts){super(opts); this.link={pc};}
+    async configure(settings){this.settings=settings; this.onState({video:true,ready:true});}
+    async rpc(method) {
+      if (method==="getLocalVersion") return {model:"JetKVM original",appVersion:"0.5.12",systemVersion:"1.0.2",revision:"2"};
+      if (method==="getActiveExtension") return window.fixtureExtension || "atx-power";
+      return {};
+    }
     status(){return "ready";}
     releaseAll(){}
   };
@@ -82,11 +91,12 @@ def open_list(page):
     return set(page.locator("#testList [data-check]").evaluate_all("bs=>bs.map(b=>b.dataset.check)"))
 
 
-def preview(page):
+def preview(page, schema="cielo-tests-v2"):
     raw = page.locator("#testJSON").text_content()
     assert "private-" not in raw
+    assert len(raw) <= (16384 if schema == "cielo-tests-v1" else 65536)
     data = json.loads(raw)
-    assert data["schema"] == "cielo-tests-v1" and data["version"] == version
+    assert data["schema"] == schema and data["version"] == version
     return data
 
 
@@ -106,6 +116,7 @@ def practice(browser):
     ids = open_list(page)
     assert {"pointer", "keyboard", "usb", "power", "video"} <= ids
     assert not ids.intersection({"connect", "windows", "network", "mcp", "pen", "dex", "launcher", "unlock"})
+    assert not page.locator("#testExtra").count()
     assert page.is_disabled("#testReview")
     click("#testNext")
     click("#testTry")
@@ -131,6 +142,7 @@ def practice(browser):
     data = preview(page)
     assert data["mode"] == "practice" and data["model"] is None and "diagnostics" not in data
     rows = {r["id"]: r for r in data["results"]}
+    assert not any({"setup", "date", "capability"}.intersection(r) for r in data["results"])
     assert set(rows) == ids and rows["usb"]["issue"] == "missing"
     assert rows["video"]["outcome"] == "pending"
     check_export(page, "#testSave", "saveJSON")
@@ -153,22 +165,58 @@ def hardware(browser):
                   multiSession=True, apiLevel=37, shareTest=True)
     click = page.click
     host = "private-comet.invalid"
-    key = "tests.1.tuning.lan.gl." + host
+    legacy = "tests.1.tuning.lan.gl." + host
     connect(page, host)
+    page.evaluate("k=>save(k,{version:Journey.version,results:{audio:{outcome:'pass'}}})", legacy)
     ids = open_list(page)
-    assert {"connect", "network", "windows", "pen", "dex", "launcher", "unlock"} <= ids
+    assert {"connect", "network", "windows", "pen", "dex", "launcher", "unlock", "audio", "microphone"} <= ids
     assert not {"power", "mcp"}.intersection(ids)
+    assert page.is_disabled("#testReview")
+    click("#testLegacy")
+    earlier = preview(page, "cielo-tests-v1")
+    assert not any("setup" in r or "capability" in r or r["id"] == "microphone" for r in earlier["results"])
+    click("#testBack")
+    click("#testSetup")
+    assert page.input_value("#testModel") == page.input_value("#testFirmware") == ""
+    page.select_option("#testModel", "gl-rm10")
+    page.fill("#testFirmware", "private-id")
+    click("#testApply")
+    assert page.is_visible("#testFirmware")
+    page.fill("#testFirmware", "1.10.2")
+    page.fill("#testRevision", "1.1")
+    click("#testApply")
     click("#testNext")
     click("#testPass")
     click("#testBack")
+    key = page.evaluate("Object.keys(localStorage).find(k=>k.startsWith('tests.2.'))")
     assert page.evaluate("key=>get(key).results.connect.outcome", key) == "pass"
+    assert page.evaluate("DeviceSupport.context().model") == ""
+    click("#testSetup")
+    page.fill("#testFirmware", "1.10.3")
+    click("#testApply")
+    assert page.is_disabled("#testReview")
+    click("#testSetup")
+    page.fill("#testFirmware", "1.10.2")
+    click("#testApply")
+    assert not page.is_disabled("#testReview")
+    before = page.evaluate("ops.filter(o=>o.op==='gl').length")
+    click("#testExtra")
+    assert page.is_disabled("#testFeatureNext")
+    page.select_option("#testFeatureId", "feature:video.privacy")
+    click("#testFeatureNext")
+    assert not page.locator("#testTry").count()
+    click("#testPass")
+    ids.add("feature:video.privacy")
+    assert page.evaluate("ops.filter(o=>o.op==='gl').length") == before
     # Corrupted local data and unsupported fields cannot leak through the report.
     page.evaluate("""key=>{
       const data=get(key);
       data.token="private-token";
       data.results.connect.note="private-note";
+      data.results.connect.setup.serial="private-serial";
+      data.results["feature:private-data"]={outcome:"pass"};
       data.results.mcp={outcome:"pass"};
-      data.results.pointer={outcome:"fail",issue:"private-name"};
+      data.results.pointer={outcome:"fail",issue:"private-name",capability:"private-capability"};
       data.results.camera={outcome:"private-camera"};
       data.results.audio={outcome:"fail",issue:["private-issue"]};
       save(key,data);
@@ -178,6 +226,17 @@ def hardware(browser):
     assert report["model"] == "gl" and report["mode"] == "hardware" and report["client"] == "android"
     rows = {r["id"]: r for r in report["results"]}
     assert set(rows) == ids and rows["camera"]["outcome"] == "pending"
+    assert "setup" not in rows["camera"] and "setup" not in rows["pointer"]
+    assert rows["connect"]["capability"] == "connection.direct"
+    assert rows["feature:video.privacy"]["capability"] == "video.privacy"
+    assert rows["feature:video.privacy"]["outcome"] == "pass"
+    assert rows["audio"]["capability"] == "audio.listen"
+    assert rows["microphone"]["capability"] == "audio.microphone"
+    assert date.fromisoformat(rows["connect"]["date"])
+    setup = rows["connect"]["setup"]
+    assert setup == {"model": "gl-rm10", "firmware": "1.10.2", "release": version, "client": "apk",
+                     "target": page.evaluate("targetOS"), "revision": "1.1", "source": "manual",
+                     "extension": "", "systemVersion": ""}
     assert not page.is_checked("#testMetrics") and "diagnostics" not in report
     assert not page.evaluate("ops.some(o=>['saveJSON','shareTest'].includes(o.op))")
     page.check("#testMetrics")
@@ -194,15 +253,26 @@ def hardware(browser):
     connect(page, "private-jet.invalid")
     open_list(page)
     assert page.is_disabled("#testReview")
+    click("#testSetup")
+    assert page.is_disabled("#testModel") and page.is_disabled("#testFirmware")
+    click("#testApply")
     click("#testNext")
     click("#testPass")
     click("#testBack")
+    page.evaluate("async()=>{window.fixtureExtension='dc-power'; await DeviceSupport.activeExtension()}")
     click("#testReview")
-    assert preview(page)["model"] == "jet"
+    jet = preview(page)
+    assert jet["model"] == "jet"
+    setup = next(r for r in jet["results"] if r["id"] == "connect")["setup"]
+    assert setup["model"] == "jet-original" and setup["firmware"] == "0.5.12"
+    assert setup["systemVersion"] == "1.0.2" and setup["revision"] == "2"
+    assert setup["extension"] == "atx-power" and setup["source"] == "detected"
     click("#testBack")
     click("#testReset")
     click("#contents button.primary")
     assert page.evaluate("key=>get(key).results.connect.outcome", key) == "pass"
+    page.evaluate("host=>TestAssistant.forget({host,provider:'gl',network:'lan'})", host)
+    assert page.evaluate("keys=>keys.every(k=>localStorage.getItem(k)===null)", [legacy, key])
     page.close()
     print("OK · Samsung, two hardware scopes, corrupted records, opt-in diagnostics and exact share/save payloads")
 
@@ -221,6 +291,10 @@ def desktop(browser):
     page.check("#testMetrics")
     report = preview(page)
     assert report["client"] == "desktop" and report["diagnostics"]["platform"] == "linux"
+    result = next(r for r in report["results"] if r["id"] == "mcp")
+    assert result["outcome"] == "skip" and result["setup"]["client"] == "linux"
+    assert result["setup"]["model"] == result["setup"]["firmware"] == ""
+    assert result["setup"]["source"] == "partial"
     page.click("#close")
     page.click("#exit")
     page.click("#contents button.primary")

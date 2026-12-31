@@ -1,0 +1,79 @@
+name: Compatibility
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - 'web/capabilities.ts'
+      - 'tools/compatibility.cjs'
+      - 'site/compatibility/**'
+      - '.github/workflows/compatibility.yml'
+      - 'docs/support/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: compatibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: gh-pages
+          path: build/pages
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Check the catalog, generated pages and release history
+        run: |
+          npm ci --ignore-scripts
+          npm run compatibility:check
+          node_modules/.bin/tsc -p .
+          node --test tests/capabilities.test.cjs tests/compatibility-site.test.cjs tests/device-support.test.cjs
+      - name: Test the website at phone and desktop widths
+        run: |
+          python -m pip install playwright
+          CHROME_BIN="$(command -v google-chrome)" python tests/compatibility_site.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: compatibility
+          path: build/pages/compatibility
+          if-no-files-found: error
+  publish:
+    needs: compare
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: compatibility
+          path: compatibility
+      - name: Update the comparison on cielokvm.com
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- compatibility
+          if ! git diff --cached --quiet; then
+            git config user.name github-actions[bot]
+            git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+            git commit -m 'Refresh Cielo compatibility from ${{ github.sha }}'
+            git push origin HEAD:gh-pages
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
