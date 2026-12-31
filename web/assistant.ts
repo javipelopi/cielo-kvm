@@ -31,7 +31,7 @@ const TestAssistant = (() => {
     const add=(id: string,ic: string,name: string,instruction: string,expect: string,open?: (() => unknown) | null)=>items.push({id,ic,name,instruction,expect,open});
     if (hardware) add("connect","monitor",tr("Identificación del KVM"),tr("Comprueba el modelo de KVM y la pantalla del ordenador al que te has conectado."),tr("El modelo es correcto y ves la pantalla del equipo elegido."));
     add("pointer","pointer",tr("Precisión del puntero"),hardware?tr("Mueve el puntero al centro de la pantalla y luego a cada esquina. Haz una pausa en cada punto."):tr("Toca o pulsa los cuatro círculos numerados en orden."),
-      hardware?tr("Al parar, las puntas de los dos punteros coinciden."):tr("Al acertar, pasas al siguiente círculo. Al final verás un mensaje que confirma los cuatro aciertos."),hardware?null:Practice.challenge);
+      hardware?tr("Al parar, las puntas de los dos punteros coinciden."):tr("Cada toque avanza al siguiente círculo. Al final aparece la confirmación de cuatro aciertos."),hardware?null:Practice.challenge);
     add("keyboard","keyboard",tr("Pulsaciones y atajos"),hardware?tr("En un editor vacío, escribe Cielo 123. Selecciona el texto, cópialo y pégalo al final."):tr("Abre el teclado virtual. Pulsa A, luego 1 y después la barra espaciadora."),hardware?tr("Ves Cielo 123 dos veces y no queda ninguna tecla pulsada."):tr("El indicador muestra cada tecla al pulsarla."));
     if (samsung) add("dex","monitor","Samsung DeX",tr("Pasa la sesión del móvil al monitor DeX y luego vuelve al móvil."),tr("Cada vez que cambias de pantalla, la imagen vuelve a encajar en la ventana sin recortes ni ampliaciones."));
     if (spen()) add("pen","mouse","S Pen",tr("Mantén pulsado el botón lateral y toca una zona vacía con la punta del S Pen."),tr("Se registra un clic derecho sin abrir el menú de Samsung."));
@@ -174,7 +174,7 @@ const TestAssistant = (() => {
     }
     const launch=btn(tr("Probar ahora"),run,"primary","play");
     launch.id="testTry"; section.append(launch);
-    p(tr("Para volver, pulsa «Anotar resultado» en la barra de atajos o abre el asistente en Ajustes."));
+    p(tr("Vuelve con «Anotar resultado» en la barra de atajos o desde Ajustes."));
     function record(outcome: Outcome, issue?: string) {
       if (!valid()) return;
       const fresh=results(items,key);
