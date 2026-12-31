@@ -2,6 +2,14 @@
 // Use the catalog's reason as the English string and lookup key. The coverage
 // test walks every profile and release, including restrictions and unknowns.
 const capabilityReasons: Readonly<Record<string,readonly [es:string,de:string,fr:string]>> = {
+  "Verify each HTTPS address separately.": [
+    "Verifica cada dirección HTTPS por separado.","Prüfe jede HTTPS-Adresse einzeln.","Vérifiez chaque adresse HTTPS séparément."],
+  "Automatic mode needs live video statistics and permission to change shared quality.": [
+    "El modo automático necesita estadísticas de vídeo en directo y permiso para cambiar la calidad compartida.",
+    "Der automatische Modus benötigt Live-Videostatistiken und die Erlaubnis, die gemeinsame Bildqualität zu ändern.",
+    "Le mode automatique nécessite des statistiques vidéo en direct et votre accord pour modifier la qualité partagée."],
+  "Available in the development build only.": [
+    "Solo disponible en la versión de desarrollo.","Nur in der Entwicklungsversion verfügbar.","Disponible uniquement dans la version de développement."],
   "Select WebRTC (FEC) in the Comet console.": [
     "Selecciona WebRTC (FEC) en la consola del Comet.",
     "Wähle WebRTC (FEC) in der Comet-Konsole.",
@@ -283,6 +291,7 @@ function capabilityPanel() {
     if (!current()) return;
     const profile=catalog.profiles.find(p=>p.id===select.value);
     const actual=DeviceSupport.context();
+    if (catalog.builds.includes("preview")) actual.release="preview";
     const ctx:CapabilityContext=profile ? {model:profile.id,firmware:fw.value.trim(),release:actual.release,client:actual.client} : actual;
     const name=profile?.name || catalog.profiles.find(p=>p.id===ctx.model)?.name || family();
     summary.textContent=[name,ctx.firmware||local(["Version unknown","Versión desconocida","Version unbekannt","Version inconnue"]),

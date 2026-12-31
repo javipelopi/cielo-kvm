@@ -386,6 +386,23 @@ class Link {
     });
   }
 
+  // An isolated, anonymous check. Never create or refresh trust while
+  // choosing a network, even if another window forgets this address.
+  async reachable() {
+    if (!this.secure || !this.expected || this.verified || this.closed ||
+        this.pins.expected(this.url, {host:this.host}) !== this.expected) return false;
+    const timer = setTimeout(() => void this.close(), 3500);
+    try {
+      this.ip = await this.resolve();
+      const ok = await this.exchange(this.jet ? "/device/status" : "/api/auth/check",
+        {probing:true,auth:false}, async res => {
+          if (!this.jet) return [200,401,403].includes(res.statusCode ?? 0);
+          const data = await decode(res);
+          return res.statusCode===200 && record(data) && data.isSetup===true;
+        });
+      return ok && !this.closed && this.pins.expected(this.url, {host:this.host}) === this.expected;
+    } finally { clearTimeout(timer); }
+  }
   async probe() {
     ensure(!this.verified && !this.closed, SESSION);
     this.ip = await this.resolve();

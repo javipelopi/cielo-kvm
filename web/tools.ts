@@ -217,7 +217,7 @@ function extendedKeys() {
 }
 function shortcutKeys() {
   // Use an unmodified keyboard for legends, even before a session is open.
-  const legends = new Map(Keys.legends(opts[layoutKey()] || "ES", !appleTarget()));
+  const legends = new Map(Keys.legends(activeLayout(), !appleTarget()));
   const available = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map<[string, string]>(c => {
     const code = "Key" + c;
     return [(legends.get(code) ?? c).toUpperCase(), code];
@@ -407,7 +407,7 @@ function textPanel() {
     for (const k of r?.keymaps?.available || []) map.add(new Option(k,k));
     if (r?.keymaps?.default) map.value = r.keymaps.default;
   });
-  if (!DeviceSupport.check("input.keymap")) p(tr("Usa también la distribución de teclado {0} en el equipo remoto.", opts[layoutKey()] || "ES"));
+  if (!DeviceSupport.check("input.keymap")) p(tr("Usa también la distribución de teclado {0} en el equipo remoto.", activeLayout()));
   if (previewOnly()) return;
   section.append(btn(tr("Escribir en el equipo"), async b => {
     if (!text.value || writingText) return;
@@ -421,7 +421,7 @@ function textPanel() {
     const active = currentPanel();
     b.disabled = writingText = true;
     try {
-      if (jet() && isJetCall(session)) await session.paste(contents, opts[layoutKey()] || "ES", targetOS);
+      if (jet() && isJetCall(session)) await session.paste(contents, activeLayout(), targetOS);
       else await gl("print", { text: contents, keymap: map?.value || "" });
       if (active()) dismiss();
       toast(tr("Texto enviado."));
@@ -647,9 +647,10 @@ async function videoPanel() {
     const [quality,display,light,idle,sleepMode,codecs,codec] = await DeviceSupport.jetVideo();
     if (!visible()) return;
     if (typeof quality === "number" && Number.isFinite(quality) && DeviceSupport.check("video.quality")) {
+      CieloStreaming.controls();
       exclusive(tr("Ancho de banda"),"jet",tr("JetKVM ofrece tres niveles de calidad. No puedes elegir una tasa de bits exacta."));
       const factor = choices([[tr("Alta"),1],[tr("Media"),0.5],[tr("Baja"),0.1]],quality,tr("Calidad de imagen"));
-      section.append(btn(tr("Aplicar calidad"),()=>confirmed(tr("Calidad de vídeo"),factor.selectedOptions[0].text,()=>rpc("setStreamQualityFactor",{factor:+factor.value})), "secondary"));
+      section.append(btn(tr("Aplicar calidad"),()=>CieloStreaming.manualQuality(factor.selectedOptions[0].text,()=>rpc("setStreamQualityFactor",{factor:+factor.value})), "secondary"));
     }
     if (Array.isArray(codecs) && codecs.includes("h264") && DeviceSupport.check("video.codec")) {
       const list = choices([[tr("Automático"),"auto"],...codecs.filter(k=>["h264","h265"].includes(k)).map<Choice>(k=>[k.toUpperCase(),k])],codec ?? "auto",tr("Códec remoto"));

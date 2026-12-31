@@ -23,6 +23,7 @@ import java.util.concurrent.*;
 public class MainActivity extends Activity implements ControlSurface.Sink {
     static final String ORIGIN = "https://cielo.invalid";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService routes = Executors.newFixedThreadPool(2);
     private WebView web;
     private ValueCallback<Uri[]> webPicker;
     private Link webPickerLink;
@@ -713,6 +714,26 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                 }
                 return;
         }
+        if (op.equals("route")) {
+            int generation = page;
+            routes.execute(() -> {
+                Link candidate = null;
+                boolean reachable = false;
+                try {
+                    String provider = a.getString("provider");
+                    if ("gl".equals(provider) || "jet".equals(provider)) {
+                        candidate = new Link(a.getString("host"), prefs, this::emit, "", provider, true);
+                        reachable = candidate.reachable();
+                    }
+                } catch (Exception ignored) {
+                    // A normal connection still reports the specific verification error.
+                } finally {
+                    if (candidate != null) candidate.close();
+                }
+                if (generation == page) reply(id, reachable);
+            });
+            return;
+        }
         if (op.equals("disconnect") || op.equals("probe") || op.equals("forget"))
             passwords.cancel();
         worker.execute(
@@ -1021,6 +1042,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                 () -> {
                     if (link != null) link.close();
                 });
+        routes.shutdownNow();
         worker.shutdown();
         super.onDestroy();
     }

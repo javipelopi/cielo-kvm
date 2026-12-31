@@ -448,8 +448,19 @@ function platformPicker(container: HTMLElement) {
     return b;
   }));
 }
+// Use the saved layout for this computer. The OS preference remains
+// the default for unsaved devices and older profiles.
+let draftLayout: string | undefined;
+function activeLayout() {
+  return !demo && draftLayout && Keys.layouts.includes(draftLayout) ? draftLayout : (opts[layoutKey()] || "ES");
+}
 function setLayout(code: string) {
   if (!Keys.layouts.includes(code)) return;
+  if (!demo) {
+    draftLayout=code;
+    if (online) saveItem(profiles[profileKey()].host,provider,currentUser);
+    else pickedOS=true;
+  }
   opts[layoutKey()] = code;
   save("opts", opts);
   selectOS(targetOS, false, true);
@@ -468,7 +479,7 @@ function chooseTarget() {
   section.append(done);
 }
 function renderTarget() {
-  $("selectedTarget").textContent = osName() + " · " + (opts[layoutKey()] || "ES");
+  $("selectedTarget").textContent = osName() + " · " + activeLayout();
   if (!online) return;
   const host = profiles[profileKey()]?.host || "";
   const title = demo ? tr("Prueba · ") + family() : matchingItem(host)?.name || host || family();
@@ -484,6 +495,7 @@ function selectOS(value: string, persist: boolean, silent = false) {
   windows = value === "win";
   android = value === "android";
   if (persist) {
+    draftLayout=undefined;
     pickedOS = true;
     save("os", value);
     if (online && !demo) {
@@ -618,7 +630,7 @@ function typeSymbol(c: string) {
     return toast(tr("Espera a que estén disponibles el vídeo y los controles."));
   post("vibrate");
   try {
-    if (!keys.character(c,opts[layoutKey()] || "ES",targetOS)) toast(tr("Sin conexión de teclado."));
+    if (!keys.character(c,activeLayout(),targetOS)) toast(tr("Sin conexión de teclado."));
   } catch (error) { toast(errorText(error)); }
 }
 $("quickAt").onclick = () => typeSymbol("@");
@@ -631,7 +643,7 @@ $("layouts").onclick = () => showLayoutPicker();
 function drawKeys() {
   const keyboardSession = keys;
   if (!keyboardSession || $("keys").hidden) return;
-  const toggle=$("symbolKeys"), layout=opts[layoutKey()] || "ES";
+  const toggle=$("symbolKeys"), layout=activeLayout();
   const picker=$("layouts");
   picker.replaceChildren(el("span",layout));
   picker.insertAdjacentHTML("beforeend",icon("down"));
@@ -712,7 +724,7 @@ function physical(e: PhysicalKey, down: boolean) {
   // macOS Unicode events (including KeePassXC Auto-Type) can report virtual
   // key 0, i.e. KeyA, for every character. Even "a" needs mapping on AZERTY.
   // Ordinary hardware shortcuts, Tab and Enter stay on the physical path.
-  const layout = opts[layoutKey()] || "ES";
+  const layout = activeLayout();
   if (desktopClient && window.CieloPlatform === "darwin" && e.code === "KeyA" &&
       !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.key &&
       (e.key !== "a" || (Keys.supports("a",layout,targetOS) && Keys.textPlan("a",layout,targetOS)[0][0] !== "KeyA")) &&
@@ -1109,6 +1121,9 @@ async function exit() {
     ))
   )
     return;
+  closeSession();
+}
+function closeSession() {
   stopExtras();
   epoch++;
   CieloTuning.stop();

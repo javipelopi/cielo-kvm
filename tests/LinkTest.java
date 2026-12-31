@@ -216,6 +216,7 @@ public class LinkTest {
         Link first = localServer(jet, "", "jet");
         try {
             check(first.isJet());
+            check(!first.reachable());
             check(pin.equals(first.probe().getString("verify")));
             refused(() -> first.login("", "never", false));
             refused(() -> first.open(42, socket));
@@ -224,6 +225,11 @@ public class LinkTest {
         try {
             check(secure.probe().getBoolean("ok"));
             check(pin.equals(prefs.get(secure.pinKey())));
+            Link route = localServer(jet, "", "jet");
+            try {
+                check(route.reachable());
+                refused(() -> route.login("", "unused", false));
+            } finally { route.close(); }
             refused(() -> secure.login("", "unused", true));
             refused(() -> secure.login("", "", false));
             refused(() -> secure.login("", "invalid", false));

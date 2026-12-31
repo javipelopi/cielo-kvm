@@ -4,7 +4,7 @@ Effective December 29, 2026. This policy covers Cielo KVM for Android, macOS, Wi
 
 ## What leaves your device
 
-Cielo connects to the KVM address you choose over your network or an existing Tailscale connection. Your network and DNS providers handle those connections under their own policies. Cielo has no account service, advertising or analytics backend. The project does not sell your data.
+Cielo connects to the KVM address you choose over your network or an existing Tailscale connection. When you link LAN and Tailscale addresses, Cielo can check both previously verified HTTPS endpoints at connection time and during recovery. These status requests contain no login credentials. Your network and DNS providers handle those connections under their own policies. Cielo has no account service, advertising or analytics backend. The project does not sell your data.
 
 - The KVM receives your login information, connection details, input and device commands. It sends screen video, status and any enabled audio to Cielo. The connected computer receives the input and any enabled virtual peripherals.
 - You choose whether to use the camera or microphone. In a live session, Cielo sends the audio or video you enable to the KVM, which forwards it to the remote computer. Meeting software and anyone with access to that computer may see, hear or record it. Use the toolbar to stop sharing. In offline practice, the camera and microphone stay local.

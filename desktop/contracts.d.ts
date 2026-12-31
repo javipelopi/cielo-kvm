@@ -83,6 +83,7 @@ type DesktopCommand = {id?: number} & (
   | {op: "agentStart"; control?: boolean}
   | {op: "fullscreen"; value: boolean}
   | {op: "forget"; host: string}
+  | {op: "route"; host: string; provider: "gl" | "jet"}
   | ({op: "probe"} & ProbeOptions)
   | ({op: "export"} & ExportPayload)
 );

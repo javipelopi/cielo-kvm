@@ -82,7 +82,7 @@ const KeyboardCatalog = (() => {
   return {all,find};
 })();
 
-function layoutName(code: string = opts[layoutKey()] || "ES"): string {
+function layoutName(code: string = activeLayout()): string {
   return KeyboardCatalog.all().find(r=>r.code===code)?.name || code;
 }
 
@@ -137,7 +137,7 @@ function layoutList(parent: HTMLElement, selected: string, onPick: ChooseKeyboar
   filter();
   if (desktopClient) search.focus({preventScroll:true});
 }
-function layoutPicker(initial: string = opts[layoutKey()] || "ES", pick: ChooseKeyboard = setLayout): ChooseKeyboard {
+function layoutPicker(initial: string = activeLayout(), pick: ChooseKeyboard = setLayout): ChooseKeyboard {
   let code=initial;
   const host=el("div",null,"layoutChooser");
   const toggle=row("keyboard",tr("Teclado remoto"),"",expand);
@@ -175,7 +175,7 @@ function showLayoutPicker(query: unknown = ""): void {
   sheet(tr("Teclado remoto"),"layouts");
   const box=el("div",null,"layoutChooser");
   section.append(box);
-  layoutList(box,opts[layoutKey()] || "ES",code=>{
+  layoutList(box,activeLayout(),code=>{
     setLayout(code);
     dismiss();
     toast(layoutName(code)+tr(" · usa la misma distribución en el ordenador"));

@@ -46,7 +46,7 @@ function openAndroidShortcut(raw: string) {
 // used KVM in localStorage belongs to a completely different window.
 window.detachAndroidDisplay = () => {
   if (!CieloCore.cielo_abi) return -1;
-  const state = {provider, net, mode, os:targetOS, user:currentUser,
+  const state = {provider, net, mode, os:targetOS, user:currentUser, allowHandoff,
     host:demo ? "" : profiles[profileKey()]?.host};
   const flags = window.detachDisplay();
   if (flags > 0) native?.keepDisplay?.(JSON.stringify(state));
@@ -78,6 +78,8 @@ window.restoreAndroidDisplay = flags => {
       $("host").value = state.host;
       profiles[profileKey()] = {host:state.host, user:currentUser};
     }
+    allowHandoff=state.allowHandoff===true;
+    draftLayout=matchingItem(state.host)?.layout;
     selectOS(state.os, false);
     refreshConnection();
     resumeDisplay(flags);

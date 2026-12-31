@@ -557,3 +557,23 @@ test("URL de imagen sin credenciales ni fragmentos y nombre único. Las operacio
   assert.equal(jet.seen.length, before);
   await target.close();
 });
+
+test("Route checks contact only previously paired HTTPS origins and never authenticate", async t => {
+  for (const provider of ["gl","jet"]) {
+    const f = await fixture(t,provider);
+    const unknown=f.create();
+    assert.equal(await unknown.reachable(),false);
+    assert.equal(f.seen.length,0);
+    await unknown.close();
+    const session=await paired(f);
+    const check=f.create();
+    assert.equal(await check.reachable(),true);
+    assert.equal(check.verified,false);
+    assert.equal(f.seen.at(-1).headers.cookie,undefined);
+    assert.equal(f.seen.at(-1).method,"GET");
+    await assert.rejects(check.login({pass:"unused"}));
+    await check.close();
+    assert.equal(session.verified,true);
+    await session.close();
+  }
+});

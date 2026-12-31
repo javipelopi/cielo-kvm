@@ -114,6 +114,8 @@ const CieloSearch = (() => {
     video(tr("Giro de la imagen local"),"video rotation orientation degrees", "#localRotation");
     if (demo) video(tr("Tasa de bits"),"bitrate bandwidth", "#demoRate");
     else {
+      if (DeviceSupport.check("video.quality") || (DeviceSupport.check("video.bitrate") && DeviceSupport.check("video.fps")))
+        video(tr("Modo de transmisión"),"adaptive streaming quality jitter " + Object.values(CieloStreaming.labels()).join(" "), "#streamMode");
       const receiver = call?.peers?.video?.pc?.getReceivers?.().find((r: RTCRtpReceiver)=>r.track?.kind==="video");
       if (receiver && "jitterBufferTarget" in receiver)
         video(tr("Latencia de reproducción"),"latency buffer smooth jitter", "#playout");

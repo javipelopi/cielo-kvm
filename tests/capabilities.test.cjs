@@ -99,3 +99,13 @@ test("a specific revision restriction does not disable adjacent builds or device
     try{assert.throws(validate,/Duplicate/);}finally{c.restrictions.pop();}
   }finally{c.restrictions.pop();}
 });
+
+test("development features do not change the published 0.10.0 support matrix",()=>{
+  for (const setup of [gl,jet]) {
+    for (const id of ["connection.linked","input.clipboard","display.localOcr","video.adaptive","client.advanced"]) {
+      assert.equal(status(id,setup),"unavailable");
+      assert(c.resolve(id,{...setup,release:"preview"}).enabled);
+    }
+  }
+  assert.equal(status("display.ocr",{...jet,release:"preview"}),"console");
+});

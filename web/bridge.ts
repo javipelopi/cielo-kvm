@@ -17,11 +17,13 @@ interface Replies {
     storage?: {images?: Record<string,{size: number; complete?: boolean}>;
       parts?: Record<string,{free?: number}>; free?: number};
   };
+  route: boolean;
   probe: ProbeResult; login: AuthResult; complete: AuthResult;
   credential: {saved: boolean}; otg: Record<string, boolean>;
   loadJSON: {text: string; cancelled?: boolean}; saveJSON: {ok: boolean}; export: {ok: boolean};
 }
 interface Commands {
+  route: {host:string; provider:Provider};
   probe: {host: string; provider: ProviderChoice; allowHttp: boolean; pin?: string};
   login: SignIn;
   enable: {key: string; value?: boolean};

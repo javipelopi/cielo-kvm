@@ -1,5 +1,12 @@
 # Cielo KVM changes
 
+## Unreleased
+
+- Link a KVM’s LAN and Tailscale addresses and use one name, keyboard layout and set of pointer profiles. Cielo verifies each address separately.
+- Choose a streaming preset or let Cielo adjust shared quality during the session with your permission.
+- Preview pasted text, check the keyboard layout and control typing speed. Copy text from a selected area using offline English OCR.
+- Expand **Advanced settings** for detailed options in Settings, More and Video and display. Search still finds the controls inside.
+
 ## 0.10.0 · 2026-12-31
 
 - Open **Cielo updates** from the connection screen or Settings to check for a new version. **Update and restart** closes all sessions and installs the update.

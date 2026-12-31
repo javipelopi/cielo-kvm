@@ -17,6 +17,15 @@ Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS
 
 To use Cielo in English, Spanish, German or French, select the globe on the connection screen or open **Settings → Interface language**. Changing the language leaves the remote keyboard layout alone.
 
+## In development
+
+- [Link LAN and Tailscale addresses](docs/guide.md#use-lan-and-tailscale-for-the-same-computer) to choose a verified connection automatically and share pointer profiles.
+- Pick a [streaming mode](docs/controls.md#choose-a-streaming-mode) or let Cielo adapt to changes in packet loss and jitter.
+- [Preview clipboard text](docs/clipboard.md) before typing it remotely, or select part of the video to copy text with offline English OCR.
+- Find common controls first and expand **Advanced settings** for detailed options. Search can reveal a hidden control.
+
+These changes are in the development build. The download above still points to the stable release.
+
 ## What’s new in 0.10.0
 
 You can now install the next stable release from inside Cielo. Open the sliders on the connection screen or go to **Settings** during a session. Choose **Cielo updates → Check for updates**. When an update is available, save your work and select **Update and restart**. This closes all sessions.
@@ -53,7 +62,7 @@ Select the pencil to [customize the shortcut bar](docs/guide.md#customize-the-sh
 
 **More** includes text entry, video, virtual media, power and diagnostics. Select an information icon to see what your KVM supports. **Local console** opens the manufacturer's web interface in your browser. Sign in there separately.
 
-For a Mac or ultrawide monitor, open **More → Video and display → Monitor EDID**. Save the current EDID before you preview **Match my display** or a [Cielo preset](docs/display-profiles.md). You have to select experimental timings yourself. Keep another way to reach the computer in case the picture disappears.
+For a Mac or ultrawide monitor, open **More → Video and display → Advanced settings → Monitor EDID**. Save the current EDID before you preview **Match my display** or a [Cielo preset](docs/display-profiles.md). You have to select experimental timings yourself. Keep another way to reach the computer in case the picture disappears.
 
 In [**Controls and bandwidth**](docs/controls.md) you can schedule mouse movement, adjust scrolling, rotate the picture and see live video statistics.
 

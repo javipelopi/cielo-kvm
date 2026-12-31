@@ -66,7 +66,7 @@ For guided setup, choose **Set up step by step** on a fresh installation. You ca
 | KVM model | Connection | Leave Auto on unless identification fails. This selects the device protocol. |
 | Network | Connection | Groups saved addresses. Cielo suggests Tailscale for its IPv4 range and names ending in `.ts.net`. For subnet routes or short MagicDNS names, choose the group yourself. The operating system handles routing. |
 | Target OS | Remote computer or the session title | Changes keys and shortcuts for the device connected to the KVM. Cielo remembers the target for each saved address. |
-| Keyboard layout | Remote computer, Settings or the virtual keyboard | Sets the input layout for that target OS across saved KVMs. Tap the layout name to [search the catalog](#find-a-keyboard-layout). |
+| Keyboard layout | Remote computer, Settings or the virtual keyboard | Cielo saves this layout with the computer and uses it as the default for new computers with that OS. Tap the layout name to [search the catalog](#find-a-keyboard-layout). |
 | Camera, audio and USB | Session toolbar | Available controls depend on the KVM and firmware. Use More for additional tools. |
 
 <p>
@@ -97,6 +97,17 @@ After you connect, Cielo saves the device in **My KVMs** beside the address fiel
 - Select a device to start verification and connect.
 - To save a KVM before you connect, enter its address, open the list, name the KVM and save it.
 - Open **•••** beside a device to rename it, change its target profile, edit the address in the connection form or forget the device.
+
+### Use LAN and Tailscale for the same computer
+
+1. Sign in to the KVM over HTTPS, then disconnect. Open **My KVMs → ••• → Link another address**.
+2. Enter its address on the other network or choose an existing entry. Check that both addresses belong to the same physical KVM before selecting **Link addresses**. Cielo keeps the first name, OS and keyboard layout and combines pointer profiles by resolution. Each address keeps its own network tuning, username, certificate and saved password.
+3. Select the new address under **LAN and Tailscale**. Check its certificate independently and sign in. **Test both addresses** shows the time for a verified status check, including connection setup. An unpaired address can’t win automatic selection.
+4. Next time, choose the computer in **My KVMs** or **Quick connect**. Cielo tries both verified addresses together and uses the first response. If neither responds, Cielo tries the selected address through the normal sign-in screen. To force a particular route for a session, select its address under **•••**.
+
+If both video and controls stop and only the other verified address responds, Cielo can switch networks while the session is visible and idle. Sign in at the new address, using biometrics if configured. Cielo never forwards a password, session cookie or pending keystrokes from the previous connection. Camera and microphone stay off.
+
+**Unlink addresses** keeps two independent entries and copies of the shared calibrations. **Forget this address** clears the displayed address and its trust data. A JetKVM connection over HTTP stays separate.
 
 ### Sign in with biometrics on Android
 
@@ -188,7 +199,7 @@ In **Remote computer**, choose the system and keyboard layout of the computer yo
 1. Select the target OS. If you control a Windows computer from a Mac, select **Windows**.
 2. Open **Settings → Align pointer** and start calibration. Wait for the remote pointer to stop. Mark its tip inside the image, then repeat at the second position. Cielo keeps both clicks local.
 3. Name the computer and save the profile. Check the center and all four corners of the screen. The calibration corrects position and scale on both axes for absolute input. Choose **No correction** to use the original coordinates again.
-4. Cielo remembers the last calibration you used for each combination of KVM address, model, target OS and incoming video resolution. If two computers share those settings, save a profile for each one and switch by name. LAN and Tailscale addresses have separate profiles.
+4. Cielo remembers the last calibration you used for each combination of KVM address, model, target OS and incoming video resolution. If two computers share those settings, save a profile for each one and switch by name. Linked LAN and Tailscale addresses share pointer profiles.
 
 ## Edit the monitor EDID
 

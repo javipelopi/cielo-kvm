@@ -123,6 +123,7 @@ function validCommand(cmd: Record<string, unknown>): cmd is DesktopCommand & Rec
     case "agentStart": return optionalBoolean(cmd.control);
     case "fullscreen": return typeof cmd.value === "boolean";
     case "layout": return typeof cmd.show === "boolean";
+    case "route": return typeof cmd.host === "string" && (cmd.provider==="jet" || cmd.provider==="gl");
     case "probe": return typeof cmd.host === "string" && optionalString(cmd.pin) &&
       optionalBoolean(cmd.allowHttp) && (cmd.provider === undefined || cmd.provider === "auto" ||
       cmd.provider === "gl" || cmd.provider === "jet");
@@ -391,6 +392,11 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
       case "fullscreen": win.setFullScreen(a.value === true); return;
       case "disconnect": ++generation; await disconnect(); return true;
       case "forget": pins.update(address(a.host).origin, null); return true;
+      case "route": {
+        const check = new Link({host:a.host,provider:a.provider}, pins, () => {});
+        try { return await check.reachable(); }
+        finally { await check.close(); }
+      }
       case "probe": {
         const id = ++generation;
         await disconnect();

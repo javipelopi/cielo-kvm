@@ -25,3 +25,18 @@
 @media (max-width: 365px) {
   .tuningDays {grid-template-columns:repeat(4,minmax(0,1fr));}
 }
+#bar #streamHealth {
+  width: auto; max-width: 100%; height: auto; min-height: 24px; font-weight: 500;
+  justify-content: flex-start; text-align: left; min-width: 0; flex-shrink: 1;
+}
+#bar #streamHealth .dot { flex-shrink: 0; }
+#streamHealth:hover { color: var(--mint); }
+#streamHealth.degraded #indicator { background: #ffbc68 !important; }
+#streamHealth.degraded { color: #ffce83; }
+#streamHealth #state { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#streamSettings:empty { display:none; }
+#streamSettings select { margin-bottom: 0; }
+#streamApply, #streamStop { width:100%; margin: 4px 0; }
+#bar #streamHealth i, #bar #streamHealth svg { width: 12px; height: 12px; flex: none; }
+#streamStatus { white-space: pre-line; }
+#streamSettings strong { display: block; color: var(--text); margin-top: 4px; }
