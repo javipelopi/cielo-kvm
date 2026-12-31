@@ -13,6 +13,12 @@ secret = "sample-private-value"
 pin = "a" * 64
 origin = "https://cielo.invalid/"
 bridge = """
+// Drive the recovery watcher deterministically, without waiting on browser timers.
+const schedule = window.setInterval.bind(window);
+window.setInterval = (fn, ms, ...args) => {
+  if (fn.name === "watch" && ms === 1800) { window.checkRecovery = fn; return 0; }
+  return schedule(fn, ms, ...args);
+};
 window.scenario = {};
 window.ops = [];
 window.secretWrites = [];
@@ -427,19 +433,11 @@ with sync_playwright() as pw:
        actual.video=false;
        usbBusy=true;
     }""")
-    p.wait_for_timeout(2000)
-    p.evaluate("window.now+=10000")
-    p.wait_for_timeout(2000)
-    assert p.evaluate("online && !ops.some(x=>x.op==='route')")
-    p.evaluate("usbBusy=false")
-    p.wait_for_timeout(2000)
+    p.evaluate("usbBusy=false; checkRecovery(); window.now+=10000; checkRecovery()")
     assert p.evaluate("online && !ops.some(x=>x.op==='route')")  # Terminal close yields control.
-    p.evaluate("hid.status=()=>'offline'; usbBusy=true")
-    p.wait_for_timeout(2000)
-    p.evaluate("window.now+=10000")
-    p.wait_for_timeout(2000)
+    p.evaluate("hid.status=()=>'offline'; usbBusy=true; checkRecovery(); window.now+=10000; checkRecovery()")
     assert p.evaluate("online && !ops.some(x=>x.op==='route')")
-    p.evaluate("usbBusy=false")
+    p.evaluate("usbBusy=false; checkRecovery()")
     p.wait_for_selector("#pass")
     assert p.inner_text("#authHost")=="desk.local"
     assert all(x["op"]!="login" for x in calls())
@@ -450,7 +448,8 @@ with sync_playwright() as pw:
     click("#library")
     click('[aria-label="Editar Desk"]')
     click("#testRoutes")
-    p.wait_for_function("document.getElementById('only-lan').textContent.includes('ms')")
+    p.wait_for_selector("#testRoutes:enabled")
+    assert "ms" in p.inner_text("#only-lan")
     assert "Sin respuesta" in p.inner_text("#only-tail")
     mock(routes={"desk.local": True})
     click("#only-tail")
