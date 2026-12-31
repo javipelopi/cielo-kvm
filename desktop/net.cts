@@ -39,15 +39,6 @@ function record(value: unknown): value is WireObject {
 function errorCode(error: unknown): string {
   return record(error) && typeof error.code === "string" ? error.code : "";
 }
-async function publishDownload(tmp: string, file: string) {
-  try { await fs.promises.link(tmp, file); }
-  catch (error) {
-    // Volumes such as exFAT may not support hard links. Keep exclusive
-    // creation in the copy fallback so existing files remain intact.
-    if (!["ENOTSUP", "EPERM", "EXDEV", "EOPNOTSUPP"].includes(errorCode(error))) throw error;
-    await fs.promises.copyFile(tmp, file, fs.constants.COPYFILE_EXCL);
-  }
-}
 type TransferReceipt = {name: string; size: number};
 type HttpRequest = {auth?: boolean; probing?: boolean; type?: string; download?: boolean} & (
   | {body?: string; stream?: never; size?: never}
@@ -730,7 +721,13 @@ class Link {
         const size = Number(res.headers["content-length"] ?? images[name]?.size ?? -1);
         ensure(Number.isSafeInteger(size) && size >= -1);
         await pipeline(res, this.progress(size), fs.createWriteStream(tmp, {flags: "wx", mode: 0o600}));
-        await publishDownload(tmp, file);
+        try { await fs.promises.link(tmp, file); }
+        catch (error) {
+          // Volumes such as exFAT may not support hard links. Keep exclusive
+          // creation in the copy fallback so existing files remain intact.
+          if (!["ENOTSUP", "EPERM", "EXDEV", "EOPNOTSUPP"].includes(errorCode(error))) throw error;
+          await fs.promises.copyFile(tmp, file, fs.constants.COPYFILE_EXCL);
+        }
         return {name, size};
       });
     } finally { await fs.promises.rm(tmp, {force: true}); }
@@ -795,4 +792,4 @@ class Link {
     }
   }
 }
-export = {Link, Pins, address, filename, isPrivate, validateEdid, Failure, reason, publishDownload};
+export = {Link, Pins, address, filename, isPrivate, validateEdid, Failure, reason};

@@ -9,7 +9,7 @@ type SignIn = {user: string} & ({usePassword: true; pass?: never; savePassword?:
                                {pass: string; savePassword?: true; usePassword?: never});
 interface Replies {
   updateInfo: {channel: "desktop" | "apk" | "play" | "managed"; target: string; installed: string};
-  checkUpdate: {version: string; available: boolean; size?: number};
+  checkUpdate: {version: string; available: boolean; size?: number; storeOnly?: boolean};
   downloadUpdate: {cancelled?: boolean};
   state: {
     drive_partition?: {connected: boolean}; drive?: {connected: boolean};

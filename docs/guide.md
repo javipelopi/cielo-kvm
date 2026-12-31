@@ -23,12 +23,12 @@ On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad
 
 Open the sliders on the connection screen, then choose **Cielo updates**. During a session, use **Settings → Cielo updates**. You can also search for “updates” in **More** or **Settings**. If you're on 0.9.0 or earlier, get the first build with this option from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest).
 
-The panel shows your installed version and where to get updates. Finish any sessions before you install an update.
+Choose **Check for updates**. If a newer version is available, save your work and select **Update and restart**. This ends all Cielo sessions. Keep Cielo open until the update starts.
 
-- **Google Play** — Select **Open Google Play**. Choose **Update** if Play offers it for your device.
-- **Android APK from GitHub** — Select **Check for updates**, then **Download APK**. Open the downloaded file and confirm the update in Android. Keep your existing app installed.
-- **Desktop ZIP from GitHub** — Select **Check for updates**, then **Download ZIP**. Choose a new filename. Cielo selects the package for your current app’s platform and processor, checks the file size and SHA-256 against GitHub’s release metadata, then shows you the archive. Quit Cielo, extract the entire ZIP into a new folder and open the new copy. You can close the update panel during the download. Keep the app window open until it finishes.
-- **Other Android builds** — If another store manages updates or you signed the app yourself, use the original source and signing key.
+- **Google Play** handles the download, installation and restart. Follow any prompts. If Play can only update through the store, Cielo offers **Open Google Play**.
+- **Android APK from GitHub** downloads directly in Cielo. The first time, Android may ask you to allow Cielo to install the update. Return to Cielo and approve any system prompt. If Android blocks the automatic restart, reopen Cielo. Keep your existing app installed.
+- **macOS, Windows and Linux** download and verify the right package for your processor, then replace and reopen the app. Keep the original `Cielo KVM` folder or `Cielo KVM.app` name in a location you can write to. Finish any file transfers first. If the new version fails to start, the updater tries to restore and reopen the previous version.
+- **Other Android builds** use the store or administrator that manages the installation. For a build you signed yourself, use your original signing key.
 
 Checks are manual. GitHub builds look for stable releases, including Final revisions. A failed check leaves your current version in place. Check your internet connection and try again later.
 

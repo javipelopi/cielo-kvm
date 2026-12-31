@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.cielo.kvm.client" android:versionCode="15" android:versionName="0.9.0">
  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36"/>
  <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+ <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
  <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
@@ -15,5 +17,11 @@
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
   <activity android:name="dev.cielo.kvm.SessionActivity" android:exported="false" android:resizeableActivity="true" android:documentLaunchMode="always" android:autoRemoveFromRecents="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation|density|fontScale|colorMode" android:windowSoftInputMode="adjustResize"/>
+  <receiver android:name="dev.cielo.kvm.ApkUpdates$Result" android:exported="false">
+   <intent-filter>
+    <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+    <action android:name="dev.cielo.kvm.client.INSTALL_RESULT"/>
+   </intent-filter>
+  </receiver>
  </application>
 </manifest>

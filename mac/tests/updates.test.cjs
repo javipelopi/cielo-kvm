@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const {createHash} = require("node:crypto");
+const provenance = require("../provenance.cjs");
 const {DesktopUpdates} = require("../updates.cjs");
 
 const archive = Buffer.from("fixture ZIP");
@@ -12,10 +13,15 @@ const latest = "https://api.github.com/repos/javipelopi/cielo-kvm/releases/lates
 const cdn = "https://release-assets.githubusercontent.com/github-production-release-asset/fixture";
 
 function fixture(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cielo-update-"));
-  t.after(() => fs.rmSync(dir, {force: true, recursive: true}));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cielo-update-"));
+  t.after(() => fs.rmSync(root, {force: true, recursive: true}));
+  const app = path.join(root,"Cielo KVM");
+  const dir = path.join(app, "resources", "app", "assets");
+  fs.mkdirSync(dir, {recursive:true});
+  const helper = path.join(path.dirname(dir), "cielo-update");
+  fs.writeFileSync(helper, "#!/bin/sh\nexit 1\n");
   fs.writeFileSync(path.join(dir,"release.txt"), "0.9.0\n");
-  const responses = [], urls = [], shown = [], progress = [];
+  const responses = [], urls = [], progress = [];
   t.mock.method(globalThis, "fetch", async (url, opts) => {
     urls.push(String(url));
     assert.equal(opts.redirect, "manual");
@@ -26,15 +32,17 @@ function fixture(t) {
     assert.ok(response, "unexpected request");
     return response;
   });
-  const updates = new DesktopUpdates(dir, "linux", "x64");
-  const filePath = path.join(dir, "selected.zip");
-  const download = (pick = {filePath}) => updates.download({}, {
-    showSaveDialog: async (_, opts) => {
-      assert.equal(opts.defaultPath, "Cielo-KVM-0.10.0-Linux-x64.zip");
-      return pick;
-    }
-  }, {showItemInFolder: file => shown.push(file)}, (...parts) => progress.push(parts));
-  return {dir, responses, urls, shown, progress, updates, filePath, download};
+  const updates = new DesktopUpdates(dir, "linux", "x64", path.join(app, "cielo-kvm"));
+  const download = (canQuit = () => true) => updates.install((...parts) => progress.push(parts), canQuit);
+  return {root, dir, helper, responses, urls, progress, updates, download};
+}
+
+function acceptProof(t) {
+  t.mock.method(provenance, "verifyProvenance", (proof, name, digest) => {
+    assert.deepEqual(proof, {test:true});
+    assert.equal(name, release().assets[0].name);
+    assert.equal(digest, createHash("sha256").update(archive).digest("hex"));
+  });
 }
 
 function release(version = "0.10.0", target = "Linux-x64") {
@@ -100,26 +108,21 @@ test("Failed checks discard previous offers and reject incomplete releases", asy
   }
 });
 
-test("Save only the verified ZIP from the official URL and reveal the file without launching it", async t => {
-  const {responses, urls, shown, progress, updates, filePath, download} = fixture(t);
-  responses.push(Response.json(release()), Response.redirect(cdn,302), new Response(archive));
+test("Missing or invalid provenance blocks even a correctly hashed ZIP", async t => {
+  const {responses, root, urls, updates, download} = fixture(t);
+  responses.push(Response.json(release()));
   await updates.check();
-  assert.deepEqual(await download({canceled:true}), {cancelled:true});
-  await assert.rejects(download({filePath:filePath + ".exe"}));
-  const saving = download();
-  await assert.rejects(download(), /No checked/);
-  await assert.rejects(updates.check());
-  await saving;
-  assert.deepEqual(urls, [latest, "https://github.com/javipelopi/cielo-kvm/releases/download/v0.10.0/Cielo-KVM-0.10.0-Linux-x64.zip", cdn]);
-  assert.deepEqual(progress, [[archive.length, archive.length]]);
-  assert.deepEqual(shown, [filePath]);
-  assert.deepEqual(fs.readFileSync(filePath), archive);
-  await assert.rejects(download());
-  assert.deepEqual(fs.readFileSync(filePath), archive);
+  for (const proof of [new Response("", {status:404}), Response.json({}), Response.json({dsseEnvelope:{}})]) {
+    responses.push(proof);
+    await assert.rejects(download());
+    assert.match(urls.at(-1), /\/v0\.10\.0\/updates\.sigstore\.json$/);
+    assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
+  }
 });
 
 test("Invalid redirects, size mismatches and digest failures leave no file", async t => {
-  const {responses, dir, urls, shown, updates, download} = fixture(t);
+  const {responses, root, urls, updates, download} = fixture(t);
+  acceptProof(t);
   responses.push(Response.json(release()));
   await updates.check();
   for (const response of [
@@ -128,29 +131,30 @@ test("Invalid redirects, size mismatches and digest failures leave no file", asy
     new Response(archive.subarray(1)), new Response(Buffer.concat([archive,archive])),
     new Response(Buffer.alloc(archive.length)), new Response("missing", {status:404}),
   ]) {
-    responses.push(response);
+    responses.push(Response.json({test:true}), response);
     const count = urls.length;
     await assert.rejects(download());
-    assert.equal(urls.length, count + 1);
-    assert.deepEqual(fs.readdirSync(dir), ["release.txt"]);
-    assert.deepEqual(shown, []);
+    assert.equal(urls.length, count + 2);
+    assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
   }
 });
 
-test("Closing a window while the save dialog is open prevents the download", async t => {
-  const {responses, urls, updates, download} = fixture(t);
-  responses.push(Response.json(release()));
+test("Only a packaged app can update, and an active transfer blocks restart", async t => {
+  const {dir, responses, urls, download, updates} = fixture(t);
+  const dev = new DesktopUpdates(dir, "linux", "x64", "/tmp/electron");
+  responses.push(Response.json(release()), Response.json(release()));
+  await dev.check();
+  await assert.rejects(dev.install(()=>{},()=>true), /packaged app/);
   await updates.check();
-  const pending = download();
-  await updates.close();
-  assert.deepEqual(await pending, {cancelled:true});
-  assert.deepEqual(urls, [latest]);
+  await assert.rejects(download(() => false), /Busy/);
+  assert.deepEqual(urls, [latest, latest]);
 });
 
 test("Closing during transfer discards the partial ZIP and waits for cleanup", async t => {
-  const {updates, responses, filePath, dir} = fixture(t);
+  const {updates, responses, root} = fixture(t);
+  acceptProof(t);
   const {promise, resolve} = Promise.withResolvers();
-  responses.push(Response.json(release()), new Response(new ReadableStream({
+  responses.push(Response.json(release()), Response.json({test:true}), new Response(new ReadableStream({
     start(controller) {
       controller.enqueue(archive.subarray(0, 2));
       controller.enqueue(archive.subarray(2));
@@ -158,9 +162,60 @@ test("Closing during transfer discards the partial ZIP and waits for cleanup", a
     },
   })));
   await updates.check();
-  const pending = updates.download({}, {showSaveDialog:async () => ({filePath})},
-    {showItemInFolder: () => assert.fail("revealed an incomplete download")}, () => resolve(updates.close()));
+  const pending = updates.install(() => resolve(updates.close()), () => true);
   await assert.rejects(pending, {name:"AbortError"});
   await promise;
-  assert.deepEqual(fs.readdirSync(dir), ["release.txt"]);
+  assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
+});
+
+test("A failed helper keeps the current app running and removes the staged archive", async t => {
+  const {updates, responses, root, download} = fixture(t);
+  acceptProof(t);
+  responses.push(Response.json(release()), Response.json({test:true}), new Response(archive));
+  await updates.check();
+  await assert.rejects(download());
+  assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
+});
+
+test("Only a valid launch token acknowledges startup in a private update folder", async t => {
+  const {root, updates} = fixture(t);
+  const token = "12345678-1111-2222-3333-123456789012";
+  const work = path.join(root, ".cielo-update-" + token);
+  fs.mkdirSync(work);
+  await updates.confirmStartup(["--cielo-update=../../", "--cielo-update=" + token + "/"]);
+  assert.deepEqual(fs.readdirSync(work), []);
+  await updates.confirmStartup(["--cielo-update=" + token]);
+  assert.equal(fs.readFileSync(path.join(work, "started"), "utf8"), "0.9.0");
+  await assert.rejects(updates.confirmStartup(["--cielo-update=" + token]));
+});
+
+test("Verified package hands off once to the installed helper and waits for readiness",
+  {skip: process.platform === "win32"}, async t => {
+  const {root, helper, responses, urls, progress, updates, download} = fixture(t);
+  acceptProof(t);
+  fs.writeFileSync(helper, `#!/bin/sh
+set -eu
+test "$1" = "${process.pid}"
+test "$2" = "${release().assets[0].digest.slice(7)}"
+test "$3" = "0.10.0"
+test -f update.zip
+echo READY
+read -r command
+echo "$command" > command
+`);
+  responses.push(Response.json(release()), Response.json({test:true}), Response.redirect(cdn,302), new Response(archive));
+  await updates.check();
+  const pending = download();
+  await assert.rejects(download(), /No checked/);
+  await assert.rejects(updates.check());
+  await pending;
+  assert.deepEqual(urls, [latest, new URL("updates.sigstore.json", release().assets[0].browser_download_url).href,
+    release().assets[0].browser_download_url, cdn]);
+  assert.deepEqual(progress, [[archive.length, archive.length]]);
+  const stage = path.join(root, fs.readdirSync(root).find(n => n.startsWith(".cielo-update-")));
+  for (let i=0; i<100 && !fs.existsSync(path.join(stage, "command")); i++)
+    await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(fs.readFileSync(path.join(stage, "command"), "utf8"), "INSTALL\n");
+  assert.deepEqual(fs.readFileSync(path.join(stage, "update.zip")), archive);
+  await assert.rejects(download());
 });

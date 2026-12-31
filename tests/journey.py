@@ -71,27 +71,32 @@ with sync_playwright() as pw:
         if channel == "managed":
             assert not page.locator("#contents button").count()
             continue
-        if channel == "play":
-            click("#openStore")
-            assert val("ops.filter(a=>a.id).map(a=>a.op)") == ["updateInfo", "openStore"]
-            assert not page.locator("#checkUpdate").count()
-            continue
         click("#checkUpdate")
         val('receive("reply",ops.at(-1).id,null,"offline")')
         assert "try again" in page.inner_text("#contents")
+        if channel == "play":
+            click("#checkUpdate")
+            val('receive("reply",ops.at(-1).id,{available:false,storeOnly:true,version:""},"")')
+            click("#openStore")
+            assert val("ops.at(-1).op") == "openStore"
         click("#checkUpdate")
         val('receive("reply",ops.at(-1).id,{available:false,version:"0.9.0"},"")')
         assert not page.locator("#downloadUpdate").count()
         click("#checkUpdate")
         click("#close")
         click("#hub")
-        val('receive("reply",ops.at(-1).id,{available:true,version:"0.10.0",size:1500000},"")')
+        val('play=>receive("reply",ops.at(-1).id,{available:true,version:play?"":"0.10.0",size:1500000},"")',
+            channel == "play")
         assert val('activeView==="hub"')
         click("#updates")
-        assert "0.10.0" in page.inner_text("#contents")
+        assert ("Update available" if channel == "play" else "0.10.0") in page.inner_text("#contents")
+        assert "Update and restart" in page.inner_text("#downloadUpdate")
+        assert "close all sessions" in page.inner_text("#contents")
         assert not val('ops.some(a=>a.op==="downloadUpdate")')
         click("#downloadUpdate")
-        if channel == "desktop":
+        assert val('ops.at(-1).op==="downloadUpdate"')
+        assert not page.locator("#downloadUpdate").count()
+        if channel != "play":
             val('receive("reply",ops.at(-1).id,{cancelled:true},"")')
             click("#downloadUpdate")
             val('receive("updateProgress",23,100)')
@@ -100,9 +105,9 @@ with sync_playwright() as pw:
             click("#updates")
             assert val('$("updateProgress").value') == 23
         val('receive("reply",ops.at(-1).id,{},"")')
-        assert ("downloaded and verified" in page.inner_text("#contents")) == (channel=="desktop")
+        assert "Restarting Cielo" in page.inner_text("#contents")
         assert val("ops.filter(a=>a.id).every(a=>Object.keys(a).length===2)")
-    print("OK · Play, managed installs, APK handoff, retry, cancellation and desktop progress")
+    print("OK · Update and restart, Play fallback, managed installs, retry, cancellation and progress")
     page.reload()
     click("#firstRun")
     page.select_option("#contents select:first-of-type", "tail")

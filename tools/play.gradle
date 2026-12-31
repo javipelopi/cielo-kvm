@@ -1,0 +1,59 @@
+import java.security.MessageDigest
+
+// Only the Play AAB needs Android library manifests and resources merged.
+buildscript {
+    repositories {
+        google()
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+        mavenCentral()
+    }
+    dependencies { classpath "com.android.tools.build:gradle:8.13.2" }
+}
+apply plugin: "com.android.application"
+
+repositories {
+    google()
+    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+    mavenCentral()
+}
+
+android {
+    namespace = "dev.cielo.kvm.client"
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
+    defaultConfig {
+        applicationId = "dev.cielo.kvm.client"
+        versionCode = cieloCode.toInteger()
+        versionName = cieloVersion
+        minSdk = 28
+        targetSdk = 36
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// Keep the APK's pinned JARs and add Play's AAR with its required transitive libraries.
+def locked = ["app-update-2.1.0.aar": "1565e9ef014f7cb7193f0462e4d817480aff4b333fc7f7e0052bb932cc28820d"]
+dependencies {
+    implementation "com.google.android.play:app-update:2.1.0"
+    file("dependencies.lock").eachLine { line ->
+        def (digest, artifact) = line.tokenize()
+        def path = artifact.tokenize("/")
+        locked[path.last()] = digest
+        implementation(path[0..-4].join(".") + ":" + path[-3] + ":" + path[-2]) { transitive = false }
+    }
+}
+
+tasks.register("verifyPlayLibraries") {
+    doLast {
+        def artifacts = configurations.releaseRuntimeClasspath.resolvedConfiguration.resolvedArtifacts
+        locked.each { name, digest ->
+            def file = artifacts.find { it.file.name == name }?.file
+            if (!file || MessageDigest.getInstance("SHA-256").digest(file.bytes).encodeHex().toString() != digest)
+                throw new GradleException("Missing or unverified library " + name)
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn "verifyPlayLibraries" }

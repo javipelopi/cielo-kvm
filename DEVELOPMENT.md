@@ -146,6 +146,8 @@ On `main`, new releases and manual signing checks use the private key. A fresh U
 
 A separate step verifies the APK signature, signer fingerprint, ZIP alignment, package ID and version before uploading the signed APK. A failed check blocks publication. CI never generates a signing key.
 
+The publish job signs the final file names and SHA-256 digests with the release workflow’s GitHub identity. It runs the desktop verifier before uploading `updates.sigstore.json`. The installed client checks the Sigstore signature, workflow on `main`, repository ID and signed package digest before staging. Keep the public Sigstore root in `mac/trusted_root.json` current with the official `sigstore/root-signing` trust material. If the workflow path or trust roots change, ship support for the new identity in a release verified by the current client first.
+
 Use the GitHub Actions environment **android-release**. In **Settings → Environments**, restrict deployments to the selected **branch** `main`. Use no tag patterns. Restrict who can change workflows and push to `main`. Any workflow allowed to use this environment could access the signing secrets. Review changes to release scripts, workflows and the pinned signer carefully.
 
 | Environment secret | Value |

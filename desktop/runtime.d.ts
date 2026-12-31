@@ -72,6 +72,7 @@ interface ElectronMain {
     getLocale(): string;
     whenReady(): Promise<void>;
     quit(): void;
+    exit(status: number): void;
     on(name: "hide" | "unhide" | "window-all-closed", handler: () => void): void;
   };
   Menu: {
@@ -89,7 +90,7 @@ interface ElectronMain {
     }): Promise<{response: number}>;
     showErrorBox(title: string, message: string): void;
   };
-  shell: {openExternal(url: string): Promise<void>; showItemInFolder(path: string): void};
+  shell: {openExternal(url: string): Promise<void>};
   systemPreferences: {askForMediaAccess(kind: "camera" | "microphone"): Promise<boolean>};
   session: {defaultSession: {
     protocol: {handle(scheme: "https", handler: (req: Request) => Promise<Response>): void};

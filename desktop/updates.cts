@@ -3,13 +3,14 @@
 import {createHash, randomUUID} from "node:crypto";
 import fs = require("node:fs");
 import path = require("node:path");
-const {publishDownload}: typeof import("./net.cjs") = require("./net.cjs");
+import {spawn} from "node:child_process";
+const provenance: {verifyProvenance(proof: unknown, name: string, digest: string): void} = require("./provenance.cjs");
 
 const repository = "javipelopi/cielo-kvm";
 const latest = "https://api.github.com/repos/" + repository + "/releases/latest";
 const cdns = ["https://release-assets.githubusercontent.com", "https://objects.githubusercontent.com"];
 const options = {redirect: "manual", credentials: "omit", headers: {"User-Agent": "Cielo-KVM"}} as const;
-type Asset = {name: string; size: number; digest: string; url: string};
+type Asset = {version: string; name: string; size: number; digest: string; url: string};
 type Progress = (written: number, total: number) => void;
 
 function targetFor(platform: string, arch: string) {
@@ -42,7 +43,7 @@ function release(data: unknown, installed: string, target: string) {
   if (matches.length !== 1 || matches[0].browser_download_url !== url || state !== "uploaded" || !Number.isSafeInteger(size) ||
       size <= 0 || size > 512 * 1024 * 1024 || typeof digest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(digest))
     throw Error("Missing or invalid desktop package");
-  return {version, asset: {name, size, digest, url}};
+  return {version, asset: {version, name, size, digest: digest.slice(7), url}};
 }
 
 async function* bytes(response: Response, max: number) {
@@ -73,30 +74,81 @@ async function archive(url: string, signal: AbortSignal) {
   return response;
 }
 
+async function json(response: Response) {
+  const chunks = [];
+  for await (const chunk of bytes(response, 512 * 1024)) chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+}
+
 async function save(asset: Asset, file: string, progress: Progress, signal: AbortSignal) {
-  const tmp = path.join(path.dirname(file), ".cielo-" + randomUUID() + ".part");
+  const proof = new URL("updates.sigstore.json", asset.url);
+  provenance.verifyProvenance(await json(await archive(proof.href, signal)), asset.name, asset.digest);
   const hash = createHash("sha256");
   let written = 0, percent = 0;
-  const stream = await fs.promises.open(tmp, "wx", 0o600);
+  const stream = await fs.promises.open(file, "wx", 0o600);
   try {
-    try {
-      for await (const chunk of bytes(await archive(asset.url, signal), asset.size)) {
-        signal.throwIfAborted();
-        await stream.writeFile(chunk);
-        hash.update(chunk);
-        written += chunk.length;
-        const next = Math.floor(written * 100 / asset.size);
-        if (next > percent) {
-          percent = next;
-          progress(written, asset.size);
-        }
+    for await (const chunk of bytes(await archive(asset.url, signal), asset.size)) {
+      signal.throwIfAborted();
+      await stream.writeFile(chunk);
+      hash.update(chunk);
+      written += chunk.length;
+      const next = Math.floor(written * 100 / asset.size);
+      if (next > percent) {
+        percent = next;
+        progress(written, asset.size);
       }
-    } finally { await stream.close(); }
-    if (written !== asset.size || "sha256:" + hash.digest("hex") !== asset.digest)
-      throw Error("Download verification failed");
-    signal.throwIfAborted();
-    await publishDownload(tmp, file);
-  } finally { await fs.promises.rm(tmp, {force: true}); }
+    }
+  } finally { await stream.close(); }
+  if (written !== asset.size || hash.digest("hex") !== asset.digest)
+    throw Error("Download verification failed");
+}
+
+// Only our packaged executable in its own folder can be replaced. Hold no
+// handles in that folder while the helper is moving it on Windows.
+function parentFolder(assets: string, platform: string, exe: string) {
+  const mac = platform === "darwin";
+  const root = path.resolve(assets, mac ? "../../../.." : "../../..");
+  const binary = mac ? "Contents/MacOS/Cielo KVM" : platform === "win32" ? "Cielo KVM.exe" : "cielo-kvm";
+  if (path.basename(root) !== (mac ? "Cielo KVM.app" : "Cielo KVM") ||
+      path.join(root, binary) !== exe || fs.lstatSync(root).isSymbolicLink() ||
+      path.join(root, mac ? "Contents/Resources" : "resources", "app/assets") !== assets)
+    throw Error("Expected a packaged app");
+  return path.dirname(root);
+}
+
+// READY means the *installed* helper independently checked and unpacked the
+// package. Only an explicit INSTALL followed by parent exit permits the swap.
+async function prepare(helper: string, asset: Asset, signal: AbortSignal, canQuit: () => boolean) {
+  signal.throwIfAborted();
+  const child = spawn(helper, [String(process.pid), asset.digest, asset.version], {
+    cwd: path.dirname(helper), windowsHide: true, detached: true, stdio: ["pipe", "pipe", "ignore"],
+  });
+  const timeout = AbortSignal.any([signal, AbortSignal.timeout(180000)]);
+  const stop = () => child.kill();
+  timeout.addEventListener("abort", stop, {once:true});
+  try {
+    await new Promise<void>((resolve, reject) => {
+      child.once("error", reject);
+      child.once("exit", () => reject(Error("Update helper stopped")));
+      child.stdin.once("error", reject);
+      child.stdout.once("error", reject);
+      let line = "";
+      child.stdout.setEncoding("utf8");
+      child.stdout.on("data", (chunk: string) => {
+        line += chunk;
+        if (line.length < 6) return;
+        if (line !== "READY\n" || timeout.aborted || !canQuit()) return reject(Error("Cannot restart"));
+        // Once committed, closing the window must no longer cancel the helper.
+        timeout.removeEventListener("abort", stop);
+        child.stdin.end("INSTALL\n", resolve);
+      });
+    });
+    child.stdout.destroy();
+    child.unref();
+  } catch (err) {
+    child.kill();
+    throw err;
+  } finally { timeout.removeEventListener("abort", stop); }
 }
 
 // Keep the checked package private to the window that requested it. Neither
@@ -106,9 +158,10 @@ export class DesktopUpdates {
   private asset?: Asset;
   private busy = false;
   private saving?: Promise<void>;
+  private static installing = false;
 
   constructor(private readonly assets: string, private readonly platform = process.platform,
-              private readonly arch = process.arch) {}
+              private readonly arch = process.arch, private readonly exe = process.execPath) {}
 
   info() {
     const installed = fs.readFileSync(path.join(this.assets, "release.txt"), "utf8").trim();
@@ -124,31 +177,53 @@ export class DesktopUpdates {
       const {installed} = this.info();
       const signal = AbortSignal.any([this.stop.signal, AbortSignal.timeout(15000)]);
       const response = await fetch(latest, {...options, signal});
-      const chunks = [];
-      for await (const chunk of bytes(response, 512 * 1024)) chunks.push(chunk);
-      const data: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-      const {version, asset} = release(data, installed, targetFor(this.platform, this.arch));
+      const {version, asset} = release(await json(response), installed, targetFor(this.platform, this.arch));
       this.asset = asset;
       return asset ? {version, available: true, size: asset.size} : {version, available: false};
     } finally { this.busy = false; }
   }
 
-  async download(win: DesktopWindow, dialog: ElectronMain["dialog"], shell: ElectronMain["shell"], progress: Progress) {
+  async install(progress: Progress, canQuit: () => boolean) {
     if (!this.asset || this.busy || this.stop.signal.aborted) throw Error("No checked update");
-    this.busy = true;
+    if (DesktopUpdates.installing || !canQuit()) throw Error("Busy");
+    DesktopUpdates.installing = this.busy = true;
     try {
-      const {filePath, canceled} = await dialog.showSaveDialog(win, {
-        title: "Cielo KVM", defaultPath: this.asset.name, filters: [{name: "ZIP", extensions: ["zip"]}],
-      });
-      if (canceled || !filePath || this.stop.signal.aborted) return {cancelled: true};
-      const file = path.extname(filePath) ? filePath : filePath + ".zip";
-      if (path.extname(file).toLowerCase() !== ".zip" || fs.existsSync(file)) throw Error("Choose a new ZIP file");
-      const signal = AbortSignal.any([this.stop.signal, AbortSignal.timeout(15 * 60 * 1000)]);
-      this.saving = save(this.asset, file, progress, signal);
+      this.saving = this.stage(this.asset, progress, canQuit);
       await this.saving;
-      if (!this.stop.signal.aborted) shell.showItemInFolder(file);
+      this.asset = undefined;
       return {};
-    } finally { this.saving = undefined; this.busy = false; }
+    } catch (err) {
+      DesktopUpdates.installing = this.busy = false;
+      throw err;
+    } finally { this.saving = undefined; }
+  }
+
+  private async stage(asset: Asset, progress: Progress, canQuit: () => boolean) {
+    const parent = parentFolder(this.assets, this.platform, this.exe);
+    const dir = path.join(parent, ".cielo-update-" + randomUUID());
+    const name = this.platform === "win32" ? "cielo-update.exe" : "cielo-update";
+    const helper = path.join(dir, name);
+    const signal = AbortSignal.any([this.stop.signal, AbortSignal.timeout(15 * 60 * 1000)]);
+    await fs.promises.mkdir(dir, {mode: 0o700});
+    try {
+      await fs.promises.copyFile(path.join(path.dirname(this.assets), name), helper, fs.constants.COPYFILE_EXCL);
+      if (this.platform !== "win32") await fs.promises.chmod(helper, 0o700);
+      await save(asset, path.join(dir, "update.zip"), progress, signal);
+      await prepare(helper, asset, signal, canQuit);
+    } catch (err) {
+      await fs.promises.rm(dir, {recursive:true, force:true, maxRetries:5});
+      throw err;
+    }
+  }
+
+  // The helper waits for the new renderer and Rust core before accepting it.
+  async confirmStartup(args: string[]) {
+    const match = args.map(arg => /^--cielo-update=([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.exec(arg)).find(Boolean);
+    if (!match) return;
+    const parent = parentFolder(this.assets, this.platform, this.exe);
+    const work = path.join(parent, ".cielo-update-" + match[1]);
+    if (!(await fs.promises.lstat(work)).isDirectory()) throw Error("Invalid update folder");
+    await fs.promises.writeFile(path.join(work, "started"), this.info().installed, {flag:"wx", mode:0o600});
   }
 
   async close() {

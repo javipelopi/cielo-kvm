@@ -113,6 +113,7 @@ function optionalBoolean(value: unknown) {
 function validCommand(cmd: Record<string, unknown>): cmd is DesktopCommand & Record<string, unknown> {
   if (cmd.id !== undefined && !Number.isSafeInteger(cmd.id)) return false;
   switch (cmd.op) {
+    case "updateReady": return Object.keys(cmd).length === 1;
     case "updateInfo": case "checkUpdate": case "downloadUpdate":
       return cmd.id !== undefined && Object.keys(cmd).length === 2;
     case "cameraSensor": case "vibrate": case "quit": case "loadJSON": case "newSession":
@@ -355,10 +356,22 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
   let generation = 0;
   async function handle(a: DesktopCommand) {
     switch (a.op) {
+      case "updateReady":
+        if (process.argv.includes("--cielo-rollback")) emit("updateRollback");
+        return updates.confirmStartup(process.argv);
       case "updateInfo": return updates.info();
       case "checkUpdate": return updates.check();
-      case "downloadUpdate": return updates.download(win, dialog, shell,
-        (written, total) => emit("updateProgress", written, total));
+      case "downloadUpdate": {
+        const result = await updates.install((written, total) => emit("updateProgress", written, total),
+          () => !exiting && !Array.from(sessions.values()).some(s => s.transferring()));
+        // All windows use this installation. Stop their devices and sessions
+        // before leaving the actual swap and relaunch to the waiting helper.
+        setImmediate(async () => {
+          await Promise.allSettled(Array.from(sessions.values(), s => s.close()));
+          app.exit(0);
+        });
+        return result;
+      }
       case "cameraSensor": case "vibrate": return;
       case "layout": win.webContents.setIgnoreMenuShortcuts?.(a.show === true); return;
       case "quit": win.close(); return;
@@ -430,6 +443,7 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
   const foreground = () => keepAwake(!!link?.verified && link.token !== null && win.isVisible() && !win.isMinimized());
   return {
     request, emit, agentReply, background, foreground,
+    transferring: () => transfer || exporting,
     socket(id: number, route: string) {
       if (!Number.isSafeInteger(id)) return;
       try {

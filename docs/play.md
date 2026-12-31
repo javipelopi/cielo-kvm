@@ -2,6 +2,18 @@
 
 The Android release job builds a separate HTTPS-only Android App Bundle for internal testing. Building and validating the bundle leaves it unpublished.
 
+## Build and check the Play bundle
+
+On Linux, follow the [Android build instructions](../DEVELOPMENT.md), set `ANDROID_HOME` to the full SDK and run `bash tools/play-bundle.sh`. The script creates a temporary Gradle project to merge the Play SDK’s Android libraries, manifests and resources. It downloads Gradle 8.14.9 and bundletool 1.18.3 unless you supply their local files through `GRADLE_ZIP` and `BUNDLETOOL`. It checks both downloads, the four shared Android libraries and the Play In-App Updates library against pinned SHA-256 digests. Gradle resolves Android Gradle Plugin 8.13.2 and transitive dependencies from Google Maven and Maven Central.
+
+The script replaces the APK updater, removes the installer permissions and receiver, then checks the resulting manifest, assets and compiled code. The unsigned bundle appears in `build/` with the suffix `-Play-unsigned.aab`.
+
+## How updates work
+
+Open **Cielo updates** and choose **Check for updates**. Cielo asks Google Play whether this account and device can install a newer version. Finish any active KVM sessions, then choose **Update and restart**. Play asks for confirmation, installs the update and restarts Cielo.
+
+If you leave during an update, Cielo checks for an unfinished installation when you return. Cancelling the Play prompt leaves the current version installed. If Play cannot start the in-app update, **Open Google Play** takes you to the listing. The Play build never offers an APK download.
+
 ## Candidate listing
 
 **Cielo KVM**
@@ -19,10 +31,11 @@ You can try the controls offline without a KVM. To connect over your LAN or Tail
 1. Use the `play-unsigned` Actions artifact from a reviewed release. Check the package `dev.cielo.kvm.client`, version code and version name. The bundle is unsigned. Never substitute it for the APK in the GitHub download list.
 2. Before enrolling, decide whether a Play installation should update a GitHub installation and vice versa. To keep the same identity, follow Play Console’s instructions to import the existing app signing key securely. Check the certificate against `release/android/signer.sha256` before enrolling. An unrelated signing identity for the same package would break updates. Register a separate upload key and keep its private material out of source control.
 3. Sign with the registered upload key in a protected release environment. Use a new, increasing version code for each uploaded build. Verify the generated APK certificate and test upgrading an existing installation with saved profiles.
-4. Confirm your developer identity, support email and public [privacy policy](privacy.md) URL. Check the build you’re submitting, including optional camera, microphone, file and network features. Local connections alone don’t tell you what to declare. Complete Data safety, app access, content rating, target audience, ads and any testing requirements in Play Console.
+4. Confirm your developer identity, support email and public [privacy policy](privacy.md) URL. Check the build you’re submitting, including optional camera, microphone, file and network features. Review the [Play Core terms](https://developer.android.com/guide/playcore#license) and [in-app updates data safety guidance](https://developer.android.com/guide/playcore/in-app-updates#data-safety). Complete Data safety, app access, content rating, target audience, ads and any testing requirements in Play Console.
 5. Capture current phone and tablet screenshots using fictitious data. Provide an icon and feature graphic. Test the internal track on physical devices, including a device without a camera or biometrics. Check denial and revocation of permissions, offline practice, two windows and a network transition. Verify that HTTP is blocked before login.
 6. Give reviewers the practice steps below. Identify the hardware needed for live sessions. Arrange a dedicated review environment if requested. Never include personal KVM credentials in the listing or public repository.
-7. On an internal track install, choose **Cielo updates → Open Google Play**. Verify that the listing opens for `dev.cielo.kvm.client` and that a newer build on the same track updates in place. The Play build must never offer an APK download.
+7. Use a tester account to install a build with in-app updates from Google Play. Make a second build with a higher version code available to that account on the same track. Keep the package name and signing key unchanged. See [Test in-app updates](https://developer.android.com/guide/playcore/in-app-updates/test).
+8. Follow the update steps above. Cancel once and check that you can retry. Accept, leave Cielo during the download and return. Verify that Play resumes the update, restarts Cielo and preserves saved profiles. Check again on the new version. Test the fallback separately and verify that it opens the listing for `dev.cielo.kvm.client`.
 
 ## Reviewer path without hardware
 

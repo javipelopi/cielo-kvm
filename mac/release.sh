@@ -24,7 +24,7 @@ for target in "$@"; do
             exit 2 ;;
     esac
 done
-for tool in node npm python3 openssl unzip zip; do
+for tool in go node npm python3 openssl unzip zip; do
     command -v "$tool" >/dev/null || { printf 'Required tool %s was not found\n' "$tool" >&2; exit 1; }
 done
 
@@ -48,3 +48,4 @@ for target in "$@"; do
     fi
     printf 'Verified release archive %s\n' "$archive"
 done
+(cd ../updater && CIELO_ARCHIVES=../mac/dist go test ./...)

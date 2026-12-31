@@ -97,3 +97,8 @@ window.suspendAndroidInput = () => {
   appEvent("background"); // Also stops sequences, recording and pressed keys.
   if (playing && !capturing) applyMedia();
 };
+
+// A failed core load must leave the desktop helper free to restore this build.
+if (window.CieloDesktop) window.addEventListener("load", () => {
+  void CieloCore.ready?.then(ok => { if (ok) post("updateReady"); });
+}, {once: true});

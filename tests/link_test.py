@@ -349,6 +349,7 @@ async def test(folder):
                         root/'app/src/main/java/dev/cielo/kvm/GlTools.java',
                         root/'app/src/main/java/dev/cielo/kvm/PasswordVault.java',
                         root/'app/src/main/java/dev/cielo/kvm/PortableJson.java',
+                        root/'app/src/main/java/dev/cielo/kvm/UpdateHost.java',
                         root/'app/src/main/java/dev/cielo/kvm/ApkUpdates.java',
                         root/'tests/ApkUpdatesTest.java',
                         root/'tests/LinkTest.java'],check=True)

@@ -31,9 +31,9 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
     private int displayId, densityDpi;
     private boolean foreground, manualFit, moving;
     private volatile boolean visible;
-    private boolean httpsOnly, playDistribution, pinSupported, permissionReady;
-    private boolean checkingUpdate;
-    private String checkedApk;
+    private boolean httpsOnly, pinSupported, permissionReady;
+    private ApkUpdates updates;
+    private int updateRequest;
     private volatile String shortcutTarget, displayState;
     private PasswordVault passwords;
     private final Runnable recheck = this::checkDisplay;
@@ -68,7 +68,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         if (!changed && !manualFit) return;
         // Wait for the last resize, any system picker, and outstanding confirmations.
         if (capture != null || fileLink != null || webPicker != null || jsonPicker != null
-                || passwords.busy()) {
+                || passwords.busy() || updateRequest != 0) {
             scheduleDisplayCheck();
             return;
         }
@@ -101,6 +101,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         super.onResume();
         visible = true;
         foreground = true;
+        updates.onResume();
         grantCaptureWhenFocused();
         scheduleDisplayCheck();
     }
@@ -174,11 +175,27 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         if (b == null) shortcutTarget = SessionActivity.target(this);
         pinSupported = SessionActivity.pinSupported(this);
         try {
-            playDistribution = Arrays.asList(getAssets().list("")).contains("PLAY_DISTRIBUTION");
+            boolean playDistribution = Arrays.asList(getAssets().list("")).contains("PLAY_DISTRIBUTION");
             httpsOnly = playDistribution || !android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted();
         } catch (IOException e) {
-            playDistribution = httpsOnly = true;
+            httpsOnly = true;
         }
+        updates = new ApkUpdates(this, new UpdateHost() {
+            public void reply(int id, JSONObject result) {
+                if (id == updateRequest) {
+                    updateRequest = 0;
+                    MainActivity.this.reply(id, result);
+                }
+            }
+            public void error(int id) {
+                if (id == updateRequest) {
+                    updateRequest = 0;
+                    MainActivity.this.error(id, "No se pudo buscar la actualización. Comprueba la conexión o inténtalo más tarde.");
+                }
+            }
+            public void progress(long written, long total) { emit("updateProgress", written, total); }
+            public boolean foreground() { return foreground && !destroyed && !rendererLost && !isFinishing(); }
+        });
         prefs = getSharedPreferences("devices", MODE_PRIVATE);
         passwords = new PasswordVault(prefs, new AndroidBiometrics(this, () -> visible, this::uiResources));
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -565,6 +582,10 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
             case "checkUpdate":
             case "openStore":
             case "downloadUpdate":
+                if (id <= 0 || a.length() != 2 || updateRequest != 0 || moving) {
+                    error(id, "Operación no disponible.");
+                    return;
+                }
                 updateApp(id, op);
                 return;
             case "newSession":
@@ -739,11 +760,8 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                 });
     }
 
-    // Each window keeps its own checked download. The renderer can neither
-    // supply a URL nor choose the distribution channel.
+    // No renderer-controlled URL, file path, channel or version crosses the bridge.
     private void updateApp(int id, String op) {
-        String channel = playDistribution ? "play" : ApkUpdates.channel(this);
-        String failure = "No se pudo buscar la actualización. Comprueba la conexión o inténtalo más tarde.";
         try {
             if (op.equals("updateInfo") || op.equals("checkUpdate")) {
                 String installed;
@@ -752,41 +770,28 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                 }
                 if (op.equals("updateInfo")) {
                     reply(id, new JSONObject().put("installed", installed)
-                            .put("channel", channel).put("target", "Android"));
-                    return;
+                            .put("channel", updates.channel()).put("target", "Android"));
+                } else {
+                    if (!foreground) throw new IllegalStateException();
+                    updateRequest = id;
+                    updates.check(id, installed);
                 }
-                if (!foreground || !channel.equals("apk") || checkingUpdate) throw new IllegalStateException();
-                checkedApk = null;
-                checkingUpdate = true;
-                int generation = page;
-                // A slow release check must not queue ahead of KVM commands or disconnect.
-                CompletableFuture.supplyAsync(() -> {
-                    try { return ApkUpdates.check(installed); }
-                    catch (Exception failed) { throw new CompletionException(failed); }
-                }).whenComplete((result, failed) -> runOnUiThread(() -> {
-                    checkingUpdate = false;
-                    if (destroyed || rendererLost || generation != page) return;
-                    if (failed != null) error(id, failure);
-                    else {
-                        checkedApk = (String)result.remove("url");
-                        reply(id, result);
-                    }
-                }));
                 return;
             }
             if (!foreground || !hasWindowFocus()) throw new IllegalStateException();
-            if (op.equals("openStore") && channel.equals("play")) {
+            if (op.equals("openStore") && updates.channel().equals("play")) {
                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(
                         "https://play.google.com/store/apps/details?id=" + getPackageName()));
                 try { startActivity(intent.setPackage("com.android.vending")); }
                 catch (ActivityNotFoundException absent) { startActivity(intent.setPackage(null)); }
-            } else if (op.equals("downloadUpdate") && channel.equals("apk") && checkedApk != null) {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(checkedApk))
-                        .addCategory(Intent.CATEGORY_BROWSABLE));
+                reply(id, new JSONObject());
+            } else if (op.equals("downloadUpdate")) {
+                updateRequest = id;
+                updates.download(id);
             } else throw new IllegalStateException();
-            reply(id, new JSONObject());
         } catch (Exception failed) {
-            error(id, op.equals("openStore") || op.equals("downloadUpdate") ? "No se encuentra un navegador." : failure);
+            updateRequest = 0;
+            error(id, "Operación no disponible.");
         }
     }
 
@@ -887,6 +892,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (updates.onActivityResult(request, result, data)) return;
         if (request == 7) {
             finishJson(result, data == null ? null : data.getData());
             return;
@@ -997,6 +1003,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         visible = false;
         passwords.cancel();
         destroyed = true;
+        updates.onDestroy();
         jsonPicker = null;
         if (webPicker != null && !rendererLost) webPicker.onReceiveValue(null);
         webPicker = null;

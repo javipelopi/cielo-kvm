@@ -5,11 +5,15 @@ const AppUpdates = (() => {
   type Action = "updateInfo" | "checkUpdate" | "downloadUpdate" | "openStore";
   let info: Replies["updateInfo"] | undefined, latest: Replies["checkUpdate"] | undefined;
   let pending: Action | undefined, failed: Action | undefined;
-  let downloaded = false, percent: number | undefined;
+  let restarting = false, percent: number | undefined;
+
+  function offer() {
+    return latest?.version ? tr("Versión {0} disponible", latest.version) : tr("Actualización disponible");
+  }
 
   function entry() {
-    const detail = latest?.available && !downloaded
-      ? tr("Versión {0} disponible", latest.version) : "Cielo KVM " + (info?.installed || Journey.version);
+    const detail = latest?.available && !restarting
+      ? offer() : "Cielo KVM " + (info?.installed || Journey.version);
     row("download", tr("Actualizaciones de Cielo"), detail, show).id = "updates";
   }
 
@@ -25,7 +29,7 @@ const AppUpdates = (() => {
     failed = percent = undefined;
     if (action === "checkUpdate") {
       latest = undefined;
-      downloaded = false;
+      restarting = false;
     }
     render();
     try {
@@ -35,8 +39,8 @@ const AppUpdates = (() => {
         case "openStore": await request(action); break;
         case "downloadUpdate": {
           const result = await request(action);
-          // Android only hands off to a browser. It cannot confirm the download.
-          downloaded = info?.channel === "desktop" && !result.cancelled;
+          restarting = !result.cancelled;
+          if (result.cancelled && info?.channel === "play") latest = undefined;
           break;
         }
       }
@@ -53,6 +57,7 @@ const AppUpdates = (() => {
     percent = Math.floor(100 * written / total);
     const bar = $("updateProgress") as HTMLProgressElement | null;
     if (bar) bar.value = percent;
+    if (percent === 100) render();
   }
 
   function render() {
@@ -77,53 +82,53 @@ const AppUpdates = (() => {
     }
     const {channel, target, installed} = info;
     const source = channel === "play" ? "Google Play" : channel === "apk" ? "GitHub · APK" :
-      channel === "desktop" ? "GitHub · ZIP" : "";
+      channel === "desktop" ? "GitHub" : "";
     note(tr("Versión instalada · {0}", installed), [target, source].filter(Boolean).join(" · "));
-    if (channel === "play") {
-      status(failed ? tr("Abre Google Play y busca Cielo KVM.")
-        : tr("Google Play te mostrará si hay una actualización para este dispositivo."));
-      if (!pending) action("openStore", tr("Abrir Google Play"), "external");
-      return;
-    }
-    if (channel !== "apk" && channel !== "desktop") {
+    const play = channel === "play";
+    if (!play && channel !== "apk" && channel !== "desktop") {
       status(tr("Para actualizar esta copia, usa la misma fuente desde la que la instalaste."));
       return;
     }
-    if (pending) {
-      if (pending === "checkUpdate") return status(tr("Buscando actualizaciones…"));
-      if (channel === "desktop") {
-        const bar = el("progress");
-        bar.id = "updateProgress";
-        bar.max = 100;
-        if (percent !== undefined) bar.value = percent;
-        bar.setAttribute("aria-label", tr("Descargando la actualización…"));
-        section.append(bar);
-        status(tr("Puedes cerrar este panel mientras se descarga y verifica el ZIP."));
-      }
+    if (pending === "checkUpdate") return status(tr("Buscando actualizaciones…"));
+    if (pending === "openStore") return;
+    if (restarting) return status(tr("Reiniciando Cielo…"));
+    if (pending === "downloadUpdate") {
+      if (play) return status(tr("Sigue las indicaciones de Google Play."));
+      const bar = el("progress");
+      bar.id = "updateProgress";
+      bar.max = 100;
+      if (percent !== undefined) bar.value = percent;
+      bar.setAttribute("aria-label", tr("Descargando la actualización…"));
+      section.append(bar);
+      if (percent === 100) status(tr("Verificando e instalando la actualización…"));
+      else if (channel === "apk" && percent === undefined) status(tr("Si Android te pide permiso para instalar la actualización, concédelo para continuar."));
+      else status(tr("Descargando la actualización…"));
       return;
     }
-    if (failed === "checkUpdate") {
+    if (play && (latest?.storeOnly || failed)) {
+      if (failed === "openStore") status(tr("Abre Google Play y busca Cielo KVM."));
+      else if (failed === "checkUpdate") status(tr("No se pudo buscar la actualización. Comprueba la conexión o inténtalo más tarde."));
+      else status(tr("Google Play no puede actualizar Cielo desde aquí. Busca la actualización en la tienda."));
+      if (failed !== "openStore") action("openStore", tr("Abrir Google Play"), "external");
+    } else if (failed === "checkUpdate") {
       status(tr("No se pudo buscar la actualización. Comprueba la conexión o inténtalo más tarde."));
-    } else if (downloaded) {
-      status(tr("ZIP descargado y verificado. Cierra Cielo, descomprime el archivo en una carpeta nueva y abre la nueva versión."));
     } else if (latest?.available) {
       const size = latest.size ? " · " + new Intl.NumberFormat(CieloI18n.language,
         {maximumFractionDigits: 1}).format(latest.size / 1e6) + " MB" : "";
-      heading(tr("Versión {0} disponible", latest.version) + size);
-      if (channel === "apk") {
-        status(failed ? tr("No se pudo abrir el navegador. Comprueba que tengas uno instalado.")
-          : tr("El navegador descargará el APK. Termina tus sesiones y abre el archivo para confirmar la actualización en Android."));
-        action("downloadUpdate", tr("Descargar APK"), "external");
-      } else {
-        status(failed ? tr("No se pudo guardar o verificar el ZIP. Comprueba la conexión y elige un nombre de archivo nuevo.")
-          : tr("Elige dónde guardar el ZIP. Cielo comprobará la descarga antes de mostrarte el archivo."));
-        action("downloadUpdate", tr("Descargar ZIP"), "download");
-      }
+      heading(offer() + size);
+      if (failed) status(channel === "desktop"
+        ? tr("No se pudo instalar la actualización. Comprueba la conexión, el espacio libre y los permisos de la carpeta de Cielo.")
+        : tr("No se pudo instalar la actualización. Comprueba la conexión y los permisos de instalación."));
+      status(tr("Cielo cerrará todas las sesiones y se reiniciará. Guarda tu trabajo antes de continuar."));
+      if (channel === "apk") status(tr("Android puede pedirte que confirmes la instalación o vuelvas a abrir Cielo."));
+      action("downloadUpdate", tr("Actualizar y reiniciar"), "download");
     } else {
-      status(latest ? tr("No hay una versión estable más reciente.")
+      status(latest ? tr("No hay actualizaciones disponibles.")
+        : play ? tr("Cielo buscará actualizaciones para este dispositivo en Google Play.")
         : tr("Cielo consultará la última versión estable en GitHub. No enviará datos de tus KVM."));
     }
-    action("checkUpdate", tr("Buscar actualizaciones"), "reload", latest?.available ? "secondary" : "primary");
+    action("checkUpdate", tr("Buscar actualizaciones"), "reload",
+      latest?.available || latest?.storeOnly || (play && failed) ? "secondary" : "primary");
   }
   return {entry, show, progress};
 })();

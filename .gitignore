@@ -28,3 +28,4 @@ dist/
 /mac/*.js
 /mac/*.cjs
 /mac/node_modules
+!/mac/provenance.cjs

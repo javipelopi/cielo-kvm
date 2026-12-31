@@ -10,5 +10,10 @@
     "pack": "python3 package.py"
   },
   "engines": { "node": ">=22" },
-  "dependencies": { "ws": "8.23.4" }
+  "dependencies": {
+    "@sigstore/bundle": "4.0.0",
+    "@sigstore/protobuf-specs": "0.5.1",
+    "@sigstore/verify": "3.1.1",
+    "ws": "8.23.4"
+  }
 }
