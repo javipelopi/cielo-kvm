@@ -53,7 +53,7 @@ const Practice = (() => {
   }
   function panel(title: string) {
     sheet(title,"simulation");
-    p(tr("Simulación local. Los cambios se descartan al salir de la prueba."));
+    p(tr("La simulación se ejecuta en este dispositivo. Los cambios se pierden al salir de la prueba."));
   }
   function disk() {
     if (!online || !demo) return;

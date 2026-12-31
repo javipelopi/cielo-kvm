@@ -55,7 +55,7 @@ const Journey = (() => {
     if (!verified) row("arrow",tr("Configurar paso a paso"),"LAN · Tailscale",setup).id="guided";
     row("shield",tr("Privacidad y datos"),tr("Cámara, micrófono y preferencias"),privacy).id="privacy";
     row("activity",tr("Resolver el problema"),tr("Estado de la sesión e informe"),health).id="health";
-    if (!verified) row("monitor",tr("Mis KVM"),tr("Ver accesos y olvidar equipos"),showLibrary);
+    if (!verified) row("monitor",tr("Mis KVM"),tr("Ver o quitar KVM guardados"),showLibrary);
     row("info",tr("Compatibilidad"),tr("Funciones y accesorios por modelo"),compatibility);
   }
   function setup() {
@@ -74,20 +74,20 @@ const Journey = (() => {
       section.append(steps);
       let next: () => void;
       if (index===0) {
-        p(tr("Conecta el HDMI y el USB de datos del ordenador al KVM. Enciende el KVM y completa su configuración inicial."));
+        p(tr("Conecta el ordenador al KVM con un cable HDMI y un cable USB de datos. Enciende el KVM y termina de configurarlo."));
         const networkChoice=choices([["LAN","lan"],["Tailscale","tail"]],network,tr("Red"));
         const model=choices([[tr("Auto"),"auto"],["Comet","gl"],["JetKVM","jet"]],familyMode,tr("Dispositivo KVM"));
         const hint=el("p");
         const change=()=>{
           network=networkChoice.value==="tail" ? "tail" : "lan";
           familyMode=model.value==="jet" ? "jet" : model.value==="gl" ? "gl" : "auto";
-          hint.textContent=network==="tail" ? tr("Conecta Tailscale antes de continuar. Usa la IP 100.x o el nombre MagicDNS del KVM.") : tr("Conecta este dispositivo a la misma red local que el KVM.");
+          hint.textContent=network==="tail" ? tr("Conéctate primero a Tailscale. Usa la IP 100.x del KVM o su nombre MagicDNS.") : tr("Conecta este dispositivo a la misma red local que el KVM.");
         };
         model.onchange=networkChoice.onchange=change;
         change(); section.append(hint);
         next=()=>show(1);
       } else if (index===1) {
-        p(tr("Usa la dirección del KVM, no la del ordenador conectado. No incluyas usuarios ni claves."));
+        p(tr("Escribe la dirección del KVM, no la del ordenador. Omite el nombre de usuario y la contraseña."));
         const input=inputBox(network==="tail" ? "100.80.70.60" : "192.168.1.20",255);
         input.value=addr;
         input.oninput=()=>addr=input.value.trim();
@@ -102,7 +102,7 @@ const Journey = (() => {
           show(2);
         };
       } else {
-        p(tr("Elige el sistema del equipo conectado al KVM. Esto cambia las teclas y los atajos."));
+        p(tr("Elige el sistema operativo del equipo conectado al KVM. Cielo adaptará las teclas y los atajos."));
         const system=choices(Object.entries(titles).map(([k,v])=>[v,k]),os,tr("Equipo remoto"));
         const updateLayout=layoutPicker(layout,code=>{ layout=code; });
         system.onchange=()=>{
@@ -112,7 +112,7 @@ const Journey = (() => {
           updateLayout(layout);
         };
         note(modelName(familyMode)+" · "+(network==="tail"?"Tailscale":"LAN"),addr);
-        p(tr("Comprueba la huella con un dispositivo de confianza antes de iniciar sesión."));
+        p(tr("Antes de iniciar sesión, compara la huella del certificado con la que aparece en un dispositivo de confianza."));
         next=()=>{
           if (online || busy || verified) return;
           dismiss();
@@ -136,8 +136,8 @@ const Journey = (() => {
   function privacy() {
     if (busy) return;
     sheet(tr("Privacidad y datos"),"privacy");
-    p(tr("Cielo se conecta al KVM elegido sin cuenta de Cielo ni analítica. Las credenciales se envían al KVM. Los perfiles y la confianza del certificado se guardan en este dispositivo."));
-    p(tr("Solo al activarlos, la cámara y el micrófono envían contenido al equipo remoto. La prueba es local. Los archivos y el texto se comparten al elegir una acción."));
+    p(tr("No necesitas una cuenta de Cielo. La aplicación se conecta al KVM que elijas y le envía tus credenciales. Tus perfiles y las huellas de los certificados de confianza se guardan en este dispositivo. Cielo no recopila estadísticas de uso."));
+    p(tr("El equipo remoto solo recibe vídeo de tu cámara o sonido de tu micro cuando los activas. La práctica sin conexión es local. Tú decides cuándo enviar archivos o texto."));
     if (deviceFeatures().httpsOnly) p(tr("Esta versión requiere HTTPS."));
     else p(tr("Usa HTTPS para proteger tus datos."));
     if (online) {
@@ -149,18 +149,18 @@ const Journey = (() => {
       }
     }
     if (online) forgetPasswordRow();
-    if (canUnlock()) p(tr("Android verifica la biometría. Cielo no recibe tu huella. Puedes borrar las contraseñas guardadas en Ajustes durante la sesión."));
-    if (!online && !verified) row("lock",tr("Mis KVM"),tr("Ver accesos y olvidar equipos"),showLibrary);
-    else p(tr("Para importar o borrar accesos, vuelve a la pantalla de conexión."));
+    if (canUnlock()) p(tr("Android comprueba tu identidad sin enviar tu huella a Cielo. Durante una sesión puedes borrar las contraseñas guardadas en Ajustes."));
+    if (!online && !verified) row("lock",tr("Mis KVM"),tr("Ver o quitar KVM guardados"),showLibrary);
+    else p(tr("Vuelve a la pantalla de conexión para importar o quitar KVM guardados."));
     heading(tr("Copia de preferencias"));
-    p(tr("Incluye nombres y direcciones, atajos, secuencias y calibraciones. Excluye claves, usuarios y certificados de confianza. Guarda el archivo en un lugar privado."));
+    p(tr("Guarda la copia en un lugar privado. Contiene nombres, direcciones, atajos, secuencias y perfiles de calibración. No incluye contraseñas, nombres de usuario ni certificados de confianza."));
     row("external",tr("Exportar preferencias"),"JSON",()=>CieloBackup.write(CieloBackup.collect())).id="backup";
     if (!online && !verified) row("plus",tr("Importar preferencias"),"JSON",CieloBackup.read).id="restore";
     heading(tr("Política de privacidad"));
     p(tr("Los datos locales permanecen hasta que los elimines o borres los datos de la aplicación. Los archivos exportados permanecen donde los guardes. No vendemos tus datos."));
-    p(tr("El KVM recibe las órdenes, los datos de conexión y los archivos que le envíes. Si usas HTTP, otros usuarios de la red pueden leer los datos."));
-    if (desktopClient) p(tr("Si permites el acceso MCP, el cliente local podrá compartir imágenes con su proveedor de IA. Puedes detenerlo en cualquier momento."));
-    p(tr("Contacto público para consultas de privacidad. No incluyas datos privados."));
+    p(tr("El KVM recibe tus datos de conexión, las órdenes y los archivos que le envíes. Si usas HTTP, otras personas de la red podrían leerlos."));
+    if (desktopClient) p(tr("Si das acceso por MCP, el cliente local podría enviar capturas de pantalla a su proveedor de IA. Puedes retirarle el acceso cuando quieras."));
+    p(tr("Las consultas de privacidad en GitHub son públicas. No incluyas datos personales."));
     section.append(el("code","Cielo KVM · javipelopi\ngithub.com/javipelopi/cielo-kvm/issues"));
   }
   function failed(message: string, auth: boolean) {
@@ -200,14 +200,14 @@ const Journey = (() => {
   function health() {
     sheet(tr("Resolver el problema"),"health");
     const why=reason(), help={
-      network:net==="tail"?tr("Comprueba Tailscale en ambos extremos, la IP 100.x y el acceso a la subred."):tr("Comprueba la alimentación del KVM, la misma red local y el puerto de la dirección."),
-      trust:tr("Comprueba el nombre y la huella del certificado en otro dispositivo. Si han cambiado sin explicación, no continúes."),
-      login:tr("Usa la contraseña local del KVM. Verifica el usuario y cualquier aprobación pendiente en el dispositivo."),
+      network:net==="tail"?tr("Comprueba que Tailscale esté conectado en ambos extremos. Revisa la IP 100.x y el acceso a la subred."):tr("Comprueba que el KVM esté encendido y en la misma red local que este dispositivo. Revisa el número de puerto."),
+      trust:tr("Comprueba el nombre y la huella del certificado en otro dispositivo. Si alguno ha cambiado sin motivo, no continúes."),
+      login:tr("Usa la contraseña local del KVM. Comprueba el nombre de usuario y mira si el KVM te pide que apruebes la conexión."),
       model:tr("Selecciona Comet o JetKVM en Conexión. Comprueba que la dirección sea la del KVM."),
-      controls:tr("Comprueba el USB de datos y que ningún otro cliente tenga el control exclusivo."),
+      controls:tr("Revisa el cable USB de datos. Asegúrate de que ningún otro cliente tenga el control exclusivo."),
       video:tr("Comprueba el cable HDMI y despierta el ordenador. Verifica que tu red permita tráfico WebRTC."),
       ready:tr("El vídeo y los controles están conectados."),
-      setup:tr("Usa la dirección del KVM, no la del ordenador conectado. No incluyas usuarios ni claves."),
+      setup:tr("Escribe la dirección del KVM, no la del ordenador. Omite el nombre de usuario y la contraseña."),
       demo:tr("Prueba local · sin envío")
     };
     note((online || verified ? modelName(provider):modelName(mode))+" · "+networkName(),help[why]);
@@ -219,7 +219,7 @@ const Journey = (() => {
     row("external",tr("Informe sin identificadores"),tr("Revisar antes de guardar"),async ()=>{
       const panel=panelNumber, data=await report();
       if (!data || panel!==panelNumber) return;
-      if (await ask(tr("Informe sin identificadores"),tr("No incluye direcciones, nombres, claves, capturas ni registros. No se envía automáticamente."),tr("Guardar"),JSON.stringify(data,null,2)))
+      if (await ask(tr("Informe sin identificadores"),tr("El informe no incluye direcciones, nombres, contraseñas, capturas de pantalla ni registros. Cielo no lo envía automáticamente."),tr("Guardar"),JSON.stringify(data,null,2)))
         await CieloBackup.write(data,true);
     }).id="report";
   }

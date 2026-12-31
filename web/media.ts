@@ -231,8 +231,8 @@ interface Window { Conference: typeof Conference }
           this.error(
             this.screen
               ? (this.opts.device ? tr("Cámara no disponible. Elige otra en Ajustes → Cámara y calidad.")
-                 : tr("No se pudo abrir la cámara. Revisa el permiso y si otra app la usa."))
-              : tr("No se pudo abrir el micrófono. Revisa el permiso y el dispositivo de audio."),
+                 : tr("No se pudo abrir la cámara. Comprueba si Cielo tiene permiso para usarla y si otra app la está usando."))
+              : tr("No se pudo acceder al micrófono. Comprueba el permiso de Cielo y el dispositivo de audio."),
           );
           return;
         }
@@ -240,7 +240,7 @@ interface Window { Conference: typeof Conference }
       if (this.closed) return;
       try {
         this.timeout = setTimeout(
-          () => this.error(tr("No responde el vídeo o el audio del Comet. Comprueba WebRTC (FEC) y la red.")),
+          () => this.error(tr("No llega el vídeo o el audio del Comet. Comprueba la conexión de red y el modo WebRTC (FEC).")),
           17500,
         );
         const ws = (this.ws = new root.CieloSocket("/pion/ws"));
@@ -260,7 +260,7 @@ interface Window { Conference: typeof Conference }
               orientation: 0, camera: this.send
             });
             this.write(config);
-            this.offer().catch(() => this.error(tr("No se pudo negociar WebRTC (FEC) con el Comet.")));
+            this.offer().catch(() => this.error(tr("Cielo no pudo establecer una conexión WebRTC (FEC) con el Comet.")));
           } catch (e) {
             this.error(tr("No se pudo iniciar la sesión multimedia."));
           }
@@ -327,7 +327,7 @@ interface Window { Conference: typeof Conference }
           })
           .catch(() => {
             if (this.valid(pc) && this.element.srcObject === stream)
-              this.error(tr("Android no ha podido reproducir el contenido remoto."));
+              this.error(tr("Android no pudo reproducir la transmisión del Comet."));
           });
       };
       pc.onconnectionstatechange = () => {
@@ -398,7 +398,7 @@ interface Window { Conference: typeof Conference }
         } else await pc.addIceCandidate(c).catch(() => {});
         return;
       }
-      if (msg.type === "error") throw Error(tr("Falló la negociación remota."));
+      if (msg.type === "error") throw Error(tr("Cielo y el equipo remoto no pudieron acordar los parámetros de conexión."));
       if (msg.type !== "offer" && msg.type !== "answer") return;
       const offer = msg.type === "offer";
       if (offer) pc = this.newPC(); // Compatibility with server-initiated negotiation.

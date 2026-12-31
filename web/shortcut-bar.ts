@@ -73,7 +73,7 @@ function editShortcuts() {
   available.id = "availableShortcuts";
   row("plus", tr("Crear combinación"), tr("Elige teclas y modificadores"), shortcutBuilder).id = "newShortcut";
   heading(tr("En la barra"));
-  p(tr("Arrastra el tirador o usa las flechas. Quitar un atajo de la barra lo deja disponible abajo."));
+  p(tr("Para cambiar el orden, arrastra los atajos por el tirador o usa las flechas. Los que quites de la barra seguirán en la lista de abajo."));
   section.append(list, announce);
   const addHeading = el("h3", tr("Añadir a la barra"));
   section.append(addHeading, available);
@@ -112,7 +112,7 @@ function editShortcuts() {
   function render() {
     list.replaceChildren();
     available.replaceChildren();
-    if (!favorites.length) list.append(el("p", tr("Elige un atajo de la lista para empezar.")));
+    if (!favorites.length) list.append(el("p", tr("Elige un atajo de la lista.")));
     favorites.forEach((id, index) => {
       const [label, hint] = actions[id];
       const line = el("div", null, "shortcutItem");

@@ -59,7 +59,7 @@ interface MediaState {
 
 const SESSION = "Vuelve a conectar el KVM.";
 const PIN = "La huella del KVM ha cambiado. Comprueba el certificado antes de vincularlo de nuevo.";
-const ADDRESS = "Usa una dirección de la red privada o de Tailscale, sin rutas.";
+const ADDRESS = "Escribe la dirección del KVM en tu red privada o en Tailscale, sin añadir una ruta.";
 const RESPONSE = "Respuesta inesperada del KVM. Comprueba el firmware.";
 const TIMEOUT = "El KVM tarda demasiado en responder.";
 const SETUP = "Completa la configuración inicial de JetKVM en su interfaz web.";
@@ -76,7 +76,7 @@ function reason(err: unknown) {
   if (["ENOENT", "EACCES", "ENOSPC", "EROFS"].includes(errorCode(err)))
     return "Revisa los permisos y el espacio disponible para ese archivo.";
   if (errorCode(err) === "ENOTFOUND") return ADDRESS;
-  return "No se pudo completar la operación. Comprueba el KVM y la red local o Tailscale.";
+  return "No se pudo completar la operación. Comprueba si puedes acceder al KVM por la red local o por Tailscale.";
 }
 
 function isPrivate(ip: string) {
@@ -133,7 +133,7 @@ class Pins {
     if (url.protocol === "http:") {
       ensure((provider === "jet" || provider === "auto") && allowHttp === true && !pin, "Confirma el uso de HTTP en JetKVM.");
       for (const origin of this.values.keys())
-        ensure(new URL(origin).hostname !== url.hostname, "Ya hay una huella guardada. Conecta por HTTPS.");
+        ensure(new URL(origin).hostname !== url.hostname, "Ya tienes guardada la huella de este KVM. Conéctate por HTTPS.");
       return "";
     }
     const saved = this.values.get(url.origin);
@@ -150,7 +150,7 @@ function check(code: number) {
   if (code >= 200 && code < 300) return;
   const errors: Record<number, string> = {
     401: "Acceso rechazado. Revisa la contraseña del KVM.",
-    403: "Acceso rechazado. Revisa la aprobación en el KVM.",
+    403: "Acceso rechazado. Comprueba la solicitud de acceso en el KVM.",
     404: "El firmware no ofrece esta función.",
     405: "El firmware no ofrece esta función.",
     409: "El dispositivo está ocupado o el archivo ya existe.",

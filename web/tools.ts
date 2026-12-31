@@ -77,11 +77,11 @@ function currentPanel() {
   return () => online && generation === epoch && number === panelNumber && !!activeView;
 }
 function gl<K extends keyof CometResponses>(action: K, params: Record<string, unknown> = {}): Promise<CometResponses[K]> {
-  if (!online || demo || jet()) return Promise.reject(Error(tr("Necesitas una sesión GLKVM.")));
+  if (!online || demo || jet()) return Promise.reject(Error(tr("Conéctate primero a un GLKVM.")));
   return request("gl", { ...params, action });
 }
 function rpc<K extends keyof JetResponses>(method: K, params: Record<string, unknown> = {}): Promise<JetResponses[K]> {
-  if (!online || demo || !jet() || !isJetCall(call)) return Promise.reject(Error(tr("Necesitas una sesión JetKVM.")));
+  if (!online || demo || !jet() || !isJetCall(call)) return Promise.reject(Error(tr("Conéctate primero a un JetKVM.")));
   return call.rpc(method, params);
 }
 const optional = <T>(promise: Promise<T>): Promise<T | undefined> => promise.catch((): undefined => undefined);
@@ -107,12 +107,12 @@ function exclusive(title: string, device: Provider, hint: string) {
 }
 function compatibility() {
   sheet(tr("Compatibilidad"), "compat");
-  p(tr("Auto reconoce el KVM en la dirección indicada. Si no se identifica, selecciona el modelo manualmente. El perfil de destino cambia las teclas y los atajos que envías."));
-  note(tr("GLKVM y JetKVM"), tr("Vídeo directo, ratón, escritura, atajos, imágenes USB locales o por URL, EDID personalizado y Wake-on-LAN. Audio, micrófono y cámara dependen del firmware y de los dispositivos USB disponibles. ATX necesita el accesorio correspondiente."));
-  exclusive("Comet Pro", "gl", tr("La integración usa WebRTC (FEC) y la API local de Comet. Otras variantes pueden ofrecer un conjunto distinto de funciones."));
-  p(tr("Disco virtual para intercambiar archivos, imágenes ISO, reconocimiento de texto, privacidad HDMI y pulsador Fingerbot en modelos compatibles."));
-  exclusive("JetKVM", "jet", tr("Cielo se ha diseñado para el JetKVM original con el software 0.5.12. JetKVM Mini tiene un firmware distinto."));
-  p(tr("Imágenes de disco y CD, extensión de alimentación DC, ajustes de pantalla del KVM y montaje directo por URL. Los controles multimedia aparecen cuando el dispositivo anuncia los canales correspondientes."));
+  p(tr("En modo Auto, Cielo busca el KVM en la dirección que indiques. Si no lo reconoce, elige el modelo. El perfil del equipo remoto determina qué teclas y atajos puedes enviar."));
+  note(tr("GLKVM y JetKVM"), tr("Con ambos puedes ver vídeo en directo, usar el ratón y el teclado, enviar atajos, montar imágenes USB desde un archivo o una URL, personalizar el EDID y usar Wake-on-LAN. El sonido, el micrófono y la cámara dependen del firmware y de los dispositivos USB disponibles. Para controlar la alimentación por ATX necesitas el accesorio correspondiente."));
+  exclusive("Comet Pro", "gl", tr("Cielo usa WebRTC (FEC) y la API local del Comet. Las funciones pueden variar según el modelo."));
+  p(tr("Según el modelo, puedes compartir archivos con un disco virtual, montar imágenes ISO, leer texto de la pantalla, ocultar la imagen en el monitor local y pulsar el botón de encendido con Fingerbot."));
+  exclusive("JetKVM", "jet", tr("Cielo está pensado para el JetKVM original con la versión 0.5.12. El JetKVM Mini usa otro firmware."));
+  p(tr("Puedes montar imágenes de disco y de CD, incluso desde una URL, usar la extensión de alimentación DC y ajustar la pantalla del KVM. Los controles de audio y vídeo aparecen cuando el KVM indica que admite esos canales."));
   heading(tr("Configuración avanzada"));
   p(tr("Más → Consola local abre la interfaz del fabricante en el navegador. Allí puedes gestionar red, firmware, seguridad, terminal y otros ajustes disponibles en tu equipo."));
   row("monitor", tr("Controlar un Android"), tr("Salida HDMI y datos USB"), androidHelp);
@@ -121,14 +121,14 @@ function compatibility() {
 function androidHelp() {
   sheet(tr("Android como destino"));
   p(AndroidTarget.help);
-  p(tr("Conecta también alimentación si el adaptador lo requiere. El ratón y el teclado funcionan como periféricos USB. El uso de la webcam y del micrófono depende de la aplicación remota."));
-  p(tr("Elige Android como perfil del equipo remoto. Para cambiar de sistema durante una conexión abre Ajustes."));
+  p(tr("Si el adaptador necesita alimentación, conéctalo a la corriente. Android reconoce el ratón y el teclado como dispositivos USB. La cámara y el micrófono solo funcionan si la app del equipo remoto los admite."));
+  p(tr("Elige Android como perfil del equipo remoto. Puedes cambiar de sistema en Ajustes durante la sesión."));
 }
 function toolbox() {
   sheet(tr("Herramientas"), "tools");
-  row("clipboard", tr("Escribir texto"), tr("Envía el texto al campo que tenga el foco"), textPanel).id = "textTool";
+  row("clipboard", tr("Escribir texto"), tr("Escribe en el campo activo del equipo remoto"), textPanel).id = "textTool";
   row("keyboard", tr("Teclas y atajos"), tr("{0} · F1–F12, navegación y combinaciones propias", osName()), extendedKeys);
-  row("mouse", tr("Ratón relativo"), tr("Panel para BIOS y equipos sin puntero absoluto"), openTrack);
+  row("mouse", tr("Ratón relativo"), tr("Panel táctil para la BIOS y equipos sin ratón absoluto"), openTrack);
   row("monitor", tr("Vídeo y pantalla"), jet() ? tr("Calidad, orientación y EDID") : tr("Calidad, EDID y privacidad"), videoPanel).id = "videoTool";
   CieloTuning.entry();
   row("power", tr("Encendido"), tr("Wake-on-LAN y accesorios detectados"), powerPanel).id = "powerTool";
@@ -137,9 +137,9 @@ function toolbox() {
   row("monitor", tr("Captura y grabación"), tr("Imagen o vídeo de la pantalla remota"), capturePanel);
   row("keyboard", tr("Secuencias de teclas"), tr("Crear y ejecutar una secuencia de atajos"), macroPanel);
   if (!jet()) {
-    exclusive("Comet", "gl", tr("El OCR se ejecuta en el KVM si hay un motor de reconocimiento disponible. El reinicio de controles afecta a todos los usuarios."));
+    exclusive("Comet", "gl", tr("El KVM necesita un motor OCR para leer el texto de la pantalla. Si reinicias el teclado y el ratón, el cambio afecta a todos los usuarios."));
     row("eye", tr("Leer texto de la pantalla"), tr("OCR de una captura remota"), ocrPanel);
-    row("reload", tr("Reiniciar teclado y ratón"), tr("Libera entradas bloqueadas"), () =>
+    row("reload", tr("Reiniciar teclado y ratón"), tr("Suelta las teclas y los botones que se hayan quedado pulsados"), () =>
       confirmed(tr("Reiniciar controles"), tr("Se interrumpirá el control USB durante unos segundos."), () => gl("resetHid")));
   }
   Journey.toolRows();
@@ -157,16 +157,16 @@ function previewOnly() {
 async function localConsole() {
   if (demo) return toast(tr("Conecta un KVM para abrir su consola."));
   const host = profiles[profileKey()]?.host;
-  if (await ask(tr("Abrir la consola local"), tr("Se abrirá el navegador. Cielo no entrega tu sesión ni tu contraseña. Puede que tengas que identificarte de nuevo."), tr("Abrir"), host))
+  if (await ask(tr("Abrir la consola local"), tr("La consola se abrirá en el navegador. Cielo no comparte tu sesión ni tu contraseña con el navegador. Es posible que tengas que volver a iniciar sesión."), tr("Abrir"), host))
     await request("console");
 }
 async function confirmed(title: string, detail: string, action: () => unknown, button=tr("Aplicar")) {
-  if (demo) return toast(tr("Función disponible al conectar."));
+  if (demo) return toast(tr("Conéctate para usar esta función."));
   const id = epoch;
   if (!await ask(title, detail, button) || id !== epoch || !online) return false;
   await action();
   if (id !== epoch || !online) return false;
-  toast(tr("Solicitud aceptada por {0}.", family()));
+  toast(tr("{0} ha aceptado la solicitud.", family()));
   return true;
 }
 function inputBox(placeholder: string, maxLength: number, type="text") {
@@ -208,7 +208,7 @@ function extendedKeys() {
   }
   section.append(block);
   row("edit", tr("Editar barra de atajos"), osName(), editShortcuts);
-  row("plus", tr("Crear combinación"), tr("Un atajo propio para este perfil"), shortcutBuilder);
+  row("plus", tr("Crear combinación"), tr("Crea un atajo para este perfil"), shortcutBuilder);
 }
 function shortcutKeys() {
   // Use an unmodified keyboard for legends, even before a session is open.
@@ -368,7 +368,7 @@ function shortcutBuilder(customIndex?: number) {
   if (!editing || !original) return;
   const remove = btn(tr("Eliminar atajo"), async () => {
     const children = Array.from(section.children), generation = epoch;
-    const confirmed = await ask(tr("Eliminar {0}", original[0]), tr("Se quitará de los atajos de {0}.", osName()), tr("Eliminar"));
+    const confirmed = await ask(tr("Eliminar {0}", original[0]), tr("Se quitará este atajo del perfil de {0}.", osName()), tr("Eliminar"));
     if (!online || generation !== epoch || activeView) return;
     if (!confirmed) {
       sheet(title, "shortcut-builder");
@@ -388,7 +388,7 @@ function shortcutBuilder(customIndex?: number) {
 function textPanel() {
   sheet(tr("Escribir texto"), "text");
   const visible = currentPanel();
-  p(tr("Sitúa el cursor en el campo remoto antes de abrir este panel. Los saltos de línea pulsan Intro. Cielo no lee tu portapapeles automáticamente."));
+  p(tr("Antes de abrir este panel, coloca el cursor donde quieras escribir en el equipo remoto. Cielo envía una pulsación de Intro por cada salto de línea. No lee el portapapeles automáticamente."));
   const text = el("textarea", null, "toolInput");
   text.rows = 5;
   text.placeholder = tr("Pega o escribe aquí…");
@@ -402,14 +402,14 @@ function textPanel() {
     for (const k of r?.keymaps?.available || []) map.add(new Option(k,k));
     if (r?.keymaps?.default) map.value = r.keymaps.default;
   });
-  if (jet()) p(tr("Teclado {0} · selecciona la misma distribución en el destino.", opts[layoutKey()] || "ES"));
+  if (jet()) p(tr("Usa también la distribución de teclado {0} en el equipo remoto.", opts[layoutKey()] || "ES"));
   if (previewOnly()) return;
   section.append(btn(tr("Escribir en el equipo"), async b => {
     if (!text.value || writingText) return;
-    if (!actual.video || hid?.status() !== "ready") throw Error(tr("Espera a que haya imagen y control."));
+    if (!actual.video || hid?.status() !== "ready") throw Error(tr("Espera a que estén disponibles el vídeo y los controles."));
     const contents = text.value, session = call;
     if (/[\n\r\t]/.test(contents)) {
-      if (!await ask(tr("Hay saltos o tabulaciones"), tr("Podrían confirmar diálogos, cambiar de campo o ejecutar órdenes. Verifica el texto y el destino."), tr("Enviar"), contents)) return;
+      if (!await ask(tr("Hay saltos o tabulaciones"), tr("Un salto de línea o una tabulación puede confirmar un diálogo, cambiar de campo o ejecutar un comando. Comprueba el texto y dónde se va a escribir."), tr("Enviar"), contents)) return;
       if (call !== session || !actual.video || hid?.status() !== "ready") return;
       sheet(tr("Escribiendo…"), "text");
     }
@@ -442,7 +442,7 @@ async function ocrPanel() {
       section.append(text, btn(tr("Seleccionar todo"), () => {text.focus();text.select();}, "secondary"));
     }
   } catch (e) {
-    if (visible()) label.textContent = tr("{0} Comprueba el soporte de OCR de este firmware.", errorText(e));
+    if (visible()) label.textContent = tr("{0} Comprueba si este firmware admite OCR.", errorText(e));
   }
 }
 
@@ -494,7 +494,7 @@ async function changeJetUSB(key: string, enabled: boolean) {
   if (!isJetCall(call)) return false;
   const session = call;
   const current = await refreshJetUSB(session);
-  if (session !== call || typeof current?.[key] !== "boolean") throw Error(tr("Este firmware no anuncia ese periférico."));
+  if (session !== call || typeof current?.[key] !== "boolean") throw Error(tr("Este firmware no incluye ese periférico en la lista."));
   if (current[key] === enabled) return true;
   if (!enabled && key === "mass_storage" && (await session.rpc("getVirtualMediaState"))?.mode)
     throw Error(tr("Expulsa la imagen antes de desactivar el disco."));
@@ -509,7 +509,7 @@ async function changeJetUSB(key: string, enabled: boolean) {
       tr("Sin recursos USB. Revisa los periféricos en Más → Configuración USB."));
   }
   if (session !== call || !await ask(enabled ? tr("Activar {0}", portNames()[key]) : tr("Desactivar {0}", portNames()[key]),
-      tr("JetKVM volverá a conectar todos los dispositivos USB. Expulsa los discos en el equipo remoto antes de continuar."),
+      tr("Expulsa los discos en el equipo remoto antes de continuar. JetKVM volverá a conectar todos los dispositivos USB."),
       tr("Cambiar USB")) || session !== call) return false;
   const latest = await session.rpc("getUsbDevices");
   if (Object.keys(latest).length !== Object.keys(current).length || Object.keys(current).some(k => latest[k] !== current[k]))
@@ -526,7 +526,7 @@ async function jetDevices() {
   if (!isJetCall(session)) return;
   const devices = await refreshJetUSB(session);
   if (!visible()) return;
-  p(tr("Desactiva primero la captura o el audio en uso. Los cambios afectan también a otras sesiones."));
+  p(tr("Si estás usando la cámara, el micrófono o el audio, desactívalos primero. Los cambios afectan a las demás sesiones."));
   for (const [key,label] of Object.entries(portNames())) {
     if (typeof devices[key] !== "boolean") continue;
     if (["absolute_mouse","keyboard","serial_console"].includes(key)) continue;
@@ -543,7 +543,7 @@ async function jetDiagnostics() {
   sheet(tr("Diagnóstico"), "diag");
   const visible = currentPanel();
   p(profiles[profileKey()]?.host + " · " + (hid?.status() === "ready" ? tr("Controles conectados") : tr("Sin controles")));
-  const signal = el("div", tr("Midiendo WebRTC…"), "badge");
+  const signal = el("div", tr("Comprobando la conexión WebRTC…"), "badge");
   signal.id = "signal";
   section.append(signal);
   measure();
@@ -572,7 +572,7 @@ async function powerPanel() {
   const wake = (target: string,broadcastIP?: string) => {
     const mac = target.trim().toUpperCase().replace(/-/g,":");
     if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac)) throw Error(tr("Comprueba la dirección MAC."));
-    return confirmed(tr("Despertar equipo"), tr("Se enviará un paquete a {0} desde el KVM.", mac), () =>
+    return confirmed(tr("Despertar equipo"), tr("El KVM enviará un paquete a {0}.", mac), () =>
       jet() ? rpc("sendWOLMagicPacket", { macAddress: mac, ...(broadcastIP ? {broadcastIP} : {}) }) : gl("wake",{mac}), tr("Enviar"));
   };
   section.append(btn(tr("Despertar por red"), () => wake(field.value), "secondary", "lan"));
@@ -585,17 +585,17 @@ async function powerPanel() {
     if (typeof mac === "string") row("lan",device.name || mac,device.name ? mac : "",() => wake(mac,device.broadcastIP));
   }
   if (jet()) {
-    exclusive(tr("Suspensión"), "jet", tr("Solicita la reactivación por USB si el equipo y el firmware la admiten."));
-    row("power", tr("Despertar por USB"), "", () => confirmed(tr("Reactivar equipo"), tr("Se enviará una señal de reactivación por USB."), () => rpc("wakeHost")));
+    exclusive(tr("Suspensión"), "jet", tr("Puedes despertar el equipo por USB si tanto el equipo como el firmware lo permiten."));
+    row("power", tr("Despertar por USB"), "", () => confirmed(tr("Reactivar equipo"), tr("El KVM enviará una señal de reactivación por USB."), () => rpc("wakeHost")));
   }
   if (finger?.exist === true) {
-    exclusive(tr("Pulsador"), "gl", tr("Requiere el accesorio Fingerbot conectado y colocado sobre el botón de encendido."));
-    row("pointer",tr("Pulsar Fingerbot"),tr("Pulsación de medio segundo"), () => confirmed(tr("Activar Fingerbot"),tr("Comprueba su posición. Podrías apagar el equipo."),()=>gl("fingerClick")));
+    exclusive(tr("Pulsador"), "gl", tr("Conecta el Fingerbot y colócalo sobre el botón de encendido."));
+    row("pointer",tr("Pulsar Fingerbot"),tr("Pulsación de medio segundo"), () => confirmed(tr("Activar Fingerbot"),tr("Comprueba la posición del Fingerbot. Podrías apagar el equipo."),()=>gl("fingerClick")));
   }
   if (ext === "dc-power") {
     const dc = await optional(rpc("getDCPowerState"));
     if (!visible() || typeof dc?.isOn !== "boolean") return;
-    exclusive(tr("Alimentación DC"),"jet",tr("Necesita el accesorio DC Power conectado al equipo."));
+    exclusive(tr("Alimentación DC"),"jet",tr("Conecta el accesorio DC Power al equipo."));
     p([dc.voltage != null ? dc.voltage+" V" : "",dc.power != null ? dc.power+" W" : ""].filter(Boolean).join(" · "));
     row("power", dc.isOn ? tr("Cortar corriente") : tr("Dar corriente"), "", () =>
       confirmed(tr("Alimentación DC"), dc.isOn ? tr("Se cortará la corriente inmediatamente. Puedes perder datos.") : tr("Se alimentará el equipo conectado."), () => rpc("setDCPowerState",{enabled:!dc.isOn})));
@@ -606,13 +606,13 @@ async function powerPanel() {
     : await optional(gl("atx"));
   if (!visible()) return;
   if (!state || (!jet() && !state.enabled)) {
-    p(tr("No se ha detectado un controlador ATX disponible."));
+    p(tr("Cielo no encuentra ningún controlador ATX disponible."));
     return;
   }
   const power = jet() ? state.power : state.leds?.power;
   heading(typeof power === "boolean" ? power ? tr("ATX · LED encendido") : tr("ATX · LED apagado") : "ATX");
   for (const [name,button,action] of [[tr("Pulsación corta"),"power","power-short"],[tr("Pulsación larga"),"power_long","power-long"],[tr("Reinicio físico"),"reset","reset"]]) {
-    row("power",name,"",()=>confirmed(name,tr("La acción se ejecutará en el equipo conectado al módulo ATX. Puedes perder el trabajo sin guardar."),()=>jet()?rpc("setATXPowerAction",{action}):gl("power",{button}), tr("Enviar")));
+    row("power",name,"",()=>confirmed(name,tr("El módulo ATX actuará sobre el equipo conectado. Puedes perder los cambios que no hayas guardado."),()=>jet()?rpc("setATXPowerAction",{action}):gl("power",{button}), tr("Enviar")));
   }
 }
 async function videoPanel() {
@@ -627,11 +627,11 @@ async function videoPanel() {
     if (!visible()) return;
     if (stream?.params) CieloTuning.bitrate(stream);
     if (typeof params?.privacy_enable === "boolean") {
-      exclusive(tr("Privacidad HDMI"), "gl", tr("Afecta a la salida de monitor local en modelos con HDMI de paso. El usuario remoto seguirá viendo la imagen."));
+      exclusive(tr("Privacidad HDMI"), "gl", tr("En los modelos con salida HDMI de paso, puedes ocultar la imagen en el monitor local. Quien esté conectado a distancia seguirá viendo el vídeo."));
       row("eye", params.privacy_enable ? tr("Mostrar monitor local") : tr("Ocultar monitor local"), tr("Salida HDMI del Comet"), () =>
         confirmed(tr("Monitor local"), params.privacy_enable ? tr("Volverá a verse el escritorio en el monitor conectado.") : tr("El monitor conectado al Comet dejará de mostrar la imagen."), () => gl("privacy", {value:!params.privacy_enable})));
     }
-    row("reload",tr("Reiniciar transmisión"),tr("Reinicia el vídeo en el Comet"),()=>confirmed(tr("Reiniciar vídeo"),tr("Se interrumpirán los flujos del Comet."),()=>gl("resetVideo")));
+    row("reload",tr("Reiniciar transmisión"),tr("Reinicia el vídeo en el Comet"),()=>confirmed(tr("Reiniciar vídeo"),tr("Al reiniciar el vídeo se interrumpirán las transmisiones del Comet."),()=>gl("resetVideo")));
   } else {
     const [quality,display,light,idle,sleepMode,codecs,codec] = await Promise.all([
       optional(rpc("getStreamQualityFactor")), optional(rpc("getDisplayRotation")),
@@ -641,15 +641,15 @@ async function videoPanel() {
     ]);
     if (!visible()) return;
     if (typeof quality === "number" && Number.isFinite(quality)) {
-      exclusive(tr("Ancho de banda"),"jet",tr("JetKVM ajusta la calidad en tres niveles. No permite fijar una tasa exacta."));
+      exclusive(tr("Ancho de banda"),"jet",tr("JetKVM ofrece tres niveles de calidad. No puedes elegir una tasa de bits exacta."));
       const factor = choices([[tr("Alta"),1],[tr("Media"),0.5],[tr("Baja"),0.1]],quality,tr("Calidad de imagen"));
       section.append(btn(tr("Aplicar calidad"),()=>confirmed(tr("Calidad de vídeo"),factor.selectedOptions[0].text,()=>rpc("setStreamQualityFactor",{factor:+factor.value})), "secondary"));
     }
     if (Array.isArray(codecs) && codecs.includes("h264")) {
       const list = choices([[tr("Automático"),"auto"],...codecs.filter(k=>["h264","h265"].includes(k)).map<Choice>(k=>[k.toUpperCase(),k])],codec ?? "auto",tr("Códec remoto"));
-      row("monitor",tr("Cambiar códec"),tr("H.264 ofrece mayor compatibilidad"),()=>confirmed(tr("Cambiar códec"),tr("Comprueba que el cliente admite {0}. Podrías perder la imagen.", list.selectedOptions[0].text),()=>rpc("setVideoCodecPreference",{codec:list.value})));
+      row("monitor",tr("Cambiar códec"),tr("H.264 funciona en más dispositivos"),()=>confirmed(tr("Cambiar códec"),tr("Comprueba que el cliente admite {0}. Podrías perder la imagen.", list.selectedOptions[0].text),()=>rpc("setVideoCodecPreference",{codec:list.value})));
     }
-    if (display?.rotation || light) exclusive(tr("Pantalla del JetKVM"),"jet",tr("Cambia la pantalla integrada en la carcasa del KVM. La imagen HDMI permanece igual."));
+    if (display?.rotation || light) exclusive(tr("Pantalla del JetKVM"),"jet",tr("Estos ajustes solo cambian la pantalla del JetKVM. La imagen HDMI seguirá igual."));
     if (display?.rotation) row("switch",tr("Girar pantalla 180°"),display.rotation === "270" ? tr("Normal") : tr("Invertida"),()=>confirmed(tr("Girar pantalla"),tr("Se girará la pantalla del JetKVM."),()=>rpc("setDisplayRotation",{params:{rotation:display.rotation === "270" ? "90" : "270"}})));
     if (light) {
       const level = choices([[tr("Brillo bajo"),10],[tr("Brillo medio"),35],[tr("Brillo alto"),64],[tr("Pantalla apagada"),0]],light.max_brightness,tr("Brillo"));
@@ -709,7 +709,7 @@ async function jetStorage() {
     if (storage && remaining > storage.bytesFree) return toast(tr("No hay suficiente espacio en el JetKVM."));
     const session = call;
     if (!isJetCall(session)) return;
-    if (!await ask(tr("Subir imagen"), tr("Si hay una transferencia parcial con este nombre y tamaño, JetKVM puede reanudarla. Comprueba que sea exactamente el mismo archivo."), tr("Subir"), file.name+" · "+size(file.size)) || session !== call) return;
+    if (!await ask(tr("Subir imagen"), tr("JetKVM puede reanudar una subida si coinciden el nombre y el tamaño. Comprueba que has elegido exactamente el mismo archivo."), tr("Subir"), file.name+" · "+size(file.size)) || session !== call) return;
     usbBusy = true;
     uploadView = el("div");
     const progress = el("progress"), label = el("p", file.name);
@@ -737,7 +737,7 @@ async function jetStorage() {
     const {filename, size: bytes} = item;
     if (typeof filename !== "string" || !filename) continue;
     if (filename.endsWith(".incomplete")) {
-      note(filename.slice(0, -11), tr("Archivo parcial · {0}. Si es una subida, selecciona el mismo archivo para reanudar.", size(bytes)));
+      note(filename.slice(0, -11), tr("Archivo incompleto · {0}. Si estabas subiendo un archivo, vuelve a elegirlo para continuar.", size(bytes)));
       jetDeleteAction(item);
       continue;
     }
@@ -766,7 +766,7 @@ function closeTrack() {
   $("track").replaceChildren();
 }
 async function openTrack() {
-  if (!demo && (!actual.video || hid?.status() !== "ready")) throw Error(tr("Espera a que haya imagen y control."));
+  if (!demo && (!actual.video || hid?.status() !== "ready")) throw Error(tr("Espera a que estén disponibles el vídeo y los controles."));
   if (jet() && !demo && jetUSB?.relative_mouse === false) {
     if (!await changeJetUSB("relative_mouse", true)) return;
   }
@@ -806,6 +806,6 @@ async function openTrack() {
   zone.onpointercancel = zone.onlostpointercapture = () => { finger = null; };
   track.replaceChildren(zone, btn(tr("Izq."), () => click("left"), "chip"), btn(tr("Der."), () => click("right"), "chip"),close);
   track.hidden = false;
-  if (!demo && !jet()) toast(tr("El Comet debe tener activado el modo relativo."));
+  if (!demo && !jet()) toast(tr("Activa primero el modo relativo en el Comet."));
   sync();
 }

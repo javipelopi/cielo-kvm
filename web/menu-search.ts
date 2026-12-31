@@ -80,7 +80,7 @@ const CieloSearch = (() => {
     if (android) settingsItem(tr("Conectar un Android"),"Android HDMI USB",null,androidHelp);
     if (spen()) settingsItem(tr("Clic derecho con el S Pen"),"S Pen SPen stylus right click",true);
     if (!desktopClient) {
-      settingsItem(opts.pad ? tr("Dedo como trackpad") : tr("Toque directo"),"trackpad touch tactile finger",true);
+      settingsItem(opts.pad ? tr("Usar la pantalla como trackpad") : tr("Toque directo"),"trackpad touch tactile finger",true);
       settingsItem(spen() ? tr("Gestos y S Pen") : tr("Gestos y ratón"),"gestures zoom drag click",null,gestures);
     }
     if (!demo && !jet()) settingsItem(tr("Reiniciar vídeo y audio"),"restart video audio",true);
@@ -276,7 +276,7 @@ const CieloSearch = (() => {
       if (!buttons.length) {
         const empty = el("div",null,"menuEmpty");
         empty.setAttribute("role","status");
-        empty.append(el("b",tr("No hay coincidencias")),el("p",tr("Prueba con otro término o borra la búsqueda para volver al menú.")));
+        empty.append(el("b",tr("No hay coincidencias")),el("p",tr("Prueba otra palabra o borra la búsqueda para volver al menú.")));
         matchesBox.append(empty);
       } else {
         matchesBox.append(...buttons);

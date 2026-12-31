@@ -1,24 +1,26 @@
 # Help test Cielo KVM
 
-A result from a real Comet Pro or original JetKVM helps us decide which changes are ready to ship. One test is enough. A successful result is useful too.
+If you have a Comet Pro or an original JetKVM, try one task and tell us how it went. Knowing which setups work helps us decide when to ship a change, even if you found no bugs.
 
 [Open a hardware report](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml) · [Get a release](https://github.com/javipelopi/cielo-kvm/releases) · [Check supported features](compatibility.md)
 
 ## Use the testing assistant
 
-1. Open the sliders on the connection screen and choose **Testing assistant** to practice offline. Connect to a KVM first and choose **Settings → Testing assistant** to test live hardware. Keep a second access path for tests that interrupt connectivity. Use an empty text editor and avoid sensitive content.
-2. Start the first pending check or pick any row. Read the instructions and expected result. **Try now** opens the relevant controls where available. Camera, microphone, storage changes, agent access and scheduled mouse movement always require your own action.
-3. Return via **Record result** on the shortcut bar or open the assistant again from Settings. Mark **Pass**, **Fail** with a symptom, or **Skip** if the check does not apply. Skipped and untested items are separate from passes. Revisit a row to correct it.
-4. Choose **Review report**. You can change a failed result, add the current technical snapshot or leave it out, and inspect the exact JSON before exporting. **Save JSON report** opens the system file picker. Android also offers **Share report**, which opens the system share sheet with the reviewed text. Nothing is submitted automatically.
-5. Use **Clear results** to reset this list. Results are specific to the app version and stored locally. Practice has its own list. Each live list belongs to one model, network group and KVM address. If you change the computer behind a KVM, export your previous results and reset the checklist first.
+1. To practice offline, tap the sliders on the connection screen and open **Testing assistant**. To test hardware, connect to the KVM and open **Settings → Testing assistant**. Keep another way to reach the computer in case a test interrupts the connection. Use an empty text editor and keep sensitive material off screen.
+2. Start with the first unchecked item or pick a row. Read the instructions and expected result. **Try now** opens the relevant controls where available. You still have to turn on the camera, microphone, agent access or scheduled mouse movement yourself. You also decide whether to make any storage changes.
+3. Choose **Record result** on the shortcut bar or reopen the assistant from Settings. Mark **Pass** if it worked, **Fail** and a symptom if it didn’t, or **Skip** if the check doesn’t apply. Skipped and untested items don’t count as passes. You can return to any row to correct it.
+4. Choose **Review report**. You can change a failed result and decide whether to include current diagnostics. Read the JSON before you export it. Use **Save JSON report** to choose where to save the file or, on Android, **Share report** to open the system share sheet with the text you reviewed. Cielo never submits a report automatically.
+5. Use **Clear results** to reset this list. Cielo saves results locally for each version of the app. Practice has its own list. Live results belong to a KVM model, network group and address. Before you connect a different computer to the same KVM, export the old results and reset the list.
 
-Samsung DeX and S Pen checks depend on client features. Android login checks require biometrics and HTTPS. Desktop MCP checks require HTTPS. A test result is a human observation. The assistant cannot verify what a separate computer actually received.
+The assistant can’t see what the other computer received. Record what you observed there. DeX and S Pen checks depend on your Samsung device. Android login checks require biometrics and HTTPS. Desktop MCP checks also require HTTPS.
 
-Reports use the `cielo-tests-v1` format and include the version, platform, practice or hardware mode, model family, test IDs and outcomes. The optional diagnostic snapshot reflects conditions **at review time**. It can include the Android API level or desktop platform, target OS, network type, stream resolution, connection state, recovery count, frame rate, round-trip time and packet loss. It excludes addresses, login details, file names, key presses, screenshots, tokens and raw logs. Settings backups are not test reports. Never attach a settings backup to an issue.
+Reports use the `cielo-tests-v1` format. They include the app version, platform, practice or hardware mode, model family, test IDs and outcomes.
+
+Optional diagnostics describe the session **when you review the report**. They may include the Android API level or desktop platform, target OS, network type, stream resolution, connection state, recovery count, frame rate, round-trip time and packet loss. They leave out addresses, login details, file names, key presses, screenshots, tokens and raw logs. **Never attach a settings backup to an issue.** It contains private data that the test report leaves out.
 
 ## Try one task on your own equipment
 
-Use a system you have permission to control. Start with an empty text editor and save any other work first. Keep a separate way to reach the computer. Use the instructions for the build you installed. The screenshots in a development branch may show changes that have yet to ship.
+Use a computer you have permission to control. Save your work, open an empty text editor and keep another way to reach the computer. Follow the instructions for your build. Screenshots on a development branch may show changes that haven’t shipped yet.
 
 | Task | What to try | What to report |
 | --- | --- | --- |
@@ -30,11 +32,11 @@ Use a system you have permission to control. Start with an empty text editor and
 
 ## Share the result
 
-Include the exact KVM model and firmware, Cielo version or commit, client OS, target OS, network type and steps. Record what you expected, what happened and whether you could repeat it.
+Tell us which KVM model and firmware you used, your Cielo version or commit, the OS at each end and the type of network. Include your steps, what you expected, what happened and whether you could repeat it.
 
 GitHub issues are public. Leave out addresses, hostnames, identifiers, passwords, certificates, tokens, logs and screen contents. No one needs access to your KVM, account or Tailscale network to review your report.
 
-If you can repeat a test on a future build, mention that in your report. If you maintain a hardware lab, a comparison across firmware versions is particularly useful. Other models remain outside the current test scope.
+Let us know if you can repeat the test on a future build. If you have access to a hardware lab, a comparison across firmware versions is especially useful. For now we’re testing only the Comet Pro and original JetKVM.
 
 ## Checks for 0.8.3 Final
 
@@ -60,5 +62,5 @@ If you can repeat a test on a future build, mention that in your report. If you 
 - Open two different KVMs. Type a harmless character in an empty editor on each. Switch focus while holding a modifier, then move between the phone and DeX. Check the target address, fit and all four corners in each window. Close one window and check that the other still works.
 - Check a pinned Android shortcut with biometrics. Cancel a prompt, remove the saved device and try the old shortcut. It must never silently connect to a different host.
 - Change networks with an active call. Verify the microphone and camera remain off after a full rebuild. Check a failed connection and review the diagnostic report before sharing it.
-- Inspect the bitrate meter. Compare Comet settings or JetKVM quality presets using a moving image. Check pointer alignment with picture rotation. Try a short mouse timetable while focused, then switch windows and confirm movement stops.
+- Check the bitrate meter with a moving image as you change Comet settings or JetKVM quality presets. Rotate the picture and check the pointer alignment. Schedule mouse movement for a short period with the window in focus. Switch windows and confirm the movement stops.
 - In a disposable desktop test session, start MCP in view-only mode. Check the returned image and refuse a proposed action in control mode. Minimize the window and verify access ends. Keep all tokens private.

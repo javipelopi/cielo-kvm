@@ -86,9 +86,9 @@ async function applyEDID(candidate: string | null, current: string) {
   if (old?.hex === target) return toast(tr("Ese perfil ya está activo."));
   const customMode = target && CieloDisplays.profiles(provider).some(m =>
     m.experimental && edidHex(CieloDisplays.encode(m)) === target);
-  const warning = (customMode ? tr("Experimental. El equipo o el KVM podrían rechazar esta señal.") + " " : "") + tr("Se renegociará la señal HDMI. Puedes perder la imagen. Ten a mano otra vía de acceso.") + " " +
-    (old ? tr("Se guardará una copia local del perfil anterior.") : tr("No hay un perfil anterior legible para recuperar.")) +
-    (!jet() && target.length===256 ? " " + tr("Comet añadirá una extensión a los 128 bytes.") : "");
+  const warning = (customMode ? tr("Experimental. El equipo o el KVM podrían rechazar esta señal.") + " " : "") + tr("El equipo y el KVM volverán a negociar la señal HDMI. Podrías perder la imagen. Asegúrate de tener otra forma de acceder al equipo.") + " " +
+    (old ? tr("Cielo guardará una copia del perfil anterior en este dispositivo.") : tr("No hay ninguna copia legible del perfil anterior para restaurar.")) +
+    (!jet() && target.length===256 ? " " + tr("El Comet añadirá un bloque de extensión al perfil de 128 bytes.") : "");
   if (!await ask(tr("Cambiar EDID"), warning, tr("Aplicar EDID"),target ? readEDID(target).summary : tr("Perfil de fábrica")) || id!==epoch) return;
   changingEDID=true;
   try {
@@ -101,7 +101,7 @@ async function applyEDID(candidate: string | null, current: string) {
     if (id!==epoch) return;
     const actual=await optional(currentEDID());
     if (id!==epoch) return;
-    toast(target && validEDID(actual)?.hex === target ? tr("EDID confirmado por el KVM.") :
+    toast(target && validEDID(actual)?.hex === target ? tr("El KVM ha confirmado el EDID.") :
       tr("Solicitud aceptada. Comprueba la señal HDMI y el perfil actual."));
   } finally { changingEDID=false; }
 }
@@ -162,7 +162,7 @@ function displayChooser(edit: HTMLTextAreaElement, visible: () => boolean) {
   box.append(sizes,monitor,timing,info,risk,better);
   section.append(choices,box,load);
   if (targetOS === "mac")
-    p(tr("En el Mac, selecciona la pantalla del KVM en Ajustes del Sistema → Pantallas. El EDID propone un modo HDMI. macOS decide la resolución y si ofrece HiDPI."));
+    p(tr("En el Mac, abre Ajustes del Sistema → Pantallas y elige la pantalla del KVM. El EDID sugiere un modo HDMI, pero macOS decide qué resolución usar y si ofrece HiDPI."));
   let selected: DisplayMode | null = null, last: string | undefined;
   function render() {
     if (!visible()) return;
@@ -215,13 +215,13 @@ async function edidPanel() {
   if (!visible()) return;
   section.replaceChildren();
   if (typeof current !== "string") {
-    note(tr("No se ha podido leer el EDID"),tr("Cielo necesita leer el estado actual antes de escribir. Comprueba el firmware y los permisos."));
+    note(tr("No se ha podido leer el EDID"),tr("Para cambiar el EDID, Cielo necesita leer primero el perfil actual. Comprueba el firmware y los permisos."));
     row("reload",tr("Volver a intentar"),"",edidPanel);
     row("external",tr("Consola local"),tr("Ajustes de pantalla"),localConsole);
     return;
   }
   const active = validEDID(current), previous = validEDID(get(editorKey(),""));
-  note(tr("Perfil actual"),active?.summary || (current ? tr("El perfil devuelto no se puede validar.") : tr("El equipo no informa de un EDID personalizado.")));
+  note(tr("Perfil actual"),active?.summary || (current ? tr("Cielo no pudo validar el perfil que envió el KVM.") : tr("El KVM no indica que tenga un EDID personalizado.")));
   if (active) row("download",tr("Guardar EDID actual"),tr("Archivo binario .bin"),()=>exportBlob(new Blob([active.bytes]),"bin"));
   if (previous && previous.hex !== active?.hex)
     row("reload",tr("Recuperar perfil anterior"),previous.summary,()=>applyEDID(previous.hex,current));
@@ -256,7 +256,7 @@ async function edidPanel() {
   displayChooser(edit,visible);
   heading(tr("Perfil personalizado"));
   section.append(picker,btn(tr("Importar .bin, .edid o .txt"),()=>{picker.value="";picker.click();},"secondary","upload"));
-  if (active) row("edit",tr("Editar el actual"),tr("Cargar el hexadecimal en el editor"),()=>{edit.value=active.hex;edit.dispatchEvent(new Event("input"));edit.focus();});
+  if (active) row("edit",tr("Editar el actual"),tr("Abrir los datos hexadecimales en el editor"),()=>{edit.value=active.hex;edit.dispatchEvent(new Event("input"));edit.focus();});
   section.append(edit,status,apply);
   edit.dispatchEvent(new Event("input"));
   const list=edidPresets(presets);

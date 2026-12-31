@@ -158,5 +158,5 @@ window.receive = (type, ...args) => {
 
 function errorText(error: unknown): string {
   return error instanceof Error && error.message ? error.message :
-    tr("No se pudo completar la operación. Comprueba el KVM y la red local o Tailscale.");
+    tr("No se pudo completar la operación. Comprueba si puedes acceder al KVM por la red local o por Tailscale.");
 }

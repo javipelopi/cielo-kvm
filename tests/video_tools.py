@@ -294,7 +294,7 @@ def check_editor(page, provider):
     expect(field).to_have_value(CUSTOM)
     custom.click()
     confirm.click()
-    expect(page.locator('#toast')).to_contain_text('EDID confirmado')
+    expect(page.locator('#toast')).to_have_text('El KVM ha confirmado el EDID.')
     writes = [[write_method, CUSTOM]]
     assert page.evaluate('kvm.writes') == writes
     assert page.evaluate('get(editorKey(),null)') == ORIGINAL

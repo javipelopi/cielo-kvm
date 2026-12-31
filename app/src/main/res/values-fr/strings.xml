@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="renderer_title">Le moteur vidéo s’est arrêté</string>
-    <string name="renderer_message">La session a été interrompue. Rouvrez Cielo. Si le problème persiste, mettez à jour Android System WebView sur cet appareil.</string>
+    <string name="renderer_title">La vidéo s’est arrêtée</string>
+    <string name="renderer_message">Rouvrez Cielo pour vous reconnecter. Si le problème se répète, mettez à jour Android System WebView sur cet appareil.</string>
     <string name="restart">Redémarrer</string>
     <string name="quit">Quitter</string>
     <string name="bio_save">Enregistrer le mot de passe dans Cielo</string>

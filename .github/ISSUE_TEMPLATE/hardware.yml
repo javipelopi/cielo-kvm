@@ -1,10 +1,10 @@
 name: Hardware compatibility
-description: Report a real-device result or a reproducible problem.
+description: Tell us what worked on your KVM or how to reproduce a problem.
 title: "[Hardware] "
 body:
   - type: markdown
     attributes:
-      value: "Keep addresses, device identifiers, tokens, passwords, logs and private screen contents out of public issues."
+      value: "Anyone can read this report. Remove addresses, device identifiers, tokens, passwords, logs and private screen contents before posting."
   - type: input
     id: hardware
     attributes:
@@ -20,7 +20,7 @@ body:
   - type: input
     id: target
     attributes:
-      label: Target device and OS
+      label: Device you controlled and its OS
     validations:
       required: true
   - type: dropdown
@@ -35,6 +35,6 @@ body:
     id: result
     attributes:
       label: What did you try and what happened?
-      description: Include the expected result and any reproducible steps. For display changes please include the direction and window size.
+      description: What did you expect to happen? List the steps we can follow. If you changed displays, include which display you started on, where you moved the session and the window size.
     validations:
       required: true

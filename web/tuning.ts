@@ -206,7 +206,7 @@ const CieloTuning = (() => {
       stopButton.id = "jiggleStop";
       section.append(stopButton);
     }
-    p(tr("Mueve el puntero una vez. Tras un rato sin actividad, se desplazará ligeramente y volverá a su sitio sin pulsar."));
+    p(tr("Mueve el puntero una vez. Tras el intervalo de inactividad, Cielo lo moverá un poco y lo devolverá a su sitio sin hacer clic."));
     heading(tr("Días de inicio"));
     const days = new Set(s.days);
     const group = el("div",null,"tuningDays");
@@ -241,15 +241,15 @@ const CieloTuning = (() => {
     heading(tr("Intervalo de inactividad"));
     const interval=choices(delays.map(n=>[n<60 ? n+" s" : n/60+" min",n]),s.idle,tr("Intervalo de inactividad"));
     interval.id="jiggleInterval";
-    p(tr("Solo con la sesión visible y enfocada. Se pausa al abrir un panel o perder la conexión. Al salir, vuelve a activarlo para la próxima sesión."));
+    p(tr("El puntero solo se mueve si la sesión está visible y activa. Se detiene si abres un panel o pierdes la conexión. Activa el movimiento en cada sesión nueva."));
     const action=btn(armed ? tr("Actualizar horario") : tr("Activar en esta sesión"),()=>{
       if (!days.size || !time(from.value) || !time(to.value) || from.value===to.value)
-        throw Error(tr("Elige al menos un día y dos horas distintas."));
+        throw Error(tr("Elige al menos un día. Las horas de inicio y fin deben ser distintas."));
       config.schedule={days:[...days], start:from.value, end:to.value, idle:+interval.value};
       store();
       arm();
       dismiss();
-      toast(tr("Horario activo · Mueve el puntero sobre la pantalla remota."));
+      toast(tr("Horario activado. Mueve el puntero por la pantalla remota."));
     },"primary");
     action.id="jiggleApply";
     section.append(action);
@@ -257,7 +257,7 @@ const CieloTuning = (() => {
 
   function entry() {
     row("sliders",tr("Controles y ancho de banda"),
-      armed ? tr("Movimiento programado activo") : tr("Ratón, teclado y vídeo"),panel).id="tuningTool";
+      armed ? tr("Movimiento programado activado") : tr("Ratón, teclado y vídeo"),panel).id="tuningTool";
   }
   function panel() {
     sheet(tr("Controles y ancho de banda"),"tuning");
@@ -281,7 +281,7 @@ const CieloTuning = (() => {
     }
     toggle("localCursor","eye",tr("Mostrar cursor local"),tr("Ratón físico"),"hideCursor",true);
     toggle("primaryClick","pointer",tr("Botón principal derecho"),tr("Intercambia los clics izquierdo y derecho"),"right");
-    row("mouse",tr("Ratón relativo"),tr("Panel para BIOS y equipos sin puntero absoluto"),openTrack);
+    row("mouse",tr("Ratón relativo"),tr("Panel táctil para la BIOS y equipos sin ratón absoluto"),openTrack);
     const scroll=el("label",tr("Velocidad de desplazamiento"),"tuningSlider");
     const output=el("output"), slider=el("input");
     Object.assign(slider,{type:"range",min:1,max:20,value:config.rate,id:"scrollSpeed"});
@@ -296,7 +296,7 @@ const CieloTuning = (() => {
     axis.id="scrollDirection";
     axis.onchange=()=>{config.axis=pick(axis.value,axes,"normal");store();};
     heading(tr("Teclado"));
-    toggle("fastKeys","keyboard",tr("Soltar teclas al instante"),tr("Evita repeticiones con mala conexión. Impide mantener teclas pulsadas."),"fastKeys");
+    toggle("fastKeys","keyboard",tr("Soltar teclas al instante"),tr("Evita que se repitan las teclas si la conexión falla. No podrás mantenerlas pulsadas."),"fastKeys");
     row("keyboard",tr("Teclado virtual"),layoutName(),()=>{dismiss();keyboard();},!$("keys").hidden);
     if (targetOS==="mac") row("keyboard", tr("Intercambiar ⌘ y Ctrl"),tr("En el teclado físico"),()=>{
       opts.ctrl=!opts.ctrl;save("opts",opts);panel();
@@ -307,7 +307,7 @@ const CieloTuning = (() => {
     const pc=call?.peers?.video?.pc;
     if (!pc?.getStats) return;
     const visible=currentPanel();
-    const output=el("p",tr("Midiendo el vídeo recibido…"),"tuningMeter");
+    const output=el("p",tr("Midiendo la tasa de bits del vídeo…"),"tuningMeter");
     section.append(output);
     let last: VideoSample | undefined;
     const sample = async () => {
@@ -367,7 +367,7 @@ const CieloTuning = (() => {
       };
     }
     if (jet()) return;
-    exclusive(tr("Paquetes FEC"),"gl",tr("Más redundancia reduce los efectos de la pérdida de paquetes y consume más datos."));
+    exclusive(tr("Paquetes FEC"),"gl",tr("Más redundancia ayuda a compensar la pérdida de paquetes, pero consume más datos."));
     const fec=choices(fecLevels.map(n=>[n+" %",n]),config.fec,tr("Paquetes FEC"));
     fec.id="fecLevel";
     const apply=btn(tr("Aplicar FEC"),async()=>{

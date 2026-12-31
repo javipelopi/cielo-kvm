@@ -4,7 +4,7 @@ For connection instructions, see the [user guide](docs/guide.md). The [compatibi
 
 ## Build the shared client
 
-Install Rust stable through rustup, Node.js 22 or newer, and npm. From the repository root run
+Install Rust stable through rustup, Node.js 22 or newer and npm. Run the build and checks from the repository root.
 
 ```bash
 bash tools/compile.sh
@@ -14,17 +14,17 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-The script installs the locked build dependencies and the `wasm32-unknown-unknown` target if missing. Run `npm ci --ignore-scripts` again after changing the root lockfile. Android and desktop release scripts call the same compiler. Use `npm run build` after editing sources if the dependencies and target are already installed.
+The build script installs the locked dependencies and the `wasm32-unknown-unknown` target if needed. If you change the root lockfile, run `npm ci --ignore-scripts` again. Once the dependencies and target are in place, use `npm run build` after editing the source. The Android and desktop release scripts call the same compiler.
 
-The source directories are `core/src` for Rust, `web` for the shared TypeScript client and `desktop` for Electron. The compiler writes ignored JavaScript into `app/src/main/assets` and `mac`. Run the build before opening the app or running tests. Editing generated files has no lasting effect.
+Edit Rust in `core/src`, shared TypeScript in `web` and Electron code in `desktop`. Build before opening the app or running tests. The compiler overwrites generated JavaScript in `app/src/main/assets` and `mac`. Git ignores those outputs.
 
-The Rust module has no host imports. Each renderer loads its own embedded bytes, input scratch space and session policy. The browser compiles asynchronously and waits before accepting input or restoring an Android window. Node tools load the same module synchronously. The browser needs WebAssembly support. Keep the local script policy limited to the bundled sources and the WebAssembly compiler.
+The Rust module has no host imports. Each renderer gets its own copy of the embedded bytes, scratch space for input and session policy. The browser needs WebAssembly support. It compiles the module asynchronously and waits for it to load before accepting input or restoring an Android window. Node tools load the same module synchronously. Limit the local script policy to the bundled sources and the WebAssembly compiler.
 
 See [0.9.0 upgrade checks](docs/upgrade-0.9.0.md) for the pinned source comparison and its limits.
 
 ## Build for Android
 
-The Android client loads the shared client in an Android WebView. Its Java host manages Android integration, trusted transport and credential storage. The Bash script builds an installable APK directly, without Gradle. Install JDK 17 or 21, Android SDK Platform 36, Android SDK Build Tools 36.0.0, curl, OpenSSL, zip and unzip.
+On Android, the shared client runs in a WebView. The Java host handles Android integration, trusted connections and credential storage. The Bash script builds an installable APK without Gradle. You’ll need JDK 17 or 21, Android SDK Platform 36, Android SDK Build Tools 36.0.0, curl, OpenSSL, zip and unzip.
 
 On macOS, set the SDK path and run these commands from the project root.
 
@@ -36,13 +36,15 @@ bash build.sh verify build/Cielo.apk
 
 On Linux, the script also checks `$HOME/Android/Sdk`. The first build downloads the JARs listed in `tools/dependencies.lock` from Maven Central. The script verifies each SHA-256 digest, including for cached files. See `THIRD_PARTY` for licenses and notices.
 
-The signed APK is written to `build/Cielo.apk`. The verification step checks the signature and ZIP alignment, then reports the signature schemes, including v3, the package name and Android SDK versions.
+The script writes the signed APK to `build/Cielo.apk`. The verification step checks the signature and ZIP alignment. It reports the signature schemes (including v3), package name and Android SDK versions.
 
 ### Choose a signing key
 
 For local builds, the script generates a key in `$XDG_CONFIG_HOME/cielo-kvm`, which defaults to `~/.config/cielo-kvm`. To use an existing signing identity, set `CIELO_KEYSTORE`, `CIELO_ALIAS` and `CIELO_STORE_PASS`. Set `CIELO_KEY_PASS` as well if the key and keystore passwords differ.
 
-Keep the private key and its passwords outside the repository. The private key used to sign the distributed test APK is excluded from the source package. If you switch signing identities, you must uninstall the previous build of the same package first. Uninstalling erases local profiles, certificate fingerprints and saved credentials. To maintain your own update path, use your own signing key from the first installation and keep a secure backup.
+Keep your private key and passwords outside the repository. The source package excludes the private key used to sign the distributed test APK. To keep installing your own updates, use the same key from the first build and back it up securely.
+
+If you change signing identities, you must uninstall the previous build of the same package first. **Uninstalling erases local profiles, certificate fingerprints and saved credentials.**
 
 ## Build for desktop
 
@@ -50,15 +52,14 @@ Open the `mac` directory and follow the [desktop development instructions](mac/R
 
 ## Components
 
-- Rust in `input.rs` encodes HID reports, `pointer.rs` maps calibrated positions and rotation, and `session.rs` handles provider matching, reconnect limits and weekly schedules. `display.rs` builds and parses EDIDs. `sdp.rs` adjusts locally generated Comet WebRTC descriptions. TypeScript owns device I/O, media capture and interaction.
-
+- In Rust, `input.rs` encodes HID reports, `pointer.rs` maps calibrated positions and rotation, and `session.rs` handles provider matching, reconnect limits and weekly schedules. `display.rs` builds and parses EDIDs. `sdp.rs` adjusts locally generated Comet WebRTC descriptions. TypeScript handles device I/O, media capture and user interaction.
 - `MainActivity.java` manages the WebView, the internal `cielo.invalid` origin, permissions, document pickers and display changes. `ControlSurface.java` distinguishes mouse, touch and stylus events. `ExternalKeys.java` maps physical key positions.
 - `Link.java` uses OkHttp for local connections, certificate verification, vendor-specific sign-in and WebSocket channels. `GlTools.java` restricts additional Comet operations to named commands. For JetKVM, HTTP requires an explicit HTTP address and user confirmation. On desktop, `desktop/net.cts` implements the transport and `desktop/preload.cts` exposes the bridge to the isolated renderer.
 - `web/app.ts` tracks session state. `web/tools.ts` provides the compatibility list, shortcut editor and KVM-specific tools. `web/library.ts` stores device names and connection preferences. Network profiles are local to the client. Configure Tailscale separately.
 - `PasswordVault.java` and `AndroidBiometrics.java` protect optional password storage for verified HTTPS connections. Connection preferences contain no passwords.
 - `web/edid.ts` validates EDID blocks. `web/remote.ts` manages remote disk images. `web/extras.ts` handles calibration by device and resolution, video clips and keystroke sequences.
 - `web/keys.ts` and `web/android-target.ts` manage keyboard layouts and key labels. `web/hid.ts` implements the GLKVM control protocol. `web/media.ts` manages Comet WebRTC audio and video and shares camera orientation handling with the JetKVM client.
-- `web/jet.ts` configures WebRTC, RPC, HID messages, disk image uploads, audio and MJPEG camera support for JetKVM. Transfers go directly to the KVM. Cielo runs no intermediary file transfer service. The client needs direct network access to the media streams.
+- `web/jet.ts` handles WebRTC, RPC, HID messages, disk image uploads, audio and the MJPEG camera for JetKVM. Files go straight to the KVM. Cielo runs no file transfer service in between. The client also needs direct network access to the media streams.
 
 ## Interface languages
 
@@ -103,24 +104,30 @@ python3 tests/media.py
 
 ### Beta release checks
 
-The assistant suite checks both entry points, platform filtering, per-device results, malformed stored data, consent and report contents. The desktop permission test launches two real Electron windows with local synthetic video. It runs on headless Linux x64 in CI and supports local runs on macOS. The Linux runner must support unprivileged user namespaces for the Chromium sandbox. Install the desktop npm dependencies first. The script downloads and verifies the matching release runtime.
+The Testing assistant suite covers both entry points, platform filtering, per-device results, malformed stored data, consent and report contents.
+
+The desktop permission test opens two Electron windows with synthetic video from a local source. It runs on headless Linux x64 in CI, and you can run it on macOS. The Linux runner needs unprivileged user namespaces for the Chromium sandbox. Install the desktop npm dependencies first. The script downloads and verifies the matching release runtime.
 
 - [Android emulator job](docs/emulator.md) runs an instrumentation APK on Android 14 and 16. Each emulator checks a disposable copy of the same unsigned APK the release signer receives.
 - [Resilience checks](docs/resilience.md) exercise simulated KVMs, packet drops, reconnections and concurrent input. The push release adds a four-minute sustained test. The independent endurance workflow runs for 30 minutes weekly on Mondays at 04:37 UTC and supports manual dispatch. It has no release or signing permissions.
 - Install Pillow alongside Playwright to run the screenshot suite. Chromium renders the home screen, checklist and first step in all four languages at 320×568, 412×892, 844×390 and 1280×800. The tests compare RGB cell averages from 48 actual screenshots with compressed reference samples under `tests/visual`. They also check for horizontal overflow and reject blank frames. A failed comparison uploads synthetic screenshots to the workflow for seven days.
 - To review an intentional visual change, run `python3 tests/screenshots.py --update` locally. Inspect the rendered PNGs in `build/screenshots`, review the layout and run the comparison again. Commit only the reviewed reference samples. CI cannot update them.
 
-All required release checks run before the Android signing environment is used. The independent weekly test supplements the release checks. None of these jobs connects to a personal KVM.
+All required checks finish before the workflow uses the Android signing environment. The weekly test runs separately. None of these jobs connects to a personal KVM.
 
 If no network interface is suitable for ICE, replace the final command with `SIGNALING_ONLY=1 python3 tests/media.py`. This variant checks negotiation, track handling, muting and recovery. It leaves end-to-end media transport untested. The JetKVM media test uses simulated channels and checks JPEG encoding and decoding. See the [desktop README](mac/README.md) for the optional Electron UI test.
 
 ## Publish a release with GitHub Actions
 
-Set `release/prerelease.txt` to the exact version to publish a GitHub prerelease without changing the latest stable download. Version 0.9.0 uses version code 15 and the Android 0.7.0 package and certificate.
+For a prerelease, set `release/prerelease.txt` to the exact version. The latest stable download will stay the same. Version 0.9.0 uses version code 15 and the Android 0.7.0 package and certificate.
 
-On Linux, run `bash tools/play-bundle.sh` with the Android SDK configured. This builds the HTTPS-only variant in a temporary directory, checks the pinned bundletool digest, validates the resulting bundle and inspects its manifest, assets and code. Set `BUNDLETOOL` to a local copy of the pinned JAR to reuse it. The release run retains the unsigned AAB for 14 days as `play-unsigned`. It is outside the public release assets. See [Play preparation](docs/play.md) for the remaining upload steps.
+On Linux, configure the Android SDK and run `bash tools/play-bundle.sh`. The script builds the HTTPS-only variant in a temporary directory, checks the pinned bundletool digest, validates the bundle and inspects its manifest, assets and code. To reuse a local copy of the pinned JAR, set `BUNDLETOOL` to its path. The release run keeps the unsigned AAB for 14 days as `play-unsigned` and leaves it out of the public downloads. See [Play preparation](docs/play.md) for upload instructions.
 
-The workflow in `.github/workflows/release.yml` runs when a push to `main` changes `release/version.txt` or `release/revision.txt`. When the revision contains the current version followed by `-final`, the publisher uses a separate final tag and filenames, keeping the first release intact. Other version numbers use the normal release path. Update the Android manifest (including the numeric version code), the Rust manifest and lockfile, root and desktop npm manifests and lockfiles, `web/journey.ts`, changelog and `release/notes.md` alongside the release number. A normal release does not require a locally signed APK or a new signing block. To run manually, select **Run workflow** on `main`. Manual runs default to a signing check. Clear `check_signing` only to publish a new version.
+A push to `main` that changes `release/version.txt` or `release/revision.txt` starts `.github/workflows/release.yml`. For a separate final release, set the revision to the current version followed by `-final`. The publisher then uses a new tag and filenames, leaving the first release intact. Other versions follow the normal release process.
+
+When changing the release number, update the Android manifest (including the numeric version code), the Rust manifest and lockfile, root and desktop npm manifests and lockfiles, `web/journey.ts`, the changelog and `release/notes.md`. A normal release needs neither a locally signed APK nor a new signing block.
+
+To run the workflow manually, select **Run workflow** on `main`. It checks signing by default. Clear `check_signing` only when you intend to publish a new version.
 
 The test and build jobs have read-only repository access. Only the publishing job receives write access, and it runs after verification succeeds. It creates the version tag at the tested commit and publishes all five packages together with their SHA-256 digests in `SHA256SUMS.txt`.
 
@@ -133,9 +140,11 @@ Run `python3 tools/generate-layouts.py` on a Debian machine with libxkbcommon0, 
 
 ### Automatic Android signing
 
-The Android build job compiles the unsigned APK and runs the tests. The APK’s SHA-256 digest identifies the artifact for this run. Pull requests that change app code, tests, the release workflow, signing scripts or certificate pin run the Android job with read-only permissions. If the build matches an archived APK, the job verifies its public signature. Pull requests can upload the unsigned emulator artifact and synthetic screenshot failures. Only main can use the signing environment and publish releases.
+The Android job builds the unsigned APK, runs the tests and identifies that build by its SHA-256 digest. Pull requests that touch app code, tests, the release workflow, signing scripts or certificate pin run this job with read-only permissions. If the build matches an archived APK, the job verifies its public signature. Pull requests can upload the unsigned emulator artifact and screenshots of failed tests using synthetic data. Only `main` can use the signing environment and publish releases.
 
-On `main`, new releases and manual signing checks use the private key. A fresh Ubuntu job named `sign-android` downloads that same artifact, verifies its digest, package and version, and checks the signing certificate before using the key. Only its signing step receives the two environment secrets. The temporary keystore is removed on exit. A separate step verifies the APK signature, signer fingerprint, ZIP alignment, package ID and version before uploading the signed APK. A failed check blocks publication. No signing key is generated in CI.
+On `main`, new releases and manual signing checks use the private key. A fresh Ubuntu job named `sign-android` downloads the same unsigned APK. It verifies the digest, package, version and signing certificate before using the key. Only the signing step receives the two environment secrets. It removes the temporary keystore on exit.
+
+A separate step verifies the APK signature, signer fingerprint, ZIP alignment, package ID and version before uploading the signed APK. A failed check blocks publication. CI never generates a signing key.
 
 Use the GitHub Actions environment **android-release**. In **Settings → Environments**, restrict deployments to the selected **branch** `main`. Use no tag patterns. Restrict who can change workflows and push to `main`. Any workflow allowed to use this environment could access the signing secrets. Review changes to release scripts, workflows and the pinned signer carefully.
 
@@ -166,9 +175,9 @@ For 0.7.0, the public files under `release/android/0.7.0` also let you reproduce
 
 Version 0.7.0 uses Android application ID `dev.cielo.kvm.client`, version code 9 and a new signing certificate. The previous signing identity was unavailable. Releases 0.4.0–0.6.0 keep their own data under `dev.cielo.kvm.next`. For updates to 0.7.0, preserve the new identity and verify the certificate fingerprint pinned in `release/android/signer.sha256`.
 
-The Node.js, local server, simulated Android input and Chromium UI checks passed on Linux. The UI tests cover saved-device selection, password retries, six window sizes, density and orientation changes, zoom reset, USB controls, isolation between KVM providers and capture shutdown. Biometric authentication used a simulated sensor.
+The Node.js, local server, simulated Android input and Chromium UI checks passed on Linux. The UI tests cover saved-device selection, password retries, six window sizes, density and orientation changes, zoom reset, USB controls, isolation between KVM providers and capture shutdown. The biometric tests used a simulated sensor.
 
-The standard Android job uses signaling-only GLKVM tests. The migration workflow also runs a local pair of Chromium peers with synthetic media. Hardware validation remains open for end-to-end calls through a physical KVM, Samsung DeX, S Pen behavior under One UI, a live Tailscale connection and launching the client on physical Android, macOS and Windows devices.
+The standard Android job checks GLKVM signaling only. The migration workflow also connects two local Chromium peers with synthetic media. Separate hardware checks are still needed for end-to-end calls through a physical KVM, Samsung DeX, S Pen behavior under One UI, a live Tailscale connection and launching the app on real Android, macOS and Windows devices.
 
 Before relying on the client, move the session between displays, check pointer alignment at all four corners, test the microphone inside your meeting app and mount a disposable USB image.
 

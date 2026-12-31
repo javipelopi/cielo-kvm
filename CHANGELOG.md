@@ -2,77 +2,78 @@
 
 ## 0.9.0 · 2026-12-30
 
-- Move the shared client and Electron sources to strict TypeScript. Run Rust locally in every window for input reports, calibration, display profiles, media negotiation and session policy.
-- Keep the existing Android application ID and native host. Increment the Android version code to 15. Retain saved devices, layouts, shortcuts and calibration profiles.
-- Load WebAssembly asynchronously on Android and desktop. Check that delayed startup preserves Android display restoration.
-- Compare the packaged client with 0.8.3 Final in CI, including control reports, UI actions and saved settings. See [upgrade checks](docs/upgrade-0.9.0.md).
+- Your saved devices, layouts, shortcuts and pointer calibrations carry over when you update. Android keeps the same application ID and native host. The version code is now 15.
+- The shared client and Electron app now use strict TypeScript. Each window runs Rust locally to handle input reports, pointer calibration, display profiles, media negotiation and session rules.
+- Android and desktop load WebAssembly asynchronously. A startup test checks that Android can still restore the display if loading takes longer than usual.
+- The [upgrade checks](docs/upgrade-0.9.0.md) in CI compared the packaged client with 0.8.3 Final, including control reports, actions in the interface and saved settings.
 
 ## 0.8.3 Final · 2026-12-30
 
-- Filter 194 layouts by name, country, language, code or keyboard family. Keep the layout for each target OS across sessions and settings transfers.
-- Browse layout-specific punctuation and accented letters in **Special characters**. Disable the dedicated `@` key when the target layout cannot produce it. Map macOS Unicode Auto-Type on AZERTY.
-- Search **More** or **Settings** to open a relevant submenu and highlight a control without executing its action.
-- Remove the standalone **Try the controls** button from the connection screen. Keep the guided offline checks in the Testing assistant.
-- Use Android build 14 for in-place upgrades and publish separate `v0.8.3-final` packages.
+- You can search 194 keyboard layouts by name, country, language, code or keyboard family. Cielo remembers your choice for each remote OS, even when you transfer settings to another device.
+- **Special characters** shows the punctuation and accented letters your layout can type. The dedicated `@` key is disabled if the layout can’t produce that character. On macOS, Cielo now maps Unicode Auto-Type input to AZERTY keys.
+- Selecting a search result in **More** or **Settings** opens the submenu and highlights the control without activating it.
+- The **Try the controls** button is gone from the connection screen. You can still practice offline in the Testing assistant.
+- The final packages have their own `v0.8.3-final` tag. Android build 14 installs over the previous build.
 
 ## 0.8.3 · 2026-12-30
 
-- Send `@` in one tap and keep a panel of layout-specific symbols open for repeated input.
-- Fix repeated “a” characters when macOS Auto-Type supplies different text with the same physical key code. Pause input if a character cannot be sent so a later Enter cannot submit a partial field.
-- Use the same ES, CH and US key combinations for symbols, macOS Unicode events and JetKVM text entry, including dead keys and multi-modifier combinations.
+- A dedicated key sends `@` in one tap. The symbols panel stays open so you can type several characters from the selected layout.
+- On macOS, Auto-Type could repeat “a” when different characters shared a physical key code. Cielo now reads the supplied text. If it can’t send a character, it pauses typing so a later Enter won’t submit an incomplete field.
+- The symbols panel, macOS Unicode input and JetKVM text entry now use the same key combinations for ES, CH and US layouts, including dead keys and combinations with several modifiers.
 
 ## 0.8.2 beta · 2026-12-30
 
-- Preview HDMI profiles for the client display, including 16:10 Mac sizes, whole-number scaling and opt-in ultrawide timings. Load a profile in the existing EDID editor before confirming any device change.
-- Export Cielo presets in binary and hexadecimal formats for clients that already support EDID import.
+- You can preview how an HDMI profile fits your display, including 16:10 Mac displays, whole-number scaling and optional ultrawide timings. Loading a profile into the EDID editor leaves the KVM unchanged until you confirm.
+- If your client already supports EDID imports, you can use Cielo presets exported as binary files or hexadecimal text.
 
 ## 0.8.1 beta · 2026-12-29
 
-- Guide testers through offline practice and hardware checks in English, Spanish, German and French. Keep per-KVM progress and separate passed, failed, skipped and pending results.
-- Review and save a test report with optional technical diagnostics. Share the reviewed text through the Android system chooser.
-- Respect terminal JetKVM disconnections during automatic network recovery. Show scheduled movement feedback during practice.
-- Add Android 14 and 16 emulator checks, 48 screenshot comparisons, simulated network failures, four-window stress and memory monitoring, and live Electron MCP permission checks. Gate signing on the release checks and run an extended weekly test.
+- The Testing assistant guides you through offline practice and hardware checks in English, Spanish, German and French. It tracks progress separately for each KVM and distinguishes passed, failed, skipped and pending checks.
+- You can review and save a test report with or without technical diagnostics. On Android, you can share the text you reviewed through the system share sheet.
+- Automatic network recovery stops trying to reconnect when JetKVM ends a session. Offline practice now shows when a scheduled mouse movement occurs.
+- Release checks must pass before signing. CI tests Android 14 and 16 in emulators, compares 48 screenshots, simulates network failures, monitors memory under load in four windows and checks MCP permissions in a running Electron app. A longer test runs weekly.
 
 ## 0.8.0 beta · 2026-12-29
 
-- Open independent Android tasks and desktop windows. Pin saved Android KVMs to the launcher with a random local identifier.
-- Add a setup guide, contextual troubleshooting and recovery for stuck video and input channels.
-- Practice pointer alignment, virtual media, power and bandwidth without a device. Review and save a diagnostic report without connection identifiers.
-- Manage stored credentials and media sharing, and transfer selected settings, shortcut sequences and calibration profiles as JSON.
-- Schedule mouse movement, customize physical input and rotate the incoming picture with matching pointer coordinates. Monitor received traffic, adjust playback and tune Comet bitrate and FEC or JetKVM quality.
-- Offer optional desktop MCP access for a single HTTPS session with timed grants and individual input approvals.
-- Build and validate an unsigned HTTPS-only Play bundle separately from the GitHub APK. Update Android 0.7.0 in place.
+- You can open each KVM in a separate Android task or desktop window. Android shortcuts to saved KVMs use a random local identifier when you pin them to the launcher.
+- The setup guide walks you through your first connection. Troubleshooting advice depends on what went wrong, and Cielo can recover when video or input stops responding.
+- Offline practice lets you try pointer alignment, virtual media, power controls and bandwidth settings without a KVM. You can also review and save a diagnostic report that leaves out connection identifiers.
+- You can manage saved credentials and media sharing in Cielo. A JSON export lets you transfer selected settings, shortcut sequences and calibration profiles.
+- New input settings let you schedule small mouse movements and adjust how Cielo handles a physical keyboard and mouse. When you rotate the picture, the pointer follows it.
+- The bandwidth meter shows incoming traffic. You can adjust playback, set the bitrate and FEC on Comet or choose a quality level on JetKVM.
+- On desktop, you can grant a local MCP client temporary access to one HTTPS session. Each input request needs your approval.
+- The GitHub APK updates Android 0.7.0 in place. The release job separately builds and validates an unsigned, HTTPS-only bundle for Google Play.
 
 ## 0.7.0 · 2026-12-29
 
-- Add Quick connect for recent KVMs. Preserve draft addresses and the target system across manual model and network changes. Suggest the Tailscale group for recognized addresses.
-- Separate device verification from password entry. Handle failed logins and canceled biometric prompts on the verified device. Protect named connections from accidental replacement.
-- Bring the remote OS and keyboard layout together in one picker. Show the selected OS in the session header and let the Windows keyboard open the same picker as other systems.
-- Add a real-device testing guide, update screenshots and expand multilingual connection tests.
-- Move Android to `dev.cielo.kvm.client` with a new signing certificate. Keep the Cielo KVM launcher name. This is a separate installation with its own profiles and credentials.
+- **Quick connect** shows recent KVMs. If you change the model or network manually, Cielo keeps the address you’ve entered and the target system you chose. It suggests the Tailscale group for addresses it recognizes.
+- Cielo verifies the device before asking for your password. If sign-in fails or you cancel a biometric prompt, you can try again on the same verified device. Cielo also guards against overwriting a named connection by mistake.
+- The remote OS and keyboard layout now share one picker. The Windows keyboard opens it just like the keyboards for other systems. The session header shows the selected OS.
+- The project now includes a guide to testing on real hardware, updated screenshots and more connection tests across languages.
+- Android now uses `dev.cielo.kvm.client` and a new signing certificate. The launcher still says Cielo KVM, but this version installs separately and has its own profiles and credentials.
 
 ## 0.6.0 · 2026-12-29
 
-- Add English, Spanish, German and French across Android and desktop. Detect regional language preferences and save manual overrides. Switch during a session without reloading the video or changing the target keyboard layout.
-- Reorder pinned shortcuts by dragging or using the arrow controls. Keep a separate bar for each target system and restore the default order without deleting custom shortcuts.
-- Edit names and key combinations in place. Preview new shortcuts and capture them from a physical keyboard. Add punctuation and numeric keypad choices.
-- Localize app dialogs, connection errors, accessibility labels, desktop menus and Android biometric prompts. Cover language and shortcut regressions in the release tests.
+- Android and desktop now support English, Spanish, German and French. Cielo follows your regional language preferences unless you choose a different language, which it remembers. You can switch during a session without interrupting the video or changing the remote keyboard layout.
+- Each remote system has its own shortcut bar. You can drag pinned shortcuts or use the arrows to move them. Restoring the default order keeps your custom shortcuts.
+- You can edit shortcut names and key combinations in place, preview new shortcuts and record them from a physical keyboard. The editor now includes punctuation and numeric keypad keys.
+- The language choice covers app dialogs, connection errors, accessibility labels, desktop menus and Android biometric prompts. Release tests check for regressions in language and shortcut handling.
 
 ## 0.5.0 · 2026-12-29
 
-- Identify the KVM before authentication. Migrate saved addresses and allow multiple named connections on each network.
-- Protect optional saved passwords on Android 11+ with strong biometrics and Android Keystore on verified HTTPS connections.
-- Calibrate the absolute pointer using two observed points. Store named profiles per KVM, target OS and decoded resolution. Improve desktop mapping at video boundaries.
-- Import, validate, edit, export and restore HDMI EDID profiles for both providers.
-- Download images from URLs on both devices. Add direct URL mounting and background download management on JetKVM. Mount read-only disk images on Comet. Add removal and USB controls.
-- Add remote PNG captures, silent WebM clips and shortcut sequences. Document provider-specific controls and console-only features.
-- Generate the five release packages in GitHub Actions. Verify the Android build against an offline signature before publication.
+- Cielo identifies the KVM before sign-in, migrates your saved addresses and lets you name several connections on each network.
+- On Android 11+, you can save a password for a verified HTTPS connection. Android Keystore and strong biometric authentication protect it.
+- If the remote pointer stays off target, mark two points to calibrate absolute input. You can save named profiles for each KVM, target OS and decoded video resolution. Desktop pointer mapping is more accurate at the edges of the video.
+- Cielo can import, validate, edit, export and restore HDMI EDID profiles for either KVM.
+- Both devices can download images from URLs. JetKVM can also mount a URL directly and manage background downloads. Comet can mount read-only disk images. Cielo includes controls for removing files and managing USB devices.
+- You can save the remote screen as a PNG, record silent WebM clips and run sequences of shortcuts. The documentation explains which controls each KVM offers and which require the manufacturer’s console.
+- GitHub Actions builds all five release packages and checks the Android build against an offline signature before publishing.
 
 ## 0.4.0 · 2026-12-29
 
-- Added a local JetKVM provider alongside Comet Pro, including direct video, HID, USB images, audio and camera on supported firmware.
-- Added Electron desktop packages for macOS on Apple Silicon and Intel, Windows x64 and Linux x64.
-- Separated target profiles from the KVM provider. Added Android, Linux, iPad and BIOS presets, custom keyboard combinations and a relative mouse pad.
-- Added controls for text entry, video, power, hardware extensions and diagnostics. The compatibility panel explains provider-specific features. Advanced administration opens in the device console.
-- Limited S Pen settings to Samsung clients with pen support and added generic stylus handling.
-- Switched the Android test build to a separate package and signing identity. Cielo 0.3.1 installations keep their own data.
+- Local connections now work with JetKVM as well as Comet Pro. With compatible firmware, JetKVM supports direct video, HID input, USB images, audio and camera forwarding.
+- The Electron desktop app is available for Apple Silicon and Intel Macs, Windows x64 and Linux x64.
+- You can choose a target profile independently of the KVM model. New options include Android, Linux, iPad and BIOS presets, custom key combinations and a relative mouse pad.
+- Cielo includes controls for text entry, video, power, hardware extensions and diagnostics. The compatibility panel explains what each KVM supports. Advanced administration opens in the device console.
+- S Pen settings appear only on Samsung devices with pen support. Cielo also handles other styluses.
+- The Android test build uses a separate package and signing identity. Cielo 0.3.1 installations keep their own data.

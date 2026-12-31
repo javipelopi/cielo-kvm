@@ -1,7 +1,7 @@
 "use strict";
 function usbIdle() {
   if (usbBusy || want.mic || want.camera || want.speaker)
-    throw Error(tr("Detén las transferencias, la cámara, el micrófono y el audio antes de cambiar el USB."));
+    throw Error(tr("Antes de cambiar los ajustes USB, detén las transferencias y apaga la cámara, el micrófono y el sonido."));
 }
 async function glDevices() {
   sheet(tr("Periféricos USB"),"ports");
@@ -9,7 +9,7 @@ async function glDevices() {
   const visible=currentPanel(), state=await request("otg");
   if (!visible()) return;
   otg=state;
-  p(tr("Los cambios vuelven a conectar los periféricos USB y afectan a todas las sesiones."));
+  p(tr("Al aplicar los cambios se volverán a conectar los dispositivos USB en todas las sesiones."));
   const names={enable_camera:tr("Cámara"), enable_mic:tr("Micrófono"), start_flash:tr("Disco virtual"), start_cdrom:tr("Lector de imágenes")};
   for (const [key,title] of Object.entries(names)) {
     const enabled=state[key];
@@ -28,7 +28,7 @@ async function glDevices() {
   }
   row("reload",tr("Reiniciar USB"),tr("Reconectar todos los periféricos"),async ()=>{
     usbIdle();
-    if (await confirmed(tr("Reiniciar USB"),tr("Se interrumpirá el control. Expulsa y desconecta primero las unidades."),()=>gl("resetUSB"))) await glDevices();
+    if (await confirmed(tr("Reiniciar USB"),tr("Expulsa y desconecta las unidades antes de continuar. Perderás el control del equipo durante el reinicio del USB."),()=>gl("resetUSB"))) await glDevices();
   });
   row("external",tr("Otros periféricos"),tr("Abrir la consola local"),localConsole);
 }
@@ -37,7 +37,7 @@ function jetRestartRow() {
     usbIdle();
     const session=call;
     if (!isJetCall(session)) return;
-    if (await confirmed(tr("Reconectar USB"),tr("Se interrumpirá el control durante unos segundos. Expulsa y desconecta primero las unidades."),async ()=>{
+    if (await confirmed(tr("Reconectar USB"),tr("Expulsa y desconecta primero las unidades. Perderás el control del equipo unos segundos."),async ()=>{
       usbIdle();
       if ((await session.rpc("getVirtualMediaState"))?.mode) throw Error(tr("Hay una imagen conectada."));
       const enabled=await session.rpc("getUsbEmulationState");
@@ -53,7 +53,7 @@ function jetRestartRow() {
 function jetDisplayOptions(idle: JetResponses["getHostDisplayIdleMode"] | undefined,
                            mode: JetResponses["getVideoSleepMode"] | undefined) {
   if (typeof idle?.enabled==="boolean") {
-    exclusive(tr("Monitor virtual en reposo"),"jet",tr("Al finalizar la última sesión se puede retirar el monitor HDMI virtual. El sistema podría reorganizar las ventanas."));
+    exclusive(tr("Monitor virtual en reposo"),"jet",tr("Si desconectas el monitor HDMI virtual al cerrar la última sesión, el sistema podría reorganizar las ventanas."));
     row("monitor",idle.enabled ? tr("Mantener el monitor conectado") : tr("Retirar el monitor al salir"),
       tr("Se aplica al cerrar la última sesión"),()=>confirmed(tr("Cambiar el monitor virtual"),tr("El escritorio puede cambiar de resolución o de pantalla."),
         ()=>rpc("setHostDisplayIdleMode",{enabled:!idle.enabled})));
@@ -77,7 +77,7 @@ function fitPointer(a: Point, b: Point): Calibration {
   function axis(i: number): AxisFit {
     const scale = pointerCore.pointer_fit(a[i], b[i]);
     if (!Number.isFinite(scale))
-      throw Error(typeof tr === "function" ? tr("Las posiciones no son coherentes. Repite la calibración.") :
+      throw Error(typeof tr === "function" ? tr("Los dos puntos no coinciden con el movimiento del puntero. Repite la calibración.") :
         "Inconsistent pointer coordinates. Repeat calibration.");
     return {scale, offset: a[i] - .2 * scale};
   }
@@ -121,7 +121,7 @@ function pointerPanel() {
   const key=pointerKey();
   if (!key || hid?.status()!=="ready") return p(tr("Conecta un equipo con vídeo para calibrar el ratón."));
   const video=$("remote");
-  p(tr("Solo para un desfase que se mantiene con el ratón quieto. Cielo moverá el puntero remoto dos veces sin hacer clic. En cada imagen, toca la punta de la flecha del equipo."));
+  p(tr("Calibra el ratón solo si el puntero sigue desviado al dejar de moverlo. Cielo moverá el puntero remoto dos veces sin hacer clic. En cada imagen, toca la punta de la flecha."));
   const data=readAlignments(key);
   note(osName()+" · "+video.videoWidth+" × "+video.videoHeight,data.active ? tr("Perfil activo · {0}", data.active) : tr("Coordenadas originales del KVM."));
   section.append(btn(tr("Iniciar calibración"),()=>pointerStep(key,[]),"primary"));
@@ -149,7 +149,7 @@ function pointerPanel() {
 function saveAlignment(key: string, fit: Calibration, summary: string) {
   const data=readAlignments(key), id=epoch;
   sheet(tr("Guardar alineación"),"save-pointer");
-  p(tr("Pon un nombre al ordenador. Si conectas otro con la misma resolución podrás elegir su perfil en Ajustes."));
+  p(tr("Ponle un nombre a este ordenador. Si conectas otro con la misma resolución, podrás elegir el perfil correcto en Ajustes."));
   const name=inputBox(tr("Nombre del ordenador"),48);
   name.id="profileName";
   const label=matchingItem(profiles[profileKey()].host)?.name || osName();
@@ -174,7 +174,7 @@ function pointerStep(key: string, points: readonly Point[]): void {
   const current=currentPanel();
   hid?.releaseAll();
   if (!hid?.move(pos,pos)) throw Error(tr("No se ha podido mover el cursor."));
-  p(tr("Espera a que la flecha remota se detenga. Señala su punta en la imagen. Los clics se quedan aquí."));
+  p(tr("Cuando se detenga la flecha, marca su punta en la imagen. Cielo no enviará ese clic al equipo remoto."));
   const preview=el("video");
   preview.muted=true; preview.playsInline=true; preview.autoplay=true;
   preview.srcObject=v.srcObject;
@@ -213,7 +213,7 @@ function stopExtras() {
   if (clip) clip.stop(true);
 }
 async function exportBlob(blob: Blob | null, type: "png"|"webm"|"bin") {
-  if (!blob?.size || blob.size>12*1024*1024) throw Error(tr("El archivo no cabe en el límite de 12 MiB."));
+  if (!blob?.size || blob.size>12*1024*1024) throw Error(tr("El archivo está vacío o supera el límite de 12 MiB."));
   const generation=epoch;
   const data=await new Promise<string>((resolve,reject)=>{
     const reader=new FileReader();
@@ -231,7 +231,7 @@ function capturePanel() {
   const v=$("remote");
   if (clip) return row("camera",tr("Terminar y guardar"),tr("WebM sin audio"),()=>clip?.stop(false));
   if (!actual.video || !v.videoWidth) return p(tr("Espera a que el KVM reciba vídeo."));
-  p(tr("Solo se guarda la pantalla remota. La cámara, el micrófono y el sonido quedan fuera del archivo."));
+  p(tr("Cielo solo guarda la pantalla remota. No graba la cámara, el micrófono ni el sonido del equipo."));
   row("camera",tr("Guardar captura PNG"),v.videoWidth+" × "+v.videoHeight,async ()=>{
     const frame=el("canvas");
     frame.width=v.videoWidth;frame.height=v.videoHeight;
@@ -241,10 +241,10 @@ function capturePanel() {
     await exportBlob(await new Promise<Blob | null>(resolve=>frame.toBlob(resolve,"image/png")),"png");
   });
   if (!window.MediaRecorder?.isTypeSupported("video/webm;codecs=vp8") || !(v.srcObject instanceof MediaStream) || !v.srcObject.getVideoTracks().length)
-    return p(tr("Este cliente no ofrece grabación WebM para esta señal."));
+    return p(tr("Cielo no puede grabar este vídeo en formato WebM."));
   row("camera",tr("Grabar un clip"),tr("Hasta 30 segundos · WebM sin audio"),async ()=>{
     const generation=epoch;
-    if (!await ask(tr("Grabar la pantalla"),tr("Guarda hasta 30 segundos o 12 MiB. Si sales de Cielo se descartará el clip."),tr("Grabar")) ||
+    if (!await ask(tr("Grabar la pantalla"),tr("El límite es de 30 segundos o 12 MiB. Si sales de Cielo antes de guardar el vídeo, lo perderás."),tr("Grabar")) ||
       generation!==epoch || clip) return;
     const track=v.srcObject instanceof MediaStream ? v.srcObject.getVideoTracks()[0] : null;
     if (!track || track.readyState!=="live") throw Error(tr("Vídeo no disponible."));
@@ -287,13 +287,13 @@ interface KeySequence {name: string; delay: number; steps: PersonalAction[]}
 function macroPanel() {
   sheet(tr("Secuencias de teclas"),"macros");
   const key="sequences."+targetOS, list: KeySequence[]=get(key,[]);
-  p(tr("Combina los atajos de {0}. Cada secuencia se ejecuta una vez, con confirmación.", osName()));
+  p(tr("Combina los atajos de {0}. Cuando confirmes, Cielo ejecutará la secuencia una sola vez.", osName()));
   section.append(btn(tr("Crear secuencia"),()=>composeSequence(key,list),"secondary","plus"));
   for (const item of list) row("keyboard",item.name,item.steps.map(t=>t[0]).join(" → "),()=>{
     sheet(item.name,"sequence");
     p(tr("{0} · {1} ms entre pasos", item.steps.map(t=>t[0]).join(" → "), item.delay));
     section.append(btn(tr("Ejecutar una vez"),async ()=>{
-      if (writingText) throw Error(tr("Hay otra escritura en curso."));
+      if (writingText) throw Error(tr("Cielo ya está enviando texto o una secuencia de teclas."));
       const id=++sequence, generation=epoch;
       sheet(tr("Ejecutando secuencia"),"running");
       const valid=currentPanel();
