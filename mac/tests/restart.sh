@@ -3,7 +3,24 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
+cleanup() {
+    # The replacement runs independently. Stop only the app launched from
+    # this test's private installation before removing its live profile.
+    local exe="$work/Cielo KVM/cielo-kvm" pid
+    while read -r pid; do
+        if [[ /proc/$pid/exe -ef "$exe" ]]; then
+            kill -TERM "$pid" 2>/dev/null || true
+            for i in {1..100}; do
+                [[ /proc/$pid/exe -ef "$exe" ]] || break
+                sleep .1
+            done
+        fi
+    done < <(pgrep -f -- '--cielo-(update=|rollback)' || true)
+    cd /
+    # Chromium child processes can finish writes just after the app exits.
+    node -e 'require("node:fs").rmSync(process.argv[1], {recursive:true, force:true, maxRetries:10})' "$work"
+}
+trap cleanup EXIT
 python3 package.py --output "$work" Linux-x64
 cp tests/restart.cjs "$work/"
 cd "$work"
