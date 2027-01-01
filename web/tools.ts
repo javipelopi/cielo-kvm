@@ -240,6 +240,9 @@ function extendedKeys() {
   section.append(block);
   row("edit", tr("Editar barra de atajos"), osName(), editShortcuts);
   row("plus", tr("Crear combinación"), tr("Crea un atajo para este perfil"), shortcutBuilder);
+  heading(tr("Portapapeles"));
+  p(tr("{0} pega texto en el equipo remoto. {1} permite copiar texto en inglés de una zona de la pantalla.",clipboardShortcut("paste"),clipboardShortcut("copy")));
+  if (window.CieloPlatform!=="darwin") p(tr("Usa Alt izquierdo. AltGr sigue funcionando en el equipo remoto."));
 }
 function shortcutKeys() {
   // Use an unmodified keyboard for legends, even before a session is open.

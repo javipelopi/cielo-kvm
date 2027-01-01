@@ -18,6 +18,15 @@ CieloI18n.add({
   "Si el adaptador necesita alimentación, conéctalo a la corriente. Android reconoce el ratón y el teclado como dispositivos USB. La cámara y el micrófono solo funcionan si la app del equipo remoto los admite.": ["If the adapter needs power, plug it in. Android sees the mouse and keyboard as USB devices. The webcam and microphone only work if the remote app supports them.", "Schließe bei Bedarf ein Netzteil an den Adapter an. Android erkennt Maus und Tastatur als USB-Geräte. Ob du Webcam und Mikrofon nutzen kannst, hängt von der App auf dem Zielgerät ab.", "Si l’adaptateur a besoin d’une alimentation, branchez-le. Android reconnaît la souris et le clavier comme des périphériques USB. La webcam et le micro fonctionnent si l’application distante les prend en charge."],
   "Elige Android como perfil del equipo remoto. Puedes cambiar de sistema en Ajustes durante la sesión.": ["Choose Android as the remote device’s profile. You can switch systems in Settings during a session.", "Wähle Android als Profil für das Zielgerät. Während der Sitzung kannst du das System in den Optionen wechseln.", "Choisissez Android comme profil de l’appareil distant. Pendant la session, vous pouvez changer de système dans Réglages."],
   "Herramientas": ["Tools", "Werkzeuge", "Outils"],
+  "Portapapeles": ["Clipboard", "Zwischenablage", "Presse-papiers"],
+  "{0} pega texto en el equipo remoto. {1} permite copiar texto en inglés de una zona de la pantalla.": [
+    "{0} pastes text on the remote computer. {1} lets you copy English text from an area of the screen.",
+    "Mit {0} fügst du Text auf dem entfernten Computer ein. Mit {1} kopierst du englischen Text aus einem Bildschirmbereich.",
+    "{0} colle du texte sur l’ordinateur distant. {1} permet de copier du texte en anglais depuis une zone de l’écran."],
+  "Usa Alt izquierdo. AltGr sigue funcionando en el equipo remoto.": [
+    "Use left Alt. AltGr still works on the remote computer.",
+    "Verwende die linke Alt-Taste. AltGr funktioniert weiterhin auf dem entfernten Computer.",
+    "Utilisez la touche Alt de gauche. AltGr reste disponible sur l’ordinateur distant."],
   "Escribir texto": ["Type text", "Text eingeben", "Saisir du texte"],
   "Escribe en el campo activo del equipo remoto": ["Type in the active field on the remote device", "Text ins aktive Feld auf dem Zielgerät eingeben", "Saisir du texte dans le champ actif de l’appareil distant"],
   "Teclas y atajos": ["Keys and shortcuts", "Tasten und Kürzel", "Touches et raccourcis"],

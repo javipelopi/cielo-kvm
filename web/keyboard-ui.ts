@@ -182,6 +182,19 @@ function showLayoutPicker(query: unknown = ""): void {
   },typeof query==="string" ? query : "");
 }
 
+function keyboardClipboardControls(): void {
+  for (const [id, action, handle] of [
+    ["keyPaste", "paste", keyboardPaste],
+    ["keyCopy", "copy", keyboardCopy],
+  ] as const) {
+    const button = $(id), shortcut = clipboardShortcut(action);
+    button.onclick = event => { if (event.isTrusted) void handle(); };
+    button.title = button.getAttribute("aria-label") + " · " + shortcut;
+    button.setAttribute("aria-keyshortcuts", clipboardShortcut(action, true));
+    q("#" + id + " kbd").textContent = shortcut;
+  }
+}
+
 function openSpecialCharacters(): void {
   if (!online || !keys) return;
   dismiss();

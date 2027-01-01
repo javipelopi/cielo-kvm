@@ -335,6 +335,8 @@ CieloI18n.add({
 
 CieloI18n.add({
   "Enviar @": ["Type @", "@ eingeben", "Saisir @"],
+  "Pegar en el equipo remoto": ["Paste to remote computer", "Auf dem entfernten Gerät einfügen", "Coller sur l’appareil distant"],
+  "Copiar texto de la pantalla remota": ["Copy text from remote screen", "Text vom entfernten Bildschirm kopieren", "Copier le texte de l’écran distant"],
   "Símbolos": ["Symbols", "Symbole", "Symboles"],
   "Letras": ["Letters", "Buchstaben", "Lettres"],
   "Suelta las teclas del teclado físico antes de enviar un símbolo.": ["Release any keys you’re holding on the physical keyboard before typing a symbol.", "Lass alle Tasten auf der physischen Tastatur los, bevor du ein Symbol eingibst.", "Relâchez les touches du clavier physique avant de saisir un symbole."],

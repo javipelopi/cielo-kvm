@@ -100,6 +100,14 @@ test("a specific revision restriction does not disable adjacent builds or device
   }finally{c.restrictions.pop();}
 });
 
+test("the keyboard clipboard controls appear only in the development build",()=>{
+  for(const setup of [gl,jet]) for(const id of ["input.quickPaste","input.clipboardShortcuts"]) {
+    assert.equal(status(id,{...setup,release:"0.11.0"}),"unavailable");
+    assert.equal(status(id,{...setup,release:"preview"}),"conditional");
+    assert.equal(status("help.clipboard",{...setup,release:"preview"}),"unavailable");
+  }
+});
+
 test("0.11.0 adds local typing and new controls without changing the 0.10.0 requirements",()=>{
   for (const setup of [gl,jet]) {
     for (const id of ["connection.linked","input.clipboard","display.localOcr","video.adaptive","client.advanced"]) {

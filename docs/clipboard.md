@@ -1,5 +1,23 @@
 # Move text between Cielo and the remote computer
 
+## Keyboard toolbar and shortcuts
+
+These shortcuts and toolbar buttons are in the development build. In Cielo 0.11.0, use the two tools under **More** described below.
+
+| Action | Windows, Linux and Android with a physical keyboard, including DeX | macOS |
+| --- | --- | --- |
+| Paste local text on the remote computer | Ctrl + left Alt + V | Command + Option + V |
+| Copy English text from the remote screen | Ctrl + left Alt + C | Command + Option + C |
+
+The shortcuts follow the device running Cielo. They work with the on-screen keyboard closed. While controlling the remote computer, Ctrl+C, Ctrl+V, Command+C, Command+V, Ctrl+Shift+C, Ctrl+Shift+V and AltGr still go to that computer. Use a custom shortcut to send a combination that Cielo reserves. See **More → Keys and shortcuts** for the local combinations.
+
+1. Click the destination field in the remote video. Check that the keyboard layout shown in Cielo matches the remote computer.
+2. Open the keyboard and select **Paste** (clipboard icon). Cielo reads your local clipboard once and types a short, supported line immediately. It uses the remote OS and layout to convert characters into keystrokes. It never adds Enter.
+3. Review the preview for tabs and line breaks before confirming. Text longer than 256 UTF-16 units, unsupported characters and some common shell commands open an editable draft. Cielo cannot recognize every command or see which field has focus on the target. For sensitive text or a terminal, use **More → Type text** to review first.
+4. For the other direction, select **Copy** (framed T icon). Cielo hides the keyboard while you select text on a frozen frame. Follow the recognition steps below. Close the panel to return to the same keyboard view.
+
+On the narrowest screens, only the two icons appear. Larger keyboards show labels and wide windows also show the shortcuts. Cielo reads no clipboard data in offline practice.
+
 ## Type local text on the remote computer
 
 1. Click the destination field in the remote video. Open **More → Type text**.

@@ -3,8 +3,33 @@ import os
 import shutil
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from clipboard_shortcuts import check_shortcuts
 
 assets = Path(__file__).resolve().parents[1] / "app/src/main/assets"
+
+
+def check_keyboard(page, language):
+    # A button can be inside the viewport but covered by a neighbour or clipped
+    # by the toolbar. Check the actual hit targets, including in landscape.
+    for w, h in [(320,568), (360,640), (568,320), (390,844), (1024,600)]:
+        page.set_viewport_size({"width":w,"height":h})
+        issues = page.evaluate("""() => {
+          const issues=[];
+          for (const area of [$("keys"), document.querySelector(".keyTools"), $("rows")]) {
+            if (area.scrollWidth > area.clientWidth + 1) issues.push(area.id + " overflow");
+          }
+          for (const id of ["layouts", "quickAt", "symbolKeys", "keyPaste", "keyCopy", "keyOS", "dismissKeys"]) {
+            const b=$(id), r=b.getBoundingClientRect();
+            if (r.width<24 || r.height<24 || r.left<0 || r.right>innerWidth+1 || r.top<0 || r.bottom>innerHeight+1 ||
+                !b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))) issues.push(id);
+          }
+          if ($("screen").clientHeight<48 || $("keys").getBoundingClientRect().bottom>innerHeight+1)
+            issues.push("video or keyboard clipped");
+          return issues;
+        }""")
+        assert not issues, (language, w, h, issues)
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN") or shutil.which("chromium"),
         args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
@@ -21,12 +46,17 @@ with sync_playwright() as pw:
     page.route("**/*",route)
     page.add_init_script("""
       window.ops=[];
+      window.clipboardValue="Hello from a local clipboard";
       window.CieloNative={post(data){
         const a=JSON.parse(data);
         if (!a.id) return;
         ops.push(a);
-        const result=a.op==="clipboardText" ? {text:"Hello from a local clipboard"} :
+        const result=a.op==="clipboardText" ? (clipboardValue.length>4096 ? {tooLong:true} : {text:clipboardValue}) :
           a.action==="keymaps" ? {keymaps:{available:["en-us"]}} : {ok:true};
+        if (a.op==="clipboardText" && window.delayClipboard) {
+          window.completeRead=()=>receive("reply",a.id,result,"");
+          return;
+        }
         setTimeout(()=>receive("reply",a.id,result,""),1);
       }};
     """)
@@ -98,7 +128,69 @@ with sync_playwright() as pw:
         page.set_viewport_size({"width":320,"height":580})
         read("language=>{CieloI18n.choose(language);textPanel()}",language)
         assert read("$('sheet').scrollWidth<=$('sheet').clientWidth+1")
-    page.set_viewport_size({"width":360,"height":700})
+    click("#close")
+    click("#t-keyboard")
+    read("setLayout('US-INTL')")
+    labels=set()
+    for language in ("es","fr","de","en"):
+        read("language=>{CieloI18n.choose(language);applyLanguage()}",language)
+        check_keyboard(page,language)
+        names=tuple(page.get_attribute(selector,"aria-label") for selector in ("#keyPaste","#keyCopy"))
+        assert all(names) and names[0]!=names[1]
+        labels.add(names)
+    assert len(labels)==4
+    assert read("ops.filter(a=>a.op==='clipboardText').length")==1
+    # Send the typed characters using the target's French AZERTY positions.
+    page.set_viewport_size({"width":320,"height":568})
+    click("#layouts")
+    page.fill("#layoutSearch","AZERTY")
+    click('#layoutResults [data-layout="FR"]')
+    read("events.length=0; clipboardValue='aq'")
+    click("#keyPaste")
+    expect(page.locator("#toast")).to_have_text("Text sent.")
+    assert read("events") == [["KeyQ",True],["KeyQ",False],["KeyA",True],["KeyA",False]]
+    assert read("ops.filter(a=>a.op==='clipboardText').length")==2
+    assert page.is_visible("#keys")
+    read("events.length=0")
+    for value in ("a\nb","a\tb"):
+        read("s=>{clipboardValue=s}",value)
+        click("#keyPaste")
+        expect(page.locator("#contents")).to_contain_text("run a command")
+        click("#close")
+        assert not read("events.length")
+    read("clipboardValue='a🎈b'")
+    click("#keyPaste")
+    expect(page.locator("#textDraft")).to_have_value("a🎈b")
+    expect(page.locator("#textReview")).to_contain_text("🎈")
+    assert page.is_disabled("#textSend") and not read("events.length")
+    click("#close")
+    # A short single-line shell command stays editable until explicitly sent.
+    read("clipboardValue='sudo reboot'")
+    click("#keyPaste")
+    expect(page.locator("#textDraft")).to_have_value("sudo reboot")
+    assert not read("events.length")
+    click("#close")
+    # Long clips require review. Never send a truncated prefix of an overlong clip.
+    for size in (257,4097):
+        read("n=>{clipboardValue='a'.repeat(n)}",size)
+        click("#keyPaste")
+        expect(page.locator("#textDraft")).to_have_value("a"*size if size<=4096 else "")
+        assert page.is_disabled("#textSend") == (size>4096)
+        click("#close")
+        assert not read("events.length")
+    # Native clipboard access can complete after an interruption. Losing focus
+    # or closing the sheet invalidates the original request, even if focus returns.
+    read("window.delayClipboard=true; clipboardValue='aq'")
+    for dismiss in ("release","close"):
+        click("#keyPaste")
+        if dismiss=="release":
+            read("receive('release')")
+        else:
+            click("#close")
+        read("completeRead()")
+        expect(page.locator("#shade")).to_be_hidden()
+        assert not read("events.length")
+    read("window.delayClipboard=false")
     # Only a frozen, selected portion of the live video goes into the local worker.
     page.evaluate("""async ()=>{
       const src=document.createElement("canvas"), ctx=src.getContext("2d");
@@ -110,8 +202,10 @@ with sync_playwright() as pw:
       const v=$("remote");
       v.srcObject=src.captureStream(5);
       await v.play();
-      localOcrPanel();
     }""")
+    click("#symbolKeys")
+    click("#keyCopy")
+    assert not page.is_visible("#keys")
     frame=page.locator("#ocrPreview")
     page.wait_for_timeout(400)
     frame.wait_for()
@@ -139,5 +233,13 @@ with sync_playwright() as pw:
     click("#ocrScan")
     click("#close")
     assert not read("stopReading")
+    expect(page.locator("#symbolGrid")).to_be_visible()
+    click("#dismissKeys")
+    click("#t-extra")
+    click("#localOcrTool")
+    expect(frame).to_be_visible()
+    click("#close")
+    assert not page.is_visible("#keys")
+    check_shortcuts(page)
     assert not errors, errors
     browser.close()

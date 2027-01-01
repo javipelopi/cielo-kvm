@@ -2,6 +2,8 @@
 // Use the catalog's reason as the English string and lookup key. The coverage
 // test walks every profile and release, including restrictions and unknowns.
 const capabilityReasons: Readonly<Record<string,readonly [es:string,de:string,fr:string]>> = {
+  "Requires a physical keyboard.": [
+    "Necesitas un teclado físico.","Du brauchst eine physische Tastatur.","Un clavier physique est nécessaire."],
   "Verify each HTTPS address separately.": [
     "Verifica cada dirección HTTPS por separado.","Prüfe jede HTTPS-Adresse einzeln.","Vérifiez chaque adresse HTTPS séparément."],
   "Automatic mode needs live video statistics and permission to change shared quality.": [

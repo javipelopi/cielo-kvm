@@ -45,6 +45,8 @@ You can name each KVM in the list beside the address field. Android 11 and later
 
 ### Keyboard and shortcuts
 
+In the development build, use **Paste** and **Copy** above the keyboard to send local text or read text from the remote screen. The [clipboard guide](docs/clipboard.md) lists desktop and DeX shortcuts. In 0.11.0, both tools are under **More**.
+
 [Find the remote keyboard layout](docs/guide.md#find-a-keyboard-layout) by country, language, key order or code. All 194 layouts work offline. The 177 XKB maps need a matching input source on the remote computer. You can also choose from 17 standard layouts.
 
 Tap `@` on the virtual keyboard to type an email address. **Special characters** stays open while you enter several symbols. On a Mac, [test KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry first.

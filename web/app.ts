@@ -116,6 +116,7 @@ function dismiss() {
   const action = modalAction;
   modalAction = null;
   activeView = "";
+  $("session").classList.remove("readingScreen");
   releaseCalibration();
   $("shade").hidden = true;
   section.replaceChildren();
@@ -127,6 +128,7 @@ function sheet(title: string, view = "dialog") {
   if (modalAction) dismiss();
   ++panelNumber;
   activeView = view;
+  $("session").classList.toggle("readingScreen",view==="local-ocr");
   releaseCalibration();
   $("shade").hidden = false;
   q("h2").textContent = title;
@@ -535,6 +537,7 @@ function translateMarkup() {
   for (const [node, attr, source] of staticAttributes) node.setAttribute(attr, tr(source));
   for (const id of ["language","help","fit","expand","exit"])
     $(id).title = $(id).getAttribute("aria-label") ?? "";
+  keyboardClipboardControls();
 }
 function applyLanguage() {
   translateMarkup();
@@ -722,7 +725,7 @@ function physical(e: PhysicalKey, down: boolean) {
   )
     return;
   e.preventDefault();
-  if (e.repeat) return;
+  if (e.repeat || handleClipboardShortcut(e,down)) return;
   // macOS Unicode events (including KeePassXC Auto-Type) can report virtual
   // key 0, i.e. KeyA, for every character. Even "a" needs mapping on AZERTY.
   // Ordinary hardware shortcuts, Tab and Enter stay on the physical path.
@@ -1087,7 +1090,14 @@ function start(test: boolean, listen = false) {
   keys = new Keys(hid);
   CieloTuning.start();
   const sessionKeys = keys;
-  hid.onReset = () => { sessionKeys.reset(); if (keys===sessionKeys) CieloTuning.reset(); };
+  clipboardModifiers.clear();
+  hid.onReset = () => {
+    sessionKeys.reset();
+    if (keys===sessionKeys) {
+      clipboardModifiers.clear();
+      CieloTuning.reset();
+    }
+  };
   keys.onChange = drawKeys;
   shortcuts();
   keyboard(false);

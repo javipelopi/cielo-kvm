@@ -63,6 +63,8 @@ const capabilityCatalog = [
   capability("input.sequence",["Sequences of up to 16 shortcuts","Secuencias de hasta 16 atajos","Folgen mit bis zu 16 Kürzeln","Séquences de 16 raccourcis maximum"],true,true,"client"),
   capability("input.profiles",["Target OS and BIOS profiles","Perfiles del sistema remoto y BIOS","Zielsystem- und BIOS-Profile","Profils du système distant et du BIOS"],true,true,"client"),
   capability("input.clipboard",["Paste, preview and cancel local typing","Pegar, revisar y cancelar la escritura local","Einfügen, prüfen und lokale Eingabe abbrechen","Coller, vérifier et annuler la saisie locale"],"The selected layout must support each character.",undefined,"client","0.11.0"),
+  capability("input.quickPaste",["Paste to the remote computer from the keyboard toolbar","Pegar en el equipo remoto desde la barra del teclado","Über die Tastaturleiste auf dem entfernten Computer einfügen","Coller sur l’ordinateur distant depuis la barre du clavier"],"The selected layout must support each character.",undefined,"client","preview"),
+  capability("input.clipboardShortcuts",["Physical shortcuts for paste and screen OCR","Atajos físicos para pegar y copiar con OCR","Tastenkürzel zum Einfügen und zur Texterkennung","Raccourcis clavier pour coller et lire du texte à l’écran"],"Requires a physical keyboard.",undefined,"client","preview"),
   capability("input.text",["Send text as keystrokes","Enviar texto como pulsaciones","Text als Tastendrücke senden","Envoyer du texte par frappes"],"Choose a keymap on the Comet.","The selected layout must support each character."),
   capability("input.keymap",["Firmware text keymap","Mapa de texto del firmware","Textbelegung der Firmware","Disposition du micrologiciel"],true,false),
 

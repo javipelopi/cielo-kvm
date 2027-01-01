@@ -656,6 +656,7 @@ footer svg {
   margin: auto;
   padding: 0 7px 5px;
 }
+#session.readingScreen #keys { display: none; }
 .keyTools {
   padding: 1px 5px 6px;
   gap: 14px;
@@ -1272,7 +1273,7 @@ h1 strong { font-weight: inherit; }
   gap: clamp(4px, 1.3vw, 12px);
   overflow: visible;
 }
-#layouts, #quickAt, #symbolKeys {
+#layouts, #quickAt, #symbolKeys, .keyClip {
   flex: none;
   min-width: 36px;
   height: 36px;
@@ -1292,14 +1293,46 @@ h1 strong { font-weight: inherit; }
 #quickAt { font-size: 18px; }
 #symbolKeys { flex: 0 1 auto; min-width: 85px; line-height: 1.15; }
 #symbolKeys[aria-pressed="true"] { background: var(--mint); color: #052522; }
+.keyClip { gap: 6px; }
+.keyClip svg { width: 19px; height: 19px; }
+.keyClip kbd { display: none; }
+@media (min-width: 800px) {
+  .keyClip kbd { display: inline; color: var(--muted); font: 500 12px system-ui, sans-serif; }
+}
 #dismissKeys { flex: none; min-width: 30px; min-height: 34px; }
-#keyOS { flex: 1 0 75px; }
-@media (max-width: 455px) {
+#keyOS { flex: 1 0 75px; min-height: 36px; }
+@media (max-width: 639px) {
   .keyTools { padding-inline: 0; gap: 4px; }
-  #layouts { max-width: 76px; font-size: 11px; padding: 0 5px; }
-  #symbolKeys, #quickAt { padding: 0 4px; min-width: 32px; }
-  #symbolKeys { flex: 1 1 110px; min-width: 80px; font-size: 12px; overflow-wrap: anywhere; }
+  #layouts { flex: 0 1 auto; max-width: 86px; padding: 0 5px; }
+  #quickAt { padding: 0; }
+  #symbolKeys { flex: 1 1 105px; min-width: 84px; font-size: 12px; padding: 0 2px; }
+  .keyClip { flex-direction: column; width: 56px; font-size: 11px; line-height: 1; gap: 2px; padding: 0; }
   #keyOS { flex: 0 0 65px; font-size: 11px; padding-inline: 0; }
+}
+@media (max-width: 455px) {
+  #layouts { min-width: 32px; font-size: 11px; padding: 0 3px; }
+  #layouts svg { display: none; }
+  #layouts span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 405px) {
+  .keyTools { gap: 3px; }
+  #symbolKeys { font-size: 11px; }
+  #quickAt { min-width: 32px; }
+  .keyClip { width: 46px; font-size: 10px; }
+  #keyOS { flex-basis: 61px; }
+}
+@media (max-width: 359px) {
+  .keyTools { gap: 2px; }
+  .keyClip span { display: none; }
+  .keyClip { width: 36px; }
+  #keyOS { flex-basis: 52px; white-space: normal; text-align: center; justify-content: center; line-height: 1.15; }
 }
 .symbolPanel {
   --glyph: clamp(35px, 5.5vh, 50px);

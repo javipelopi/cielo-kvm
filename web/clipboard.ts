@@ -1,9 +1,82 @@
 "use strict";
 
-// Drafts, generated keystrokes and captured images live only in this panel.
-// Only an explicit button press requests local clipboard text. Neither the
-// clipboard nor a connection recovery can start or resume a send.
-function textPanel() {
+// DeX sends physical key positions through the native bridge. Match these
+// before any remote Ctrl/Command remapping, independently of sticky keys.
+const clipboardModifiers=new Set<string>();
+function clipboardShortcut(action: "copy"|"paste", aria=false) {
+  const key=action==="paste" ? "V" : "C";
+  if (window.CieloPlatform==="darwin") return (aria ? "Meta+Alt+" : "⌘⌥")+key;
+  return (aria ? "Control+Alt+" : "Ctrl+Alt+")+key;
+}
+function handleClipboardShortcut(e: PhysicalKey, down: boolean) {
+  if (e.isTrusted===false || e.isComposing) return false;
+  if (/^(Alt|Control|Shift|Meta)(Left|Right)$/.test(e.code)) {
+    if (down) clipboardModifiers.add(e.code);
+    else clipboardModifiers.delete(e.code);
+    return false;
+  }
+  if (!down || (e.code!=="KeyV" && e.code!=="KeyC") || clipboardModifiers.size!==2) return false;
+  const mac=window.CieloPlatform==="darwin";
+  const mod=mac ? "Meta" : "Control";
+  // Right Alt can synthesize Ctrl+Alt when typing on international layouts.
+  if (!(clipboardModifiers.has(mod+"Left") || clipboardModifiers.has(mod+"Right")) ||
+      !(clipboardModifiers.has("AltLeft") || (mac && clipboardModifiers.has("AltRight"))) ||
+      (!mac && e.getModifierState?.("AltGraph")) || e.shiftKey ||
+      (mac ? e.ctrlKey || e.metaKey===false : e.metaKey || e.ctrlKey===false) || e.altKey===false)
+    return false;
+  e.stopImmediatePropagation?.();
+  if (e.code==="KeyV") void keyboardPaste();
+  else keyboardCopy();
+  return true;
+}
+
+function keyboardCopy() {
+  if (!online || activeView || document.hidden || !document.hasFocus()) return;
+  localOcrPanel();
+}
+
+async function readClipboardText(): Promise<Replies["clipboardText"]> {
+  return native ? request("clipboardText") : {text:await navigator.clipboard.readText()};
+}
+
+// A keyboard paste is a one-shot action. A delayed reply cannot move to a new
+// field after losing focus, replacing the HID channel or switching sessions.
+async function keyboardPaste() {
+  if (!online || activeView || writingText || document.hidden || !document.hasFocus()) return;
+  if (demo) return textPanel();
+  if (!keys || !actual.video || hid?.status()!=="ready")
+    return toast(tr("Espera a que estén disponibles el vídeo y los controles."));
+  sheet(tr("Pegar del portapapeles"),"text");
+  const visible=currentPanel(), keyboard=keys, reset=keys.resetCount, session=call;
+  const os=targetOS, layout=activeLayout();
+  const result=await readClipboardText().catch(()=>null);
+  if (!visible()) return;
+  if (document.hidden || !document.hasFocus() || session!==call || keyboard!==keys ||
+      reset!==keyboard.resetCount || os!==targetOS || layout!==activeLayout() ||
+      !actual.video || hid?.status()!=="ready") return dismiss();
+  const limit=jet() ? 1024 : 4096;
+  if (result?.tooLong || (result?.text && result.text.length>limit)) {
+    textPanel();
+    return toast(tr("El máximo es de {0} caracteres. Acorta el texto.",limit));
+  }
+  if (!result?.text) {
+    textPanel();
+    $("textDraft").focus();
+    return toast(tr("Pega el texto directamente en el campo."));
+  }
+  const value=result.text.replace(/\r\n?/g,"\n");
+  // Long drafts and recognizable shell commands deserve a separate review.
+  // Tabs and newlines always go through the marked confirmation below.
+  const command=/^\s*(?:sudo|su|doas|rm|del|rmdir|shutdown|reboot|format|cmd(?:\.exe)?|powershell|pwsh|bash|sh|curl|wget|ssh)(?:\s|$)|&&|\|\||\s\|\s/i;
+  if (value.length>256 || Keys.unsupported(value,layout,os).size || (!/[\t\n]/.test(value) && command.test(value)))
+    return showTextDraft(value);
+  await typeRemoteText(value,layout,os,40);
+}
+
+// More → Type text always opens an empty, editable draft. Only the keyboard
+// action supplies initial text. Never save it or resume an interrupted send.
+function textPanel() { showTextDraft(""); }
+function showTextDraft(initial: string) {
   sheet(tr("Escribir texto"), "text");
   const visible = currentPanel(), os = targetOS;
   const limit = jet() ? 1024 : 4096;
@@ -11,6 +84,7 @@ function textPanel() {
   p(tr("Comprueba el cursor y la distribución del teclado remoto. Cada salto de línea envía Intro."));
   const text = el("textarea", null, "toolInput");
   text.id = "textDraft";
+  text.value=initial;
   Object.assign(text,{rows:3, spellcheck:false, autocomplete:"off", autocapitalize:"none",
     placeholder:tr("Pega o escribe aquí…")});
   text.setAttribute("aria-label", tr("Escribir texto"));
@@ -22,7 +96,7 @@ function textPanel() {
     const original = text.value, from = text.selectionStart, to = text.selectionEnd;
     b.disabled = true;
     try {
-      const result = native ? await request("clipboardText") : {text:await navigator.clipboard.readText()};
+      const result = await readClipboardText();
       if (!visible() || original !== text.value || document.hidden || !document.hasFocus()) return;
       if (result.tooLong || (result.text && original.length - (to-from) + result.text.length > limit))
         return toast(tr("El máximo es de {0} caracteres. Acorta el texto.",limit));
@@ -72,61 +146,9 @@ function textPanel() {
     map.onchange=review;
   }
   const warn = el("p", null, "callout");
-  const send = btn(tr("Escribir en el equipo"), async b => {
+  const send = btn(tr("Escribir en el equipo"), async () => {
     if (!visible() || paste.disabled || !text.value || writingText || demo || !review()) return;
-    const contents=text.value, session=call, keyboard=keys, generation=epoch;
-    const firmware=map?.value, delay=Number(speed.value);
-    const ready=()=>online && !demo && generation===epoch && session===call && keyboard===keys &&
-      targetOS===os && actual.video && hid?.status()==="ready" && !document.hidden && document.hasFocus();
-    if (!keyboard || !ready()) throw Error(tr("Espera a que estén disponibles el vídeo y los controles."));
-    b.disabled=true;
-    if (/[\n\r\t]/.test(contents)) {
-      const marked=contents.replace(/\t/g,"⇥").replace(/\n/g,"↵\n");
-      const consent=ask(tr("Hay saltos o tabulaciones"), tr("Un salto de línea o una tabulación puede confirmar un diálogo, cambiar de campo o ejecutar un comando. Comprueba el texto y dónde se va a escribir."), tr("Enviar"), marked);
-      activeView="text";
-      q("#contents code").style.whiteSpace="pre-wrap";
-      if (!await consent || !ready() || writingText) return;
-    }
-    sheet(tr("Escribiendo…"),"text");
-    text.value="";
-    const active=currentPanel(), reset=keyboard.resetCount;
-    const label=el("p"), meter=el("progress");
-    meter.id="typingProgress";
-    meter.setAttribute("aria-label",tr("Escribiendo…"));
-    meter.style.width="100%";
-    section.append(label,meter);
-    if (firmware) label.textContent=tr("Comet controla el envío. No se puede cancelar.");
-    else section.append(btn(tr("Cancelar"),dismiss,"secondary"));
-    const progress=(sent: number,total: number)=>{
-      if (!active() || !ready() || (!jet() && reset!==keyboard.resetCount)) return false;
-      meter.max=total;
-      meter.value=sent;
-      label.textContent=tr("{0} de {1} pulsaciones",sent,total);
-      return true;
-    };
-    writingText=true;
-    try {
-      if (firmware) await gl("print",{text:contents,keymap:firmware==="*" ? "" : firmware});
-      else if (jet()) {
-        if (!isJetCall(session)) throw Error(tr("El teclado no está disponible."));
-        await session.paste(contents,layout,os,delay,progress);
-      } else {
-        const plan=Keys.textPlan(contents,layout,os);
-        for (let i=0; i<plan.length; ++i) {
-          if (!progress(i,plan.length) || !keyboard.combo(plan[i])) throw Error(tr("Pegado interrumpido."));
-          await sleep(delay);
-        }
-      }
-      if (active()) toast(tr("Texto enviado."));
-    } catch (err) {
-      if (active()) toast(errorText(err));
-    } finally {
-      writingText=false;
-      if (active()) {
-        keyboard.releaseAll();
-        dismiss();
-      }
-    }
+    await typeRemoteText(text.value,layout,os,Number(speed.value),map?.value);
   }, "primary");
   send.id="textSend";
   section.append(warn);
@@ -156,6 +178,60 @@ function textPanel() {
   // Avoid silently truncating pasted text to a valid but incomplete command.
   text.oninput=review;
   review();
+}
+
+// Both entry points use the same confirmation, progress and cancellation path.
+async function typeRemoteText(contents:string, layout:string, os:string, delay:number, firmware?:string) {
+  const session=call, keyboard=keys, generation=epoch;
+  const ready=()=>online && !demo && generation===epoch && session===call && keyboard===keys &&
+    targetOS===os && actual.video && hid?.status()==="ready" && !document.hidden && document.hasFocus();
+  if (!keyboard || !ready() || writingText) return toast(tr("Espera a que estén disponibles el vídeo y los controles."));
+  if (/[\n\r\t]/.test(contents)) {
+    const marked=contents.replace(/\t/g,"⇥").replace(/\n/g,"↵\n");
+    const consent=ask(tr("Hay saltos o tabulaciones"), tr("Un salto de línea o una tabulación puede confirmar un diálogo, cambiar de campo o ejecutar un comando. Comprueba el texto y dónde se va a escribir."), tr("Enviar"), marked);
+    activeView="text";
+    q("#contents code").style.whiteSpace="pre-wrap";
+    if (!await consent || !ready() || writingText) return;
+  }
+  sheet(tr("Escribiendo…"),"text");
+  const active=currentPanel(), reset=keyboard.resetCount;
+  const label=el("p"), meter=el("progress");
+  meter.id="typingProgress";
+  meter.setAttribute("aria-label",tr("Escribiendo…"));
+  meter.style.width="100%";
+  section.append(label,meter);
+  if (firmware) label.textContent=tr("Comet controla el envío. No se puede cancelar.");
+  else section.append(btn(tr("Cancelar"),dismiss,"secondary"));
+  const progress=(sent: number,total: number)=>{
+    if (!active() || !ready() || (!jet() && reset!==keyboard.resetCount)) return false;
+    meter.max=total;
+    meter.value=sent;
+    label.textContent=tr("{0} de {1} pulsaciones",sent,total);
+    return true;
+  };
+  writingText=true;
+  try {
+    if (firmware) await gl("print",{text:contents,keymap:firmware==="*" ? "" : firmware});
+    else if (jet()) {
+      if (!isJetCall(session)) throw Error(tr("El teclado no está disponible."));
+      await session.paste(contents,layout,os,delay,progress);
+    } else {
+      const plan=Keys.textPlan(contents,layout,os);
+      for (let i=0; i<plan.length; ++i) {
+        if (!progress(i,plan.length) || !keyboard.combo(plan[i])) throw Error(tr("Pegado interrumpido."));
+        await sleep(delay);
+      }
+    }
+    if (active()) toast(tr("Texto enviado."));
+  } catch (err) {
+    if (active()) toast(errorText(err));
+  } finally {
+    writingText=false;
+    if (active()) {
+      keyboard.releaseAll();
+      dismiss();
+    }
+  }
 }
 
 function copyTextButton(text: HTMLTextAreaElement) {
