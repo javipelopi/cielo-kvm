@@ -445,6 +445,7 @@ function makeJetSession(generation: number): JetSession {
   let wasReady = false;
   const session = new JetSession({
     video: $("remote"), audio: $("sound"), preview: $("self"),
+    beforeMicSend: AudioDevices.guardTrack,
     onState(state) {
       if (epoch !== generation) return;
       actual = state;

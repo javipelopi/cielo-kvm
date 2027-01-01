@@ -42,7 +42,9 @@ Choose **Window → New session** or open the sessions menu on the connection sc
 
 Each window has its own connection, video, keyboard and pointer state, file transfers and optional agent access. Closing one leaves the others connected.
 
-All windows share the saved KVM list, preferences and trusted fingerprints in your desktop profile. Switching windows releases held keys and buttons but keeps your call running. Minimizing a window stops its camera, microphone and temporary MCP access.
+All windows share the saved KVM list, preferences and trusted fingerprints in your desktop profile. Switching windows releases held keys and buttons but keeps your call running. Minimizing a window stops its camera, microphone, audio playback and temporary MCP access.
+
+Use the arrows beside **Audio**, **Mic** and **Camera** to select devices without switching the channels on. Pair Bluetooth headsets with the computer running Cielo. Choose the speaker and microphone separately in each window. If the other person can’t hear you, [test the audio in both directions](../docs/guide.md#test-the-audio-in-both-directions).
 
 If you use a local AI client, see [agent access and the MCP tools](../docs/agents.md). Access is off by default and requires an active HTTPS session. You can allow viewing for 15 minutes and review each input request before approving it.
 

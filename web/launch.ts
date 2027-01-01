@@ -93,11 +93,7 @@ window.restoreAndroidDisplay = flags => {
 
 window.suspendAndroidInput = () => {
   if (!online) return;
-  const playing = want.speaker;
-  const capturing = want.mic || want.camera;
-  want.speaker = false;
-  appEvent("background"); // Also stops sequences, recording and pressed keys.
-  if (playing && !capturing) applyMedia();
+  appEvent("background");
 };
 
 // A failed core load must leave the desktop helper free to restore this build.

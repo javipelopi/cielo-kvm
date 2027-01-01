@@ -92,6 +92,8 @@ const CieloSearch = (() => {
       settingsItem(spen() ? tr("Gestos y S Pen") : tr("Gestos y ratón"),"gestures zoom drag click",null,gestures);
     }
     if (!demo && !jet() && DeviceSupport.check("video.reconnect")) device(tr("Reiniciar vídeo y audio"),"restart video audio",true);
+    if (DeviceSupport.media("mic") || DeviceSupport.media("speaker"))
+      settingsItem(tr("Sonido y micrófono"),"bluetooth headset headphones speaker microphone sound audio auriculares altavoz micro casque Kopfhörer " + tr("Reparar audio"),null,()=>AudioDevices.panel());
     if (DeviceSupport.media("camera")) {
       settingsItem(camera,"camera quality webcam video HD " + tr("Videoconferencia"),null,cameraSettings);
       const lens = group([prefs,camera],cameraSettings,"camera");

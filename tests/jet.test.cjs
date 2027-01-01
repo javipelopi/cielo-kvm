@@ -7,7 +7,7 @@ const path = require("node:path");
 const { File } = require("node:buffer");
 const nextTurn = () => new Promise(resolve => setImmediate(resolve));
 
-function setup(t, media = false) {
+function setup(t, media = false, beforeMicSend) {
   const window = new EventTarget(), document = new EventTarget();
   const sockets = [], pcs = [], states = [], events = [], errors = [];
   const timers = new Map();
@@ -70,12 +70,12 @@ function setup(t, media = false) {
   const context = vm.createContext({
     navigator: { mediaDevices: devices }, performance,
     window, document, RTCPeerConnection: Peer, MediaStream: class { constructor(t) { this.tracks = t; } },
-    ArrayBuffer, Uint8Array, TextEncoder, btoa, atob,
+    ArrayBuffer, Uint8Array, TextEncoder, TextDecoder, btoa, atob,
     setTimeout: (fn, ms) => schedule(fn, ms), setInterval: (fn, ms) => schedule(fn, ms, true),
     clearTimeout: n => timers.delete(n), clearInterval: n => timers.delete(n),
     requestAnimationFrame: fn => schedule(fn, 16), cancelAnimationFrame: n => timers.delete(n),
   });
-  for (const asset of ["core", "input", "keys", "jet"]) {
+  for (const asset of ["core", "input", "keys", "media", "jet"]) {
     const filename = path.resolve(__dirname, "../app/src/main/assets/" + asset + ".js");
     vm.runInContext(fs.readFileSync(filename, "utf8"), context, { filename });
   }
@@ -84,7 +84,7 @@ function setup(t, media = false) {
   const preview = { async play() {} };
   const jet = new window.JetSession({
     ...(media ? { audio, preview } : {}),
-    video, onState: s => states.push(s), onError: e => errors.push(e),
+    video, beforeMicSend, onState: s => states.push(s), onError: e => errors.push(e),
     onEvent: (name, value) => events.push({ name, value }),
   });
   t.after(() => jet.stop());
@@ -93,8 +93,8 @@ function setup(t, media = false) {
     states, errors, events, run, timers, sockets, pcs };
 }
 
-async function connect(t, binary = true, media = false) {
-  const env = setup(t, media);
+async function connect(t, binary = true, media = false, beforeMicSend) {
+  const env = setup(t, media, beforeMicSend);
   await env.jet.configure();
   const socket = env.sockets[0];
   socket.signal("device-metadata", { deviceVersion: "0.6.0" });
@@ -307,8 +307,8 @@ test("bidirectional audio requires explicit opt-in and detaches without interrup
   await listen;
   assert.equal(audio.muted, false);
   assert.equal(states.at(-1).speaker, true);
-  const mic = { kind: "audio", stop() { this.stopped = true; } };
-  devices.getUserMedia = async () => ({ getTracks: () => [mic] });
+  const mic = { kind: "audio", readyState: "live", stop() { this.stopped = true; } };
+  devices.getUserMedia = async () => ({ getTracks: () => [mic], getAudioTracks: () => [mic] });
   const talk = jet.configure({ mic: true });
   await nextTurn();
   assert.equal(rpc.sent.at(-1).method, "getMicrophoneState");
@@ -323,6 +323,98 @@ test("bidirectional audio requires explicit opt-in and detaches without interrup
   rpc.reply();
   await off;
   assert.equal(states.at(-1).video, true);
+});
+
+test("mic selection, a route refresh and audio repair retain the JetKVM session", async t => {
+  const { pc, rpc, jet, audio, devices, states, errors, pcs } = await connect(t, true, true, track=>{ track.enabled = false; });
+  pc.ontrack({ track: { kind: "video" } });
+  const incoming = { kind: "audio" };
+  pc.ontrack({ track: incoming });
+  const captures = [];
+  devices.getUserMedia = async ({audio}) => {
+    const track = { kind: "audio", readyState: "live", id: audio.deviceId?.exact,
+      stop() { this.readyState = "ended"; } };
+    captures.push(track);
+    return {getTracks: () => [track], getAudioTracks: () => [track]};
+  };
+  // Selecting a device while muted must never open the microphone.
+  await jet.configure({ micDevice: "wired" });
+  await jet.refreshMicrophone();
+  await jet.repairAudio();
+  assert.equal(rpc.sent.length, 0);
+  assert.equal(captures.length, 0);
+  const enable = jet.configure({ mic: true, speaker: true });
+  rpc.reply();
+  await nextTurn();
+  const mic = rpc.sent.find(r => r.method === "getMicrophoneState");
+  const speaker = rpc.sent.find(r => r.method === "getAudioConfig");
+  rpc.reply({active: true}, mic.id);
+  rpc.reply({enabled: true}, speaker.id);
+  await enable;
+  assert.equal(captures[0].id, "wired");
+  const switchMic = jet.configure({micDevice: "shokz"});
+  assert.equal(captures[0].readyState, "ended");
+  assert.equal(audio.active, true);
+  await nextTurn();
+  rpc.reply({active: true});
+  await switchMic;
+  assert.equal(jet.audioInfo().mic.getAudioTracks()[0], pc.transceiver.sender.track);
+  assert.equal(captures[1].id, "shokz");
+  const refresh = jet.refreshMicrophone();
+  await nextTurn();
+  rpc.reply({active: true});
+  await refresh;
+  assert.equal(captures[1].readyState, "ended");
+  assert.equal(captures[2].id, "shokz");
+
+  const before = rpc.sent.length;
+  const repair = jet.repairAudio();
+  assert.equal(audio.muted, true);
+  assert.deepEqual(rpc.sent[before].params, { params: { enabled: false } });
+  rpc.reply();
+  await nextTurn();
+  const restart = rpc.sent.slice(before + 1);
+  const talk = restart.find(r => r.method === "getMicrophoneState");
+  const play = restart.find(r => r.method === "setAudioConfig");
+  assert.deepEqual(play.params, { params: { enabled: true } });
+  rpc.reply({active: true}, talk.id);
+  rpc.reply(null, play.id);
+  await nextTurn();
+  rpc.reply({enabled: true});
+  await repair;
+  assert.equal(pc.transceiver.sender.track, captures[3]);
+  assert.equal(captures[3].id, "shokz");
+  assert.ok(captures.every(track => track.enabled === false));
+  assert.equal(captures[2].readyState, "ended");
+  assert.equal(pcs.length, 1);
+  assert.equal(jet.audioInfo().pc, pc);
+  assert.ok(states.at(-1).speaker && states.at(-1).mic && states.at(-1).video);
+  assert.equal(errors.length, 0);
+  captures[3].onended();
+  assert.equal(jet.settings.mic, false);
+  assert.equal(jet.audioInfo().mic, undefined);
+  assert.equal(pc.transceiver.sender.track, null);
+  assert.equal(states.at(-1).speaker, true);
+  incoming.onended();
+  assert.equal(jet.settings.speaker, false);
+  assert.equal(states.at(-1).video, true);
+});
+
+test("JetKVM drops a late microphone selection when muted during permission prompt", async t => {
+  const { jet, devices, rpc, pc } = await connect(t, true, true);
+  let grant;
+  devices.getUserMedia = () => new Promise(resolve => { grant = resolve; });
+  const start = jet.configure({ mic: true, micDevice: "headset" });
+  await nextTurn();
+  rpc.reply({ active: true });
+  await nextTurn();
+  await jet.configure({mic:false});
+  const track = { readyState:"live", stop() { this.stopped = true; } };
+  grant({ getTracks: () => [track] });
+  await start;
+  assert.equal(track.stopped, true);
+  assert.equal(pc.transceiver.sender.track, null);
+  assert.equal(jet.audioInfo().mic, undefined);
 });
 
 test("camera does not request access when USB is disabled, and discards a stale permission grant", async t => {
@@ -352,8 +444,8 @@ test("camera does not request access when USB is disabled, and discards a stale 
 
 test("MJPEG stays idle until a UVC request, frames end in a flagged chunk and wait for ACK", async t => {
   const { jet, window, rpc, pc, devices, document, run, preview, states } = await connect(t, true, true);
-  const track = { getSettings() { return { facingMode: "user" }; }, stop() { this.stopped = true; } };
-  const stream = { getTracks: () => [track] };
+  const track = { readyState: "live", getSettings() { return { facingMode: "user" }; }, stop() { this.stopped = true; } };
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
   devices.getUserMedia = async () => stream;
   window.cameraConstraints = () => ({});
   window.cameraFeed = () => ({ output: stream, canvas: { width: 720, height: 1280 }, close() {} });

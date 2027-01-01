@@ -141,13 +141,23 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 
 ## Use the camera and microphone in meetings
 
-1. Turn on the audio, microphone and camera channels you need. Grant capture permissions when prompted. If a channel requires changing the USB configuration, eject any mounted drives before continuing. The keyboard and mouse may disconnect briefly.
-2. In the meeting app on the target, select the KVM's camera, microphone and audio output. Typical Comet names include **UVC Camera**, **Comet Microphone** and the HDMI audio output. Make a test call to confirm that the target receives the picture and sound.
+1. Use the arrow beside **Audio**, **Mic** or **Camera** to choose a local device. The main button turns that channel on or off. Grant capture permissions when prompted. If a channel requires changing the USB configuration, eject any mounted drives before continuing. The keyboard and mouse may disconnect briefly.
+2. In the meeting app on the target, choose the KVM’s devices. For Comet Pro, use the display’s **HDMI** output, **Comet Microphone** and **UVC Camera**. For JetKVM, enable the USB devices you need and select its **USB** audio output, microphone and camera. Match the mic and output in the target’s system sound settings.
 3. Select the icon on your camera preview to switch cameras on a phone or open the device selector on desktop. Camera settings list the cameras your OS makes available. The picture rotates with your phone. You can also rotate it 90° yourself.
 4. Choose a quality setting.
    - Comet uses WebRTC. Cielo requests 640 × 480 at 24 fps in low-bandwidth mode, 960 × 720 at 30 fps in Auto or 1920 × 1080 at 30 fps in Full HD. Your network or firmware may limit the actual rate.
    - On JetKVM, the target negotiates the USB camera resolution. The setting controls how much Cielo compresses the MJPEG frames on your client.
-5. Cielo turns off the camera and microphone when you move the Android app into the background or minimize the desktop window. Check their state when you return.
+5. You can click another window while the call stays visible. Minimizing the call window or sending it to the background on Android switches off all three channels. Turn them back on when you return.
+
+### Test the audio in both directions
+
+Open **Settings → Sound and microphone**. On desktop, choose the speaker and mic separately. **Find audio devices** briefly opens the mic to identify devices. On Android 12 and later, **Call audio** selects the speaker and matching microphone together. Connect Bluetooth headsets to the client. The Bluetooth entry in the compatibility table refers to connecting to the KVM itself. On older Android versions, check the system sound settings if a device is missing.
+
+1. **Test speaker** plays a local tone. Turn off **Mic** in every session before choosing **Record and play back** for a private five-second test. Any call already using the mic can still hear you during the test.
+2. Turn on **Audio** and **Mic** in the toolbar and reopen **Sound and microphone**. Speak and watch the local mic level and sent packet count. Play a sound on the target and check the incoming level and received packets. When available, JetKVM also reports whether the target uses or mutes its USB mic. The meeting app can still select another device.
+3. If a channel stalls, choose **Repair audio**. This reconnects the active sound channels while keeping the video and camera running. It leaves the target’s sound settings unchanged.
+
+On a target Mac, the Comet mic may appear as **Capture Inactive** and the JetKVM USB output as **Playback Inactive**. Outside a call, open **QuickTime Player → File → New Audio Recording** on the Mac, select the KVM’s USB mic, record a few words and play them back. If HDMI is silent on Comet, try switching to the Mac’s built-in speakers and back to HDMI.
 
 ## Find a control
 

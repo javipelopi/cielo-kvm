@@ -7,6 +7,7 @@ from os import getenv, pathsep
 from pathlib import Path
 from shutil import which
 from subprocess import run
+from sys import executable
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 from playwright.sync_api import sync_playwright
@@ -18,6 +19,8 @@ assets = app / 'assets'
 sdk = Path(getenv('ANDROID_HOME', getenv('ANDROID_SDK_ROOT', '/tmp/cielo-sdk')))
 cache = Path(getenv('XDG_CACHE_HOME', Path.home() / '.cache')) / 'cielo-kvm'
 dependencies = [cache / s.split('/')[-1] for s in (root/'tools/dependencies.lock').read_text().splitlines()]
+
+run([executable, root / 'tests/audio_routes.py'], check=True)
 
 android = '{http://schemas.android.com/apk/res/android}'
 tasks = ElementTree.parse(app/'AndroidManifest.xml').findall('application/activity')
@@ -37,7 +40,7 @@ errors = []
 bridge = """
 window.ops=[];
 window.CieloNative={
-  deviceFeatures:()=>JSON.stringify({httpsOnly:true,multiSession:true,pinShortcut:true}),
+  deviceFeatures:()=>JSON.stringify({httpsOnly:true,multiSession:true,pinShortcut:true,audioRoutes:true}),
   takeShortcut:()=>window.shortcut ?? null,
   keepDisplay(value){window.snapshot=value},
   takeDisplay(){const state=window.snapshot;window.snapshot=null;return state},
@@ -45,6 +48,18 @@ window.CieloNative={
     const op=JSON.parse(text);
     ops.push(op);
     if (!op.id) return;
+    if (["audioRoutes","selectAudioRoute"].includes(op.op)) {
+      const devices=[{id:"r1",kind:"bluetooth",label:"Test headset"}];
+      const selected=op.device || "";
+      const state={supported:true,devices,current:selected,selected,status:selected?"active":"auto"};
+      if (selected && window.deferBluetooth) {
+        return setTimeout(()=>{
+          receive("reply",op.id,{...state,current:"",status:"pending"},"");
+          window.connectHeadset=()=>receive("audioRoutesChanged",state);
+        },1);
+      }
+      return setTimeout(()=>receive("reply",op.id,state,""),1);
+    }
     const provider=op.host?.includes("jet")?"jet":"gl";
     setTimeout(()=>receive("reply",op.id,{ok:true,provider},""),1);
   }, drop(){}, send(){}, socket(){}
@@ -52,7 +67,10 @@ window.CieloNative={
 """
 adapters = """()=>{
   window.startHID = () => testHID();
-  window.Conference = class {constructor(){this.peers={};this.settings={}} async configure(o){this.settings=o} stop(){}};
+  window.Conference = class {constructor(){this.peers={};this.settings={}} async configure(o){this.settings=o}
+    async repairAudio(){this.repairs=(this.repairs||0)+1}
+    async refreshMicrophone(){this.reopened=true}
+    stop(){}};
   window.JetSession = class {
     constructor(){this.settings={};this.peers={}}
     status(){return "ready"}
@@ -118,7 +136,35 @@ with sync_playwright() as pw:
     first.click("#t-sliders")
     first.click("#newSession")
     assert first.evaluate("ops.filter(a=>a.op==='newSession').length") == 1
-    first.evaluate("()=>{want.speaker=want.camera=want.mic=true;suspendAndroidInput()}")
+    first.evaluate("()=>{if(activeView) dismiss()}")
+    first.click("#pick-mic")
+    first.get_by_text("Bluetooth · Test headset", exact=True).click()
+    wait_until(first, "document.querySelectorAll('#audioPicker [aria-pressed=true]')[0]?.textContent.includes('Test headset')")
+    assert not first.evaluate("want.mic || want.speaker || ops.some(a=>a.op==='selectAudioRoute')")
+    first.click("#close")
+    first.evaluate("window.deferBluetooth=true")
+    first.click("#t-mic")
+    wait_until(first, "typeof window.connectHeadset==='function'")
+    first.click("#t-speaker")
+    assert first.evaluate("!want.mic && !want.speaker && ops.filter(a=>a.op==='selectAudioRoute').length===1")
+    first.evaluate("()=>{window.deferBluetooth=false; connectHeadset()}")
+    wait_until(first, "want.mic && call.settings.mic && want.speaker && call.settings.speaker")
+    first.evaluate("()=>{want.camera=true; return applyMedia()}")
+    first.evaluate("()=>receive('release')")
+    assert first.evaluate("want.speaker && want.camera && want.mic && call.settings.mic")
+    first.evaluate("""()=>receive('audioRoutesChanged',{supported:true,devices:[],selected:'r1',current:'',status:'missing'})""")
+    assert first.evaluate("document.getElementById('sound').volume===0")
+    first.evaluate("()=>{document.hasFocus=()=>false}")
+    first.evaluate("""()=>receive('audioRoutesChanged',{supported:true,devices:[{id:'r1',kind:'bluetooth',label:'Test headset'}],
+      selected:'r1',current:'r1',status:'active'})""")
+    assert first.evaluate("document.getElementById('sound').volume===1 && !call.reopened && want.mic")
+    first.evaluate("()=>{document.hasFocus=()=>true; window.dispatchEvent(new Event('focus')); delete document.hasFocus}")
+    assert first.evaluate("call.reopened && want.mic")
+    first.click("#pick-speaker")
+    first.click("#repairAudio")
+    wait_until(first, "call.repairs===1 && call.settings.camera && call.settings.mic && call.settings.speaker")
+    first.evaluate("suspendAndroidInput()")
+    assert first.evaluate("ops.some(a=>a.op==='releaseAudioRoute') && !activeView && !JSON.stringify(localStorage).includes('Test headset')")
     assert not first.evaluate("want.speaker||want.camera||want.mic")
     # A display move cannot transfer a live typing job to a different
     # WebView. Back cancels the queue without disconnecting the session.

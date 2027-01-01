@@ -8,6 +8,8 @@ interface AuthResult {pending?: boolean; ok?: boolean; saved?: boolean}
 type SignIn = {user: string} & ({usePassword: true; pass?: never; savePassword?: never} |
                                {pass: string; savePassword?: true; usePassword?: never});
 interface Replies {
+  audioRoutes: AudioRouteState;
+  selectAudioRoute: AudioRouteState;
   clipboardText: {text?: string; tooLong?: boolean};
   updateInfo: {channel: "desktop" | "apk" | "play" | "managed"; target: string; installed: string};
   checkUpdate: {version: string; available: boolean; size?: number; storeOnly?: boolean};
@@ -24,6 +26,7 @@ interface Replies {
   loadJSON: {text: string; cancelled?: boolean}; saveJSON: {ok: boolean}; export: {ok: boolean};
 }
 interface Commands {
+  selectAudioRoute: {device:string};
   route: {host:string; provider:Provider};
   probe: {host: string; provider: ProviderChoice; allowHttp: boolean; pin?: string};
   login: SignIn;
@@ -67,7 +70,7 @@ function post(op: string, params: object = {}) {
   native?.post(JSON.stringify({ ...params, op }));
 }
 
-type NoArgs = "clipboardText" | "otg" | "complete" | "state" | "newSession" | "loadJSON" | "fec" | "console"
+type NoArgs = "audioRoutes" | "clipboardText" | "otg" | "complete" | "state" | "newSession" | "loadJSON" | "fec" | "console"
   | "updateInfo" | "checkUpdate" | "downloadUpdate" | "openStore";
 function request<K extends keyof CometResponses>(op: "gl", params: {action: K} & Record<string,unknown>): Promise<CometResponses[K]>;
 function request(op: DriveCommand, params: {name?: string; disk?: boolean}): Promise<void>;

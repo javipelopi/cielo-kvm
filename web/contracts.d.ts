@@ -60,6 +60,7 @@ interface Window {
   cameraTrim: typeof cameraTrim;
 }
 interface DeviceFeatures {
+  audioRoutes?: boolean;
   apiLevel?: number; spen?: boolean; samsung?: boolean; shareTest?: boolean;
   httpsOnly?: boolean; multiSession?: boolean; biometric?: boolean; pinShortcut?: boolean;
 }

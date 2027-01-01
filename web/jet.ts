@@ -58,7 +58,12 @@ interface JetResponses {
   setAudioConfig: void;
   getAudioConfig: { enabled: boolean };
   getCameraState: { active: boolean };
-  getMicrophoneState: { active: boolean };
+  getMicrophoneState: {
+    active: boolean;
+    enabled?: boolean; open?: boolean; sharing?: boolean;
+    hostListening?: boolean; muted?: boolean; volumeDb?: number;
+    packets?: number; lost?: number; error?: string;
+  };
   startStorageFileUpload: { alreadyUploadedBytes: number; dataChannel: string };
   listStorageFiles: { files: Array<{ filename: string; size: number; createdAt?: string | number }> };
 }
@@ -143,6 +148,7 @@ const JetDriver = (function (host: Window) {
     readonly video: HTMLVideoElement;
     readonly audio?: HTMLAudioElement;
     readonly preview?: HTMLVideoElement;
+    readonly beforeMicSend?: MediaTargets["beforeMicSend"];
     readonly onState?: JetTargets["onState"];
     readonly onError?: JetTargets["onError"];
     readonly onEvent?: JetTargets["onEvent"];
@@ -173,10 +179,11 @@ const JetDriver = (function (host: Window) {
     private uploading: JetUpload | null = null;
     private readonly visibility = () => { if (document.hidden) this.releaseAll(); };
 
-    constructor({ video, audio, preview, onState, onEvent, onError }: JetTargets) {
+    constructor({ video, audio, preview, beforeMicSend, onState, onEvent, onError }: JetTargets) {
       this.video = video;
       this.audio = audio;
       this.preview = preview;
+      this.beforeMicSend = beforeMicSend;
       this.onState = onState;
       this.onEvent = onEvent;
       this.onError = onError;
@@ -185,6 +192,18 @@ const JetDriver = (function (host: Window) {
     }
 
     status(): InputState { return this.state; }
+
+    audioInfo(): SessionAudioInfo {
+      return { mic: this.media.mic?.stream, pc: this.link?.pc };
+    }
+
+    async refreshMicrophone(): Promise<void> {
+      if (this.state === "ready" && this.settings.mic) await this.updateMedia("mic");
+    }
+
+    async repairAudio(): Promise<void> {
+      if (this.state === "ready" && (this.settings.mic || this.settings.speaker)) await this.updateMedia("audio");
+    }
 
     private notify(): void {
       const ready = this.state === "ready";
@@ -200,7 +219,8 @@ const JetDriver = (function (host: Window) {
       if (this.state === "ready") return this.updateMedia();
       if (this.link?.outage) {
         for (const name of ["mic", "camera", "speaker"] as const) {
-          if (!this.settings[name]) this.stopMedia(name);
+          if (!this.settings[name] || (name === "mic" && this.media.mic?.options.micDevice !== this.settings.micDevice))
+            this.stopMedia(name);
         }
         this.notify();
       }
@@ -213,7 +233,7 @@ const JetDriver = (function (host: Window) {
 
     // Reconcile independent media controls. The per-feature object acts as
     // a cancellation token for permission dialogs and slow device responses.
-    private async updateMedia(): Promise<void> {
+    private async updateMedia(restart?: "mic" | "audio"): Promise<void> {
       const tasks: Promise<void>[] = [];
       for (const name of ["speaker", "mic", "camera"] as const) {
         const old = this.media[name];
@@ -231,9 +251,13 @@ const JetDriver = (function (host: Window) {
           }
           continue;
         }
-        if (old && (name !== "camera" || (["device", "facing", "quality"] as const).every(k => options[k] === old.options[k])))
-          continue;
-        if (old) this.stopMedia(name);
+        if (old) {
+          const changed = name === "camera"
+            ? (["device", "facing", "quality"] as const).some(k => options[k] !== old.options[k])
+            : name === "mic" ? !!restart || options.micDevice !== old.options.micDevice : restart === "audio";
+          if (!changed) continue;
+          this.stopMedia(name);
+        }
         const current = () => this.media[name] === media;
         const media: JetCapture = {
           options,
@@ -246,6 +270,7 @@ const JetDriver = (function (host: Window) {
           },
         };
         this.media[name] = media;
+        if (old) this.notify();
         // Android WebView can handle only one permission prompt
         // at once. Serialize capture starts, but always stop tracks immediately.
         const start = async () => {
@@ -253,6 +278,12 @@ const JetDriver = (function (host: Window) {
           try {
             if (name === "speaker") {
               if (!this.audio?.srcObject) return media.fail(tr("La sesión de JetKVM no tiene pista de audio."));
+              // JetKVM 0.5.12 ignores a repeated "enabled: true". Cycle
+              // only its sound capture, leaving the shared peer connected.
+              if (restart === "audio" && old) {
+                await this.rpc("setAudioConfig", { params: { enabled: false } });
+                if (!current()) return;
+              }
               await this.rpc("setAudioConfig", { params: { enabled: true } });
               if (!current()) return;
               if (!(await this.rpc("getAudioConfig"))?.enabled)
@@ -267,14 +298,15 @@ const JetDriver = (function (host: Window) {
               if (!state?.active)
                 return media.fail(camera ? tr("Activa la cámara USB en JetKVM.") : tr("Activa el micrófono USB en JetKVM."));
               const constraints = camera ? { video: host.cameraConstraints(options) }
-                : { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } };
+                : { audio: microphoneConstraints(options.micDevice) };
               const stream = await navigator.mediaDevices.getUserMedia(constraints);
               if (!current()) {
                 for (const track of stream.getTracks()) track.stop();
                 return;
               }
               media.stream = stream;
-              const track = stream.getTracks()[0];
+              const track = camera ? stream.getVideoTracks()[0] : stream.getAudioTracks()[0];
+              if (!track || track.readyState !== "live") return media.fail(tr("Falta una pista multimedia."));
               track.onended = () => media.fail(camera ? tr("La cámara se ha detenido.") : tr("El micrófono se ha detenido."));
               if (camera) {
                 const facing = track.getSettings().facingMode;
@@ -289,8 +321,11 @@ const JetDriver = (function (host: Window) {
                 this.startCamera(media, this.peers.video.pc, media.feed, this.preview);
                 return;
               }
-              if (!this.link?.audio) return media.fail(tr("No se pudo iniciar el micrófono."));
-              await this.link.audio.sender.replaceTrack(track);
+              const audio = this.link?.audio;
+              if (!audio || (audio.currentDirection && !["sendrecv", "sendonly"].includes(audio.currentDirection)))
+                return media.fail(tr("Activa el micrófono USB en JetKVM."));
+              this.beforeMicSend?.(track);
+              await audio.sender.replaceTrack(track);
             }
             if (current()) {
               media.live = true;
@@ -507,8 +542,14 @@ const JetDriver = (function (host: Window) {
           if (typeof CieloTuning !== "undefined") CieloTuning.buffer(receiver);
           if (link !== this.link) return;
           if (track.kind === "audio" && this.audio) {
-            this.audio.muted = true;
-            this.audio.srcObject = new MediaStream([track]);
+            const stream = new MediaStream([track]);
+            this.audio.muted = !this.media.speaker?.live;
+            this.audio.srcObject = stream;
+            track.onended = () => {
+              if (this.link !== link || this.audio?.srcObject !== stream) return;
+              this.audio.srcObject = null;
+              this.media.speaker?.fail(tr("La sesión de JetKVM no tiene pista de audio."));
+            };
             return;
           }
           if (track.kind !== "video") return;

@@ -39,6 +39,13 @@ Use a computer you have permission to control. Save your work, open an empty tex
 | Samsung DeX | Switch from the phone to DeX and back. Check framing, zoom and right-click with a mouse. | Which direction failed? Did the image fit after the switch? |
 | Video call | In a private test call, turn on the camera and microphone separately, rotate the phone and switch lenses. End the call and close the session. | Which channels appeared? Did the picture rotate and did capture stop? |
 
+### Check a call with two windows
+
+1. Open **Settings → Sound and microphone** with **Mic** off. Try **Test speaker** and **Record and play back** with and without a Bluetooth headset. Check where the tone plays and which microphone picks up your voice. Close the panel during a recording and verify that capture stops.
+2. [Set up the target](guide.md#use-the-camera-and-microphone-in-meetings). Turn on **Audio**, **Mic** and **Camera**. Compare both level meters and packet counts with what you actually hear at each end. On a Mac, use QuickTime on the target to check the USB microphone outside the call.
+3. Keep both windows visible and click between them. Check that the call continues and only the focused window receives input. Try **Repair audio** and verify that the camera and remote video stay on.
+4. Disconnect and reconnect the selected headset. Report any unexpected switch to the built-in speaker or microphone. Minimize the call window or lock the device, then return and check that all three channels are off.
+
 ## Share the result
 
 Use the [hardware report form](https://github.com/javipelopi/cielo-kvm/issues/new?template=hardware.yml) for any feature, including ones without a guided check. Name the feature, KVM model and firmware, Cielo version or commit, OS at each end and type of network. Include your steps, what you expected, what happened and whether you could repeat it. If you used the assistant, you can paste the reviewed JSON into the optional report field.
