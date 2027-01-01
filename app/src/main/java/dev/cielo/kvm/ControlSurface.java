@@ -9,6 +9,7 @@ import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.InputDevice;
 import android.view.MotionEvent;
+import android.view.PointerIcon;
 import android.view.View;
 import android.view.ViewConfiguration;
 
@@ -70,7 +71,9 @@ public final class ControlSurface extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean trackpad, natural, penDown, penSide, mouseOutside;
     private float flipX, flipY, flipSize;
-    private final android.view.PointerIcon hiddenCursor;
+    private final PointerIcon hiddenCursor;
+    private boolean liveKeyboard;
+    private float liveX, liveY, liveWidth, liveHeight;
 
     public void setCameraControl(float x, float y, float size) {
         flipX = x;
@@ -78,9 +81,30 @@ public final class ControlSurface extends View {
         flipSize = size;
     }
 
-    private boolean inCameraControl(MotionEvent e) {
-        return flipSize > 0 && e.getX() >= flipX && e.getX() < flipX + flipSize
-                && e.getY() >= flipY && e.getY() < flipY + flipSize;
+    // The bar can collapse while its editor is still receiving DeX keystrokes.
+    // Its bounds and the camera controls are in unzoomed surface pixels.
+    void setLiveKeyboard(boolean enabled, float x, float y, float width, float height) {
+        liveKeyboard = enabled;
+        liveX = x;
+        liveY = y;
+        liveWidth = width;
+        liveHeight = height;
+    }
+
+    boolean liveKeyboard() {
+        return liveKeyboard;
+    }
+
+    private boolean inPageControl(MotionEvent e) {
+        float x = e.getX(), y = e.getY();
+        return (flipSize > 0 && x >= flipX && x < flipX + flipSize && y >= flipY && y < flipY + flipSize)
+                || (liveKeyboard && x >= liveX && x < liveX + liveWidth && y >= liveY && y < liveY + liveHeight);
+    }
+
+    @Override
+    public PointerIcon onResolvePointerIcon(MotionEvent e, int pointerIndex) {
+        if (inPageControl(e)) return PointerIcon.getSystemIcon(getContext(), PointerIcon.TYPE_DEFAULT);
+        return super.onResolvePointerIcon(e, pointerIndex);
     }
 
     private boolean penPending, penHover, penConsumed, penKeyDown, longPen = true;
@@ -109,7 +133,7 @@ public final class ControlSurface extends View {
         slop = config.getScaledTouchSlop();
         doubleSlop = config.getScaledDoubleTapSlop();
         setWillNotDraw(false);
-        hiddenCursor = android.view.PointerIcon.getSystemIcon(context, android.view.PointerIcon.TYPE_NULL);
+        hiddenCursor = PointerIcon.getSystemIcon(context, PointerIcon.TYPE_NULL);
         setShowCursor(false);
     }
 
@@ -280,7 +304,8 @@ public final class ControlSurface extends View {
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         // Let Android dispatch this entire tap to the WebView below the HID overlay.
-        if (e.getActionMasked() == ACTION_DOWN && inCameraControl(e)) {
+        int action = e.getActionMasked();
+        if ((action == ACTION_DOWN || (features.samsung && action == 211)) && inPageControl(e)) {
             releaseAll();
             return false;
         }
@@ -303,9 +328,9 @@ public final class ControlSurface extends View {
             releaseAll();
             return true;
         }
-        if (!touch && buttons == 0 && !penDown && gesture == IDLE && inCameraControl(e)) {
+        if (!touch && buttons == 0 && !penDown && gesture == IDLE && inPageControl(e)) {
             penHover = penSide = penKeyDown = false;
-            return true;
+            return action != ACTION_SCROLL; // A short viewport may need to scroll the bar.
         }
         for (int i = 0; i < e.getPointerCount(); i++) {
             int type = e.getToolType(i);

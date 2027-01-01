@@ -119,7 +119,7 @@ function outputs(){
   section("docs/compatibility.md","[Compare your setup]("+url+") · "+links+" · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)\n\n"+
     "Cielo "+latest+" · "+published.length+" entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature]("+url+").\n"+
     table(published,supported,latest)+(catalog.builds.includes("preview")?
-      "\n\n### Development build only\n\n[Compare the preview with the latest release]("+url+"#model=gl-rm10&model2=gl-rm10&release=preview&release2="+latest+"&diff=1).\n"+
+      "\n\n### Development build only\n\n[Compare the preview with the latest release]("+url+"#model=gl-rm10&model2=gl-rm10&release=preview&release2="+latest+"&diff=1).\n\n"+
       table(features.filter(f=>f.since==="preview"),supported,"preview",false):""));
   for(const p of supported)put("docs/support/"+p.id+".md",banner+"# "+p.name+" · Cielo "+latest+"\n\n"+p.versionLabel+" "+p.baseline+
     " · [Change versions]("+url+"#model="+p.id+") · [Compare devices](../compatibility.md)\n\n"+intro+"\n"+table(published,[p],latest));

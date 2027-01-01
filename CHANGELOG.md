@@ -1,5 +1,12 @@
 # Cielo KVM changes
 
+## 0.13.0 · 2027-01-01
+
+- Turn on **Live Keyboard Translation** for a Comet Pro or JetKVM on Android, including DeX, macOS, Windows or Linux. Cielo translates composed characters and common editing shortcuts using the remote layout and OS. Direct input remains the default.
+- The typing bar shows pending text and lets you hide it. If the selected layout can’t type a character, replace it, skip it or cancel the rest. Check the remote cursor before resuming after an interruption.
+- Compare keyboard support across versions in **More → Compatibility** and on [cielokvm.com](https://cielokvm.com/compatibility/).
+- Android build 19 keeps the same package and signing certificate as 0.7.0 through 0.12.0.
+
 ## 0.12.0 · 2027-01-01
 
 - The lightning bolt in the session header opens **Shortcuts**. **Local clipboard** groups the two ways to move text between devices. **Remote copy** and **Remote paste** use the remote computer’s own clipboard.

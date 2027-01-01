@@ -7,6 +7,7 @@ interface SessionInput {
 declare const CieloNative: RendererBridge;
 declare const CieloPlatform: NodeJS.Platform;
 declare const CieloI18n: {language: DesktopLanguage};
+declare const LiveKeyboard: {readonly busy: boolean};
 declare const CieloTuning: {turned(): boolean; button(name: DesktopButton): DesktopButton};
 declare const section: HTMLElement;
 declare let online: boolean, demo: boolean, full: boolean, activeView: string, epoch: number;

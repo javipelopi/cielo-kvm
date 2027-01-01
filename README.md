@@ -17,11 +17,11 @@ Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS
 
 To use Cielo in English, Spanish, German or French, select the globe on the connection screen or open **Settings → Interface language**. Changing the language leaves the remote keyboard layout alone.
 
-## What’s new in 0.12.0
+## What’s new in 0.13.0
 
-- [Select text directly on the frozen screen](docs/clipboard.md#copy-text-from-the-screen). Cielo recognizes multiple languages offline. Drag the handles to copy just the characters you need.
-- Open the lightning bolt or the keyboard to paste local text on the remote computer. **Remote copy** and **Remote paste** use the other computer’s clipboard.
-- [Use physical shortcuts](docs/clipboard.md#keyboard-toolbar-and-shortcuts) on desktop or Samsung DeX, even with the on-screen keyboard closed.
+[Live Keyboard Translation](docs/guide.md#live-keyboard-translation) lets you type with your usual keyboard on Comet Pro and JetKVM. For example, compose `ñ` on a Mac and Cielo sends the Spanish `ñ` key to a Windows computer. Command+C and Command+V use the remote computer’s clipboard.
+
+Set the remote OS and layout, then choose **Settings → Live Keyboard Translation → Live translation**. You can keep typing while the remote computer catches up. If the layout can’t type a character, Cielo pauses so you can replace it or skip it. **Direct keyboard** stays on by default.
 
 ## Update Cielo
 

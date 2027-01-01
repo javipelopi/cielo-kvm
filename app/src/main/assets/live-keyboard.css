@@ -1,0 +1,149 @@
+/* Match the existing one-row keyboard controls, including short DeX windows. */
+#liveToggle {
+  height: 36px;
+  min-width: 36px;
+  gap: 6px;
+  background: #183533;
+  color: var(--mint);
+  padding: 0 9px;
+  font-size: 12px;
+  line-height: 1.15;
+  border-radius: 10px;
+}
+#liveToggle svg { width: 18px; }
+#liveToggle span { display: none; }
+@media (min-width: 980px) {
+  #liveToggle span { display: inline; }
+}
+@media (max-width: 719px) {
+  #liveToggle { min-width: 31px; padding: 0; }
+  .keyTools { gap: 3px; }
+  #symbolKeys { min-width: 73px; }
+}
+@media (max-width: 455px) {
+  .keyClip { width: 38px; }
+  .keyClip span { display: none; }
+  #keyOS { flex-basis: 54px; }
+}
+@media (max-width: 375px) {
+  .keyTools { gap: 2px; }
+  #keyOS { flex-basis: 49px; }
+  #symbolKeys { min-width: 60px; font-size: 10px; }
+  .keyClip, #quickAt, #liveToggle, #dismissKeys { min-width: 28px; width: 28px; }
+  #layouts { min-width: 29px; }
+}
+#t-keyboard.liveOn { position: relative; }
+#t-keyboard.liveOn::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+#liveBar {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 8px;
+  bottom: 8px;
+  margin-inline: auto;
+  width: min(540px, calc(100% - 16px));
+  max-height: calc(100% - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  color: var(--text);
+  background: #101926fa;
+  border: 1px solid #40605f;
+  border-radius: 16px;
+  box-shadow: 0 5px 22px #0006;
+  padding: 0 10px 7px;
+  cursor: auto;
+}
+#liveBar.collapsed {
+  pointer-events: none;
+  opacity: 0;
+  height: 1px;
+  width: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+#liveBar.paused { border-color: #ae8757; }
+.liveHeader, #liveActions, #liveEdit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.liveHeader { font-size: 12px; }
+.liveHeader .dot { flex: none; width: 7px; height: 7px; background: var(--mint); }
+.paused .liveHeader .dot { background: #ffcf8c; }
+.liveHeader strong { color: var(--mint); }
+#liveTarget, #liveCount { font-size: 11px; color: var(--muted); }
+#liveTarget {
+  margin-right: auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.liveHeader button { flex: none; width: 34px; height: 36px; color: var(--muted); }
+.liveHeader button:hover, #liveMask[aria-pressed=true] { color: var(--mint); }
+.liveHeader svg { width: 18px; }
+#liveCount { padding: 4px 2px 0; white-space: pre; font-variant-numeric: tabular-nums; }
+.liveField { position: relative; }
+#livePreview, #liveReplacement {
+  height: 36px;
+  line-height: 34px;
+  padding: 0 9px;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid #314155;
+  font-size: 16px;
+  overflow: hidden;
+  white-space: pre;
+}
+#livePreview { position: relative; font-family: system-ui, sans-serif; }
+#livePending mark { border-radius: 3px; background: #ffcf8c; color: #2a1b05; }
+.liveField:focus-within #livePreview { border-color: #63b6ab; }
+#livePreview.empty::before { content: attr(data-hint); color: var(--muted); font-size: 13px; }
+#livePreview:not(.empty)::after { content: ""; border-right: 2px solid var(--mint); }
+#liveSent { color: var(--muted); }
+#livePending { font-weight: 600; }
+#liveComposition { text-decoration: underline; }
+#liveInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  opacity: 0;
+  cursor: text;
+}
+#liveAlert { margin-top: 6px; }
+#liveError { color: #ffcf8c; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+#liveActions, #liveEdit { margin-top: 7px; flex-wrap: wrap; }
+#liveActions button, #liveEdit button {
+  padding: 5px 10px;
+  min-height: 35px;
+  border-radius: 9px;
+  font-size: 12px;
+  background: #253448;
+}
+#liveReplacement { flex: 1; min-width: 60px; }
+#liveActions #liveResume, #liveActions #liveReplace, #liveEdit #liveApply { background: var(--mint); color: #092529; }
+#liveActions #liveCancel { color: var(--red); }
+@media (max-width: 500px) {
+  #liveTitle { display: none; }
+  .liveHeader { gap: 3px; }
+  #liveActions { gap: 4px; }
+  #liveActions button { padding-inline: 7px; }
+}
+@media (max-height: 420px) {
+  #session:has(#liveBar:not([hidden])) #quick { display: none; }
+  #liveBar { bottom: 4px; }
+  #liveBar.paused #liveCount { display: none; }
+  #liveBar.paused .liveHeader { height: 32px; }
+}

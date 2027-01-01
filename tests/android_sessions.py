@@ -89,7 +89,7 @@ def identity(page):
 
 def rebuild(page):
     flags, snapshot = page.evaluate("[detachAndroidDisplay(),snapshot]")
-    assert flags > 0 and 'fake-secret' not in snapshot
+    assert flags > 0 and 'fake-secret' not in snapshot and 'pending-dex' not in snapshot
     page.reload()
     page.evaluate(adapters)
     page.evaluate("([state,flags])=>{window.snapshot=state;restoreAndroidDisplay(flags)}", [snapshot, flags])
@@ -120,6 +120,18 @@ with sync_playwright() as pw:
     assert first.evaluate("ops.filter(a=>a.op==='newSession').length") == 1
     first.evaluate("()=>{want.speaker=want.camera=want.mic=true;suspendAndroidInput()}")
     assert not first.evaluate("want.speaker||want.camera||want.mic")
+    # A display move cannot transfer a live typing job to a different
+    # WebView. Back cancels the queue without disconnecting the session.
+    first.evaluate("()=>{if (activeView) dismiss(); actual.video=true; sync()}")
+    first.click("#t-keyboard")
+    first.click("#liveToggle")
+    first.keyboard.insert_text("🎈pending-dex")
+    wait_until(first, "LiveKeyboard.busy")
+    first.evaluate("suspendAndroidInput()")
+    assert first.evaluate("detachAndroidDisplay()===-1 && typeof snapshot==='undefined'")
+    assert not first.evaluate("JSON.stringify([ops,localStorage]).includes('pending-dex')")
+    first.evaluate("receive('back')")
+    assert first.evaluate("online && LiveKeyboard.enabled && !LiveKeyboard.busy")
     second = new_window(context)
     sign_in(second, "jet.local", "mac")
     third = new_window(context)
@@ -130,6 +142,8 @@ with sync_playwright() as pw:
         assert identity(first) == [True, "gl", "comet.local", "win", "lan"]
         assert identity(second) == [True, "jet", "jet.local", "mac", "lan"]
         assert identity(third) == [True, "gl", "other.local", "linux", "lan"]
+        assert first.evaluate("LiveKeyboard.enabled && !LiveKeyboard.busy")
+        assert all(not p.evaluate("LiveKeyboard.enabled") for p in (second, third))
     launcher = new_window(context)
     launcher.click("#hub")
     launcher.click("#newSession")

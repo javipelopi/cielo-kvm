@@ -161,6 +161,7 @@ function layoutPicker(initial: string = activeLayout(), pick: ChooseKeyboard = s
     host.hidden=false;
     toggle.setAttribute("aria-expanded","true");
     layoutList(host,code,value=>{
+      if (pick===setLayout && LiveKeyboard.blockInteraction()) return;
       pick(value);
       update(value);
       toggle.focus({preventScroll:true});
@@ -176,6 +177,7 @@ function showLayoutPicker(query: unknown = ""): void {
   const box=el("div",null,"layoutChooser");
   section.append(box);
   layoutList(box,activeLayout(),code=>{
+    if (LiveKeyboard.blockInteraction()) return;
     setLayout(code);
     dismiss();
     toast(layoutName(code)+tr(" · usa la misma distribución en el ordenador"));
