@@ -1474,6 +1474,9 @@ h1 strong { font-weight: inherit; }
   #ocrStatus { font-size: 12px; }
 }
 @media (max-width: 415px) {
+  /* Keep the frame still when a two-line hint becomes a one-line selection. */
+  #ocrStatus { min-height: 35px; display: grid; align-content: center; }
+  #ocrStatus.hasText { display: block; line-height: 35px; }
   #ocrArea svg, #ocrEdit svg { display: none; }
   #ocrActions button { padding: 0 6px; }
 }

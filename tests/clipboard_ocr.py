@@ -39,6 +39,18 @@ def check_ocr(page):
     frame=page.locator("#ocrPreview")
     words=page.locator("#ocrLayer .ocrWord")
 
+    def resize(w,h):
+        page.set_viewport_size({"width":w,"height":h})
+        # The browser may expose the new viewport before ResizeObserver
+        # refits the image. Measure pointer targets after that layout pass.
+        read("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))")
+        assert read("""()=>{
+          const v=$("ocrViewport"), f=$("ocrPreview");
+          const scale=Math.min(v.clientWidth/f.width,v.clientHeight/f.height);
+          return Math.abs(f.clientWidth-f.width*scale)<=1 &&
+            Math.abs(f.clientHeight-f.height*scale)<=1;
+        }"""), (w,h)
+
     def point(element, x=.5, y=.5):
         bounds=element.bounding_box()
         return bounds["x"] + x*bounds["width"], bounds["y"] + y*bounds["height"]
@@ -80,9 +92,10 @@ def check_ocr(page):
     assert copy()=="World"
     click("#ocrMinus")
 
-    page.set_viewport_size({"width":1024,"height":700})
+    resize(1024,700)
     drag(point(words.nth(0)),point(words.nth(3)))
-    assert copy()=="\n".join(lines[:2])
+    copied=copy()
+    assert copied=="\n".join(lines[:2]), copied
     # Trim part of a word, keeping the rest of the selection intact.
     handle=page.locator(".ocrHandle.ocrEnd")
     expect(handle).to_be_visible()
@@ -121,7 +134,7 @@ def check_ocr(page):
     # A crop adds a fourth tool in the header. Keep it clear of the title
     # even on short phones where all controls compete for the same row.
     for w,h in [(320,568),(360,640),(470,320),(480,320),(568,320),(700,400),(1024,700)]:
-        page.set_viewport_size({"width":w,"height":h})
+        resize(w,h)
         assert read("""()=>{
           const title=document.querySelector("#sheet h2").getBoundingClientRect();
           const controls=$("ocrTools").getBoundingClientRect();
