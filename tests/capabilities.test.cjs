@@ -100,6 +100,26 @@ test("a specific revision restriction does not disable adjacent builds or device
   }finally{c.restrictions.pop();}
 });
 
+test("0.13.1 fixes desktop update verification without changing Android update channels",()=>{
+  for (const setup of [gl,jet]) {
+    for (const client of ["macos","windows","linux"]) {
+      for (const release of ["0.10.0","0.11.0","0.12.0","0.13.0"]) {
+        const previous=c.resolve("client.update",{...setup,client,release});
+        assert.equal(previous.status,"conditional");
+        assert.match(previous.reason,/0\.13\.1 or later manually/);
+      }
+      assert.equal(status("client.update",{...setup,client,release:"0.13.1"}),"supported");
+      assert.equal(status("client.update",{...setup,client,release:"0.9.0"}),"unavailable");
+    }
+    for (const client of ["apk","play","managed","android"]) {
+      const before=c.resolve("client.update",{...setup,client,release:"0.13.0"});
+      const after=c.resolve("client.update",{...setup,client,release:"0.13.1"});
+      assert.equal(after.status,before.status);
+      assert.equal(after.reason,before.reason);
+    }
+  }
+});
+
 test("0.13.0 adds Live Keyboard Translation across clients on both KVMs",()=>{
   for (const setup of [gl,jet]) for (const client in c.clients) {
     const current={...setup,client,release:"0.13.0"};

@@ -130,6 +130,19 @@ test("Updates work without a KVM and the renderer cannot supply a URL or a desti
   assert.equal(network.mock.callCount(), 0);
 });
 
+test("Rejected updates report verification failure without exposing internal details or quitting", async t => {
+  const {DesktopUpdates, UpdateVerificationError} = require("../updates.cjs");
+  const {request, replies} = mainFixture(null);
+  t.mock.method(DesktopUpdates.prototype, "install", async () => {
+    throw new UpdateVerificationError("internal details");
+  });
+  await request({op:"downloadUpdate",id:1});
+  const [, id, result, error] = replies.pop();
+  assert.equal(id, 1);
+  assert.equal(error, "");
+  assert.deepEqual({...result}, {cancelled:true, verificationFailed:true});
+});
+
 test("The asset handler serves the local page only and blocks unknown extensions", async () => {
   const {assets} = mainFixture(null);
   for (const url of ["https://example.invalid/index.html", "https://cielo.invalid/main.cjs",

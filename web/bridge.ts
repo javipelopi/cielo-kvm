@@ -11,7 +11,7 @@ interface Replies {
   clipboardText: {text?: string; tooLong?: boolean};
   updateInfo: {channel: "desktop" | "apk" | "play" | "managed"; target: string; installed: string};
   checkUpdate: {version: string; available: boolean; size?: number; storeOnly?: boolean};
-  downloadUpdate: {cancelled?: boolean};
+  downloadUpdate: {cancelled?: boolean; verificationFailed?: boolean};
   state: {
     drive_partition?: {connected: boolean}; drive?: {connected: boolean};
     busy: boolean; online: boolean;

@@ -1,6 +1,5 @@
 "use strict";
-// Loaded only in the temporary old copy. Substitute the network and signing
-// service so this test can install a real package before a release exists.
+// Loaded only in the temporary old copy.
 const {app} = require("electron");
 const fs = require("node:fs");
 const {Readable} = require("node:stream");
@@ -11,7 +10,22 @@ const file = require("node:path").join(__dirname, fs.readdirSync(__dirname).find
 const name = "Cielo-KVM-" + version + "-Linux-x64.zip";
 const base = "https://github.com/javipelopi/cielo-kvm/releases/download/v" + version + "/";
 const digest = createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-require("./Cielo KVM/resources/app/provenance.cjs").verifyProvenance = (proof, subject, hash) => {
+// Check an actual release in the packaged Electron main process. A standalone
+// Node check used to pass even when Electron rejected the same signature.
+const provenance = require("./Cielo KVM/resources/app/provenance.cjs");
+const proof = require("./updates-0.12.0.sigstore.json");
+const mac = "Cielo-KVM-0.12.0-macOS-arm64.zip";
+const sha = "77f95b4dfb3fc98f60a4442dc9e1530f2e6aae84b3442933a93f342261545f2c";
+provenance.verifyProvenance(proof, mac, sha);
+assert.throws(() => provenance.verifyProvenance(proof, mac, "0".repeat(64)), /Unsigned package/);
+const changed = structuredClone(proof);
+changed.dsseEnvelope.signatures[0].sig = "AAAA";
+assert.throws(() => provenance.verifyProvenance(changed, mac, sha));
+console.log("OK · Packaged Electron verified the 0.12.0 macOS release and rejected altered inputs");
+
+// The local restart build has no release signature. Stub it only after the
+// packaged verifier has passed the real release checks above.
+provenance.verifyProvenance = (proof, subject, hash) => {
   assert.deepEqual(proof, {test:true});
   assert.equal(subject, name);
   assert.equal(hash, digest);

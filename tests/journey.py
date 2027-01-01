@@ -96,6 +96,14 @@ with sync_playwright() as pw:
         click("#downloadUpdate")
         assert val('ops.at(-1).op==="downloadUpdate"')
         assert not page.locator("#downloadUpdate").count()
+        if channel == "desktop":
+            val('receive("reply",ops.at(-1).id,{cancelled:true,verificationFailed:true},"")')
+            assert "couldn’t verify the update" in page.inner_text("#contents")
+            assert "free space" not in page.inner_text("#contents")
+            assert not page.locator("#downloadUpdate").count()
+            click("#checkUpdate")
+            val('receive("reply",ops.at(-1).id,{available:true,version:"0.10.0",size:1500000},"")')
+            click("#downloadUpdate")
         if channel != "play":
             val('receive("reply",ops.at(-1).id,{cancelled:true},"")')
             click("#downloadUpdate")

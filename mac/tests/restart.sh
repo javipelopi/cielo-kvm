@@ -23,6 +23,7 @@ cleanup() {
 trap cleanup EXIT
 python3 package.py --output "$work" Linux-x64
 cp tests/restart.cjs "$work/"
+cp tests/fixtures/updates-0.12.0.sigstore.json "$work/"
 cd "$work"
 unzip -q Cielo-KVM-*-Linux-x64.zip
 app="Cielo KVM/resources/app"

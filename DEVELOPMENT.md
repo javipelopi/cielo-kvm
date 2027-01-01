@@ -1,4 +1,4 @@
-# Developing and testing Cielo KVM 0.13.0
+# Developing and testing Cielo KVM 0.13.1
 
 For connection instructions, see the [user guide](docs/guide.md). The [compatibility guide](docs/compatibility.md) lists the features available on each KVM and client platform.
 
@@ -83,7 +83,7 @@ Run `node --test tests/display-profiles.test.cjs` for the timing, audio and matc
 
 ## Run the tests
 
-After building the APK, install Node.js 22 or later, npm, a JDK, OpenSSL, Python 3.10 or later, aiohttp, Playwright and Chromium. Set `CHROME_BIN` to the local browser executable if it differs from the path below. The network tests use temporary certificates and simulated devices on loopback. The Java test harness downloads a JSON library from Maven Central and verifies its SHA-256 digest.
+After building the APK, install a Node.js version supported by [the desktop dependencies](mac/package.json), npm, a JDK, OpenSSL, Python 3.10 or later, aiohttp, Playwright and Chromium. Set `CHROME_BIN` to the local browser executable if it differs from the path below. The network tests use temporary certificates and simulated devices on loopback. The Java test harness downloads a JSON library from Maven Central and verifies its SHA-256 digest.
 
 ```bash
 (cd mac && npm ci --ignore-scripts)
@@ -127,7 +127,7 @@ If no network interface is suitable for ICE, replace the final command with `SIG
 
 ## Publish a release with GitHub Actions
 
-For a prerelease, set `release/prerelease.txt` to the exact version. The latest stable download will stay the same. Version 0.13.0 uses version code 19 and the Android 0.7.0 package and certificate.
+For a prerelease, set `release/prerelease.txt` to the exact version. The latest stable download will stay the same. Version 0.13.1 uses version code 20 and the Android 0.7.0 package and certificate.
 
 On Linux, configure the Android SDK and run `bash tools/play-bundle.sh`. The script builds the HTTPS-only variant in a temporary directory, checks the pinned bundletool digest, validates the bundle and inspects its manifest, assets and code. To reuse a local copy of the pinned JAR, set `BUNDLETOOL` to its path. The release run keeps the unsigned AAB for 14 days as `play-unsigned` and leaves it out of the public downloads. See [Play preparation](docs/play.md) for upload instructions.
 

@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const {createHash} = require("node:crypto");
 const provenance = require("../provenance.cjs");
-const {DesktopUpdates} = require("../updates.cjs");
+const {DesktopUpdates, UpdateVerificationError} = require("../updates.cjs");
 
 const archive = Buffer.from("fixture ZIP");
 const latest = "https://api.github.com/repos/javipelopi/cielo-kvm/releases/latest";
@@ -112,15 +112,27 @@ test("Missing or invalid provenance blocks even a correctly hashed ZIP", async t
   const {responses, root, urls, updates, download} = fixture(t);
   responses.push(Response.json(release()));
   await updates.check();
-  for (const proof of [new Response("", {status:404}), Response.json({}), Response.json({dsseEnvelope:{}})]) {
+  responses.push(new Response("", {status:404}));
+  await assert.rejects(download(), /Unexpected update response/);
+  assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
+  for (const proof of [new Response("{"), Response.json({}), Response.json({dsseEnvelope:{}})]) {
     responses.push(proof);
-    await assert.rejects(download());
+    await assert.rejects(download(), UpdateVerificationError);
     assert.match(urls.at(-1), /\/v0\.10\.0\/updates\.sigstore\.json$/);
     assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
   }
 });
 
-test("Invalid redirects, size mismatches and digest failures leave no file", async t => {
+test("A signed release with a mismatched package digest stops before handoff", async t => {
+  const {responses, root, updates, download} = fixture(t);
+  acceptProof(t);
+  responses.push(Response.json(release()), Response.json({test:true}), new Response(Buffer.alloc(archive.length)));
+  await updates.check();
+  await assert.rejects(download(), UpdateVerificationError);
+  assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
+});
+
+test("Invalid redirects, size mismatches and missing downloads leave no file", async t => {
   const {responses, root, urls, updates, download} = fixture(t);
   acceptProof(t);
   responses.push(Response.json(release()));
@@ -129,7 +141,7 @@ test("Invalid redirects, size mismatches and digest failures leave no file", asy
     Response.redirect("https://release-assets.githubusercontent.com.other.invalid/",302),
     Response.redirect("http://objects.githubusercontent.com/",302),
     new Response(archive.subarray(1)), new Response(Buffer.concat([archive,archive])),
-    new Response(Buffer.alloc(archive.length)), new Response("missing", {status:404}),
+    new Response("missing", {status:404}),
   ]) {
     responses.push(Response.json({test:true}), response);
     const count = urls.length;
