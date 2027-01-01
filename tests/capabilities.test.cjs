@@ -100,15 +100,19 @@ test("a specific revision restriction does not disable adjacent builds or device
   }finally{c.restrictions.pop();}
 });
 
-test("the keyboard clipboard controls appear only in the development build",()=>{
-  for(const setup of [gl,jet]) for(const id of ["input.quickPaste","input.clipboardShortcuts"]) {
-    assert.equal(status(id,{...setup,release:"0.11.0"}),"unavailable");
-    assert.equal(status(id,{...setup,release:"preview"}),"conditional");
-    assert.equal(status("help.clipboard",{...setup,release:"preview"}),"unavailable");
-  }
-  for(const setup of [gl,jet]) {
-    assert.equal(status("display.selectText",{...setup,release:"0.11.0"}),"unavailable");
-    assert.equal(status("display.selectText",{...setup,release:"preview"}),"supported");
+test("0.12.0 adds clipboard shortcuts and offline multilingual selection across clients",()=>{
+  for(const setup of [gl,jet]) for(const client in c.clients) {
+    const before={...setup,client,release:"0.11.0"}, current={...setup,client,release:"0.12.0"};
+    for(const id of ["input.quickPaste","input.clipboardShortcuts","display.selectText"])
+      assert.equal(status(id,before),"unavailable");
+    assert.equal(status("input.quickPaste",current),"conditional");
+    assert.equal(c.resolve("input.quickPaste",current).reason,"The selected layout must support each character.");
+    assert.equal(status("input.clipboardShortcuts",current),"conditional");
+    assert.equal(c.resolve("input.clipboardShortcuts",current).reason,"Requires a physical keyboard.");
+    assert.equal(status("display.selectText",current),"supported");
+    assert.equal(status("display.localOcr",current),"supported");
+    assert.equal(status("help.clipboard",current),"unavailable");
+    assert.equal(c.resolve("input.text",current).reason,"The selected layout must support each character.");
   }
 });
 

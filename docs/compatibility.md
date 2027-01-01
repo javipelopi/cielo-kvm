@@ -9,7 +9,7 @@ See the [user guide](guide.md) to set up Cielo or the [development guide](../DEV
 <!-- compatibility:start -->
 [Compare your setup](https://cielokvm.com/compatibility/) · [Comet Pro GL-RM10](support/gl-rm10.md) · [Original JetKVM](support/jet-original.md) · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)
 
-Cielo 0.11.0 · 113 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
+Cielo 0.12.0 · 116 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
 
 ## Connection
 
@@ -46,6 +46,8 @@ Cielo 0.11.0 · 113 entries. Platform differences appear in the cells. For a sho
 | Sequences of up to 16 shortcuts | Supported | Supported |
 | Target OS and BIOS profiles | Supported | Supported |
 | Paste, preview and cancel local typing | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
+| Paste local text from the keyboard or Shortcuts | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
+| Physical shortcuts for paste and screen OCR | Requires setup · Requires a physical keyboard. | Requires setup · Requires a physical keyboard. |
 | Send text as keystrokes | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
 | Firmware text keymap | Supported | Unavailable |
 
@@ -79,6 +81,7 @@ Cielo 0.11.0 · 113 entries. Platform differences appear in the cells. For a sho
 | Feature | Comet Pro GL-RM10 | Original JetKVM |
 | --- | --- | --- |
 | Copy text from a screen selection (offline English OCR) | Supported | Supported |
+| Select text directly on a frozen screen (offline multilingual OCR) | Supported | Supported |
 | Read on-screen text (OCR) | Requires setup · Requires a recognition engine on the KVM. | Local console · Open More → Local console. Options vary by firmware. |
 | Built-in screen brightness | Unavailable | Supported |
 | Rotate built-in screen | Unavailable | Supported |
@@ -168,15 +171,6 @@ Cielo 0.11.0 · 113 entries. Platform differences appear in the cells. For a sho
 | Drag-and-drop file transfer | Unavailable | Unavailable |
 | JetKVM OS Services terminal | Unavailable | Unavailable |
 | Vendor cloud sign-in | Unavailable | Unavailable |
-
-### Development build only
-
-[Compare the preview with the latest release](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&release=preview&release2=0.11.0&diff=1).
-| Feature | Comet Pro GL-RM10 | Original JetKVM |
-| --- | --- | --- |
-| Paste local text from the keyboard or Shortcuts | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
-| Physical shortcuts for paste and screen OCR | Requires setup · Requires a physical keyboard. | Requires setup · Requires a physical keyboard. |
-| Select multilingual text directly on a frozen screen | Supported | Supported |
 <!-- compatibility:end -->
 
 ## Connections and controls

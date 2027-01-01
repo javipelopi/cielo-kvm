@@ -83,6 +83,14 @@ with sync_playwright() as playwright:
     page.reload()
     assert first.locator("[name=release]").input_value()=="0.11.0"
 
+    first.locator("[name=release]").select_option("0.12.0")
+    second.locator("[name=release]").select_option("0.11.0")
+    for feature, status in [("display.selectText","supported"), ("input.quickPaste","conditional"),
+                            ("input.clipboardShortcuts","conditional")]:
+        page.fill("#query", feature)
+        assert page.locator("tr.feature").count() == 1
+        assert page.is_visible("td ." + status) and page.is_visible("td .unavailable")
+
     page.fill("#query", "no matches expected")
     assert page.is_visible("#empty")
     page.click("#clear")

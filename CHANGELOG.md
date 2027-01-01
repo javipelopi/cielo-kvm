@@ -1,11 +1,12 @@
 # Cielo KVM changes
 
-## Unreleased
+## 0.12.0 · 2027-01-01
 
 - The lightning bolt in the session header opens **Shortcuts**. **Local clipboard** groups the two ways to move text between devices. **Remote copy** and **Remote paste** use the remote computer’s own clipboard.
-- Choose **Paste to remote** in Shortcuts or on the keyboard to type short clipboard text with the remote layout. **Copy from screen** freezes the video and automatically recognizes text in multiple languages offline. Select words directly, drag the handles to adjust individual characters or edit the text before copying. Closing it restores the keyboard, including the special character panel.
+- Choose **Paste to remote** in Shortcuts or on the keyboard to type short clipboard text with the remote layout. **Copy from screen** freezes the video and automatically recognizes text in multiple languages offline. Select words directly, drag the handles to adjust individual characters or edit the text before copying. If you opened the tool while typing, closing it restores the keyboard, including the special character panel.
 - Press Ctrl+left Alt+V or Ctrl+left Alt+C on Windows, Linux and Android with a physical keyboard, including DeX. On Mac, use Command+Option+V or Command+Option+C. Standard copy and paste shortcuts still reach the remote computer.
-- The keyboard toolbar stays on one row on a 320 px screen. Wider windows show shortcut hints next to the buttons.
+- The keyboard toolbar stays on one row on a 320 px screen. Wider windows show shortcut hints on the buttons.
+- Android build 18 keeps the same package and signing certificate as 0.7.0 through 0.11.0.
 
 ## 0.11.0 · 2027-01-01
 

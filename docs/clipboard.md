@@ -2,8 +2,6 @@
 
 ## Keyboard toolbar and shortcuts
 
-These shortcuts and toolbar buttons are in the development build. In Cielo 0.11.0, use the two tools under **More** described below.
-
 Open **Shortcuts** with the lightning bolt at the top right. Under **Local clipboard**, **Paste to remote** sends text from this device and **Copy from screen** brings visible text back. Both actions also appear above the on-screen keyboard, even if you remove all your favorites.
 
 Use **Remote copy** and **Remote paste** under **Remote shortcuts** to move text between two apps on the remote computer. Those favorites send the remote system’s usual key combinations and leave your local clipboard alone.
@@ -36,7 +34,7 @@ On Comet, keep **KVM keyboard** set to **Cielo** for character checks, speed con
 
 ## Copy text from the screen
 
-In the development build, select **Copy from screen** in Shortcuts or above the keyboard, use the keyboard shortcut, or choose **More → Copy text from an area**. Cielo freezes the incoming video without your camera preview or local controls. Recognition starts automatically and runs on your phone or computer. The remote computer keeps running.
+Select **Copy from screen** in Shortcuts or above the keyboard, use the keyboard shortcut, or choose **More → Copy text from an area**. Cielo freezes the incoming video without your camera preview or local controls. Recognition starts automatically and runs on your phone or computer. The remote computer keeps running.
 
 1. Tap or double-click a word, or drag across several lines with a finger, pen or mouse. Drag the handles to adjust the first and last characters. Use **Select all** for the entire recognized text.
 2. For small print, pinch or use **+** and **−**. Drag an empty part of the zoomed image to move around. If words are missing, choose **Read area** and draw a rectangle. Cielo reads that part of the same frame again. **Whole image** restores the full selection layer.
@@ -49,7 +47,7 @@ With the selection layer focused, use the left and right arrow keys to move betw
 
 The app includes recognition models for Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai, simplified and traditional Chinese, Japanese and Korean. There is no language picker or first-use download. Recognition can combine languages such as English, Spanish, French and German on one screen. Accuracy depends on the font, size, contrast and compression. Mixed scripts, spacing and similar-looking characters can be misread. The model does not translate text.
 
-In version 0.11.0, **More → Copy text from an area** uses an English model. Drag a rectangle and choose **Read selection**, or choose **Read image** for the entire frame. Comet’s separate **Read text on screen** tool uses the KVM’s recognition engine where available.
+Comet’s separate **Read text on screen** tool uses the KVM’s recognition engine where available.
 
 ## Privacy
 

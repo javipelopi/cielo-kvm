@@ -17,13 +17,11 @@ Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS
 
 To use Cielo in English, Spanish, German or French, select the globe on the connection screen or open **Settings → Interface language**. Changing the language leaves the remote keyboard layout alone.
 
-## What’s new in 0.11.0
+## What’s new in 0.12.0
 
-- [Link LAN and Tailscale addresses](docs/guide.md#use-lan-and-tailscale-for-the-same-computer) to choose a verified connection automatically and share pointer profiles.
-- Pick a [streaming mode](docs/controls.md#choose-a-streaming-mode) or let Cielo adapt to changes in packet loss and jitter.
-- [Preview clipboard text](docs/clipboard.md) before typing it remotely, or copy visible text from the remote screen with offline recognition.
-- Find common controls first and expand **Advanced settings** for detailed options. Search can reveal a hidden control.
-- [Compare features](https://cielokvm.com/compatibility/) by KVM model, firmware, Cielo version and platform. In the app, choose **More → Compatibility**.
+- [Select text directly on the frozen screen](docs/clipboard.md#copy-text-from-the-screen). Cielo recognizes multiple languages offline. Drag the handles to copy just the characters you need.
+- Open the lightning bolt or the keyboard to paste local text on the remote computer. **Remote copy** and **Remote paste** use the other computer’s clipboard.
+- [Use physical shortcuts](docs/clipboard.md#keyboard-toolbar-and-shortcuts) on desktop or Samsung DeX, even with the on-screen keyboard closed.
 
 ## Update Cielo
 
@@ -45,9 +43,9 @@ You can name each KVM in the list beside the address field. Android 11 and later
 
 ### Keyboard and shortcuts
 
-In the development build, select the lightning bolt at the top right for **Shortcuts** or the keyboard in the toolbar to type. Both offer **Paste to remote** and **Copy from screen**. **Remote copy** and **Remote paste** in your favorites only use the remote computer’s clipboard.
+Select the lightning bolt at the top right for **Shortcuts** or the keyboard in the toolbar to type. Both offer **Paste to remote** and **Copy from screen**. **Remote copy** and **Remote paste** in your favorites only use the remote computer’s clipboard.
 
-**Paste to remote** types local text on the remote computer. **Copy from screen** freezes the video and recognizes text in multiple languages on your device. Tap a word or drag across lines to copy text directly from the image. The [clipboard guide](docs/clipboard.md) lists the supported scripts and desktop and DeX shortcuts. Version 0.11.0 has **More → Type text** and English recognition under **More → Copy text from an area**.
+**Paste to remote** types local text on the remote computer. **Copy from screen** freezes the video and recognizes text in multiple languages on your device. Tap a word or drag across lines to copy text directly from the image. The [clipboard guide](docs/clipboard.md) lists the supported scripts and desktop and DeX shortcuts. To review a draft before typing, choose **More → Type text**.
 
 [Find the remote keyboard layout](docs/guide.md#find-a-keyboard-layout) by country, language, key order or code. All 194 layouts work offline. The 177 XKB maps need a matching input source on the remote computer. You can also choose from 17 standard layouts.
 

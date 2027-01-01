@@ -5,6 +5,12 @@
 
 The first four snapshots use the published feature guides and changelogs for 0.8.3 through 0.10.0. A snapshot describes the expected controls. See [reviewed checks](evidence.md) for results from specific setups.
 
+## [Cielo 0.12.0](v0.12.0.md)
+
+- Paste local text from the keyboard or Shortcuts · Unavailable → Requires setup · [compare with 0.11.0](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&client=apk&client2=apk&release=0.12.0&release2=0.11.0&feature=input.quickPaste)
+- Physical shortcuts for paste and screen OCR · Unavailable → Requires setup · [compare with 0.11.0](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&client=apk&client2=apk&release=0.12.0&release2=0.11.0&feature=input.clipboardShortcuts)
+- Select text directly on a frozen screen (offline multilingual OCR) · Unavailable → Supported · [compare with 0.11.0](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&client=apk&client2=apk&release=0.12.0&release2=0.11.0&feature=display.selectText)
+
 ## [Cielo 0.11.0](v0.11.0.md)
 
 - Choose between linked LAN and Tailscale addresses · Unavailable → Requires setup · [compare with 0.10.0](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&client=apk&client2=apk&release=0.11.0&release2=0.10.0&feature=connection.linked)
