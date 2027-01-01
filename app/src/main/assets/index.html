@@ -129,7 +129,7 @@
           <button id="streamHealth" class="sub" aria-haspopup="dialog"><span class="dot" id="indicator"></span><span id="state"></span><i data-i="chevron"></i></button>
         </div>
         <div id="live"></div>
-        <button class="round" id="quickLaunch" aria-haspopup="dialog" data-i="keyboard"></button
+        <button class="round" id="quickLaunch" aria-label="Atajos" aria-haspopup="dialog" data-i="bolt"></button
         ><button class="round" id="fit" aria-label="Restablecer zoom" data-i="fit"></button
         ><button id="expand" class="round" aria-label="Pantalla completa" data-i="expand"></button>
       </header>
@@ -170,14 +170,8 @@
             <button id="layouts" type="button" aria-haspopup="dialog" aria-label="Teclado remoto"></button>
             <button type="button" id="quickAt" aria-label="Enviar @">@</button>
             <button type="button" id="symbolKeys" aria-controls="rows" aria-pressed="false" aria-label="Caracteres especiales">Caracteres especiales</button>
-            <button type="button" id="keyPaste" class="keyClip" aria-label="Pegar en el equipo remoto">
-              <i data-i="clipboard"></i><span data-translate>Pegar</span><kbd aria-hidden="true"></kbd>
-            </button>
-            <button type="button" id="keyCopy" class="keyClip" aria-label="Copiar texto de la pantalla remota" aria-haspopup="dialog">
-              <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 9V7.5h8V9m-4-1.5v9m-2 0h4"/>
-              </svg><span data-translate>Copiar</span><kbd aria-hidden="true"></kbd>
-            </button>
+            <button type="button" id="keyPaste" class="keyClip"></button>
+            <button type="button" id="keyCopy" class="keyClip"></button>
             <button id="keyOS" class="plain grow">macOS</button
             ><button class="plain" data-i="down" aria-label="Cerrar teclado" id="dismissKeys"></button>
           </div>

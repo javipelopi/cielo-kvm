@@ -208,6 +208,10 @@ public final class Smoke extends Instrumentation {
             pressKeys(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_C);
             await("external keyboard OCR preview", "activeView==='local-ocr' && !$('ocrPreview')");
             click("close");
+            await("shortcut launcher in portrait", "$('quickLaunch').dataset.i==='bolt' && $('quickLaunch').offsetWidth>=32 && $('t-keyboard').offsetWidth>0");
+            click("quickLaunch");
+            await("clipboard and remote shortcuts", "activeView==='quickLaunch' && $('shortcutPaste').offsetWidth>=32 && $('shortcutCopy').offsetWidth>=32 && $('remoteFavorites')?.childElementCount>0 && $('keys').hidden");
+            click("close");
             click("t-keyboard");
             await("keyboard clipboard buttons", "$('keyPaste').offsetWidth>=24 && $('keyCopy').offsetWidth>=24");
             click("dismissKeys");

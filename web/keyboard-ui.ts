@@ -182,17 +182,35 @@ function showLayoutPicker(query: unknown = ""): void {
   },typeof query==="string" ? query : "");
 }
 
+// Both entry points use the same one-shot action. Never forward a synthetic
+// click to the keyboard, which may be closed when the shortcut is used.
+function clipboardControl(button: HTMLElement, action: "paste"|"copy", panel?: ()=>boolean) {
+  const paste=action==="paste";
+  const label=paste ? tr("Pegar desde aquí") : tr("Copiar de la pantalla");
+  const detail=paste ? tr("Pegar en el equipo remoto") : tr("Copiar texto de la pantalla remota");
+  const hint=el("kbd",clipboardShortcut(action));
+  hint.setAttribute("aria-hidden","true");
+  button.innerHTML=icon(paste ? "clipboard" : "screenText");
+  button.append(el("span",label,"clipName"),hint);
+  if (!panel) button.append(el("span",paste ? tr("Pegar") : tr("Copiar"),"clipShort"));
+  button.setAttribute("aria-label",label);
+  button.setAttribute("aria-keyshortcuts",clipboardShortcut(action,true));
+  if (!paste) button.setAttribute("aria-haspopup","dialog");
+  button.title=detail+" · "+hint.textContent;
+  button.onclick=event=>{
+    if (!event.isTrusted || !button.isConnected) return;
+    if (panel) {
+      if (!panel()) return;
+      dismiss();
+    }
+    if (paste) void keyboardPaste();
+    else keyboardCopy();
+  };
+}
+
 function keyboardClipboardControls(): void {
-  for (const [id, action, handle] of [
-    ["keyPaste", "paste", keyboardPaste],
-    ["keyCopy", "copy", keyboardCopy],
-  ] as const) {
-    const button = $(id), shortcut = clipboardShortcut(action);
-    button.onclick = event => { if (event.isTrusted) void handle(); };
-    button.title = button.getAttribute("aria-label") + " · " + shortcut;
-    button.setAttribute("aria-keyshortcuts", clipboardShortcut(action, true));
-    q("#" + id + " kbd").textContent = shortcut;
-  }
+  clipboardControl($("keyPaste"),"paste");
+  clipboardControl($("keyCopy"),"copy");
 }
 
 function openSpecialCharacters(): void {

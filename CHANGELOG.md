@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Use **Paste** above the on-screen keyboard to type short clipboard text with the remote layout. **Copy** freezes the video and automatically recognizes text in multiple languages offline. Select words directly, drag the handles to adjust individual characters or edit the text before copying. Closing it restores the keyboard, including the special character panel.
+- The lightning bolt in the session header opens **Shortcuts**. **Local clipboard** groups the two ways to move text between devices. **Remote copy** and **Remote paste** use the remote computer’s own clipboard.
+- Choose **Paste to remote** in Shortcuts or on the keyboard to type short clipboard text with the remote layout. **Copy from screen** freezes the video and automatically recognizes text in multiple languages offline. Select words directly, drag the handles to adjust individual characters or edit the text before copying. Closing it restores the keyboard, including the special character panel.
 - Press Ctrl+left Alt+V or Ctrl+left Alt+C on Windows, Linux and Android with a physical keyboard, including DeX. On Mac, use Command+Option+V or Command+Option+C. Standard copy and paste shortcuts still reach the remote computer.
 - The keyboard toolbar stays on one row on a 320 px screen. Wider windows show shortcut hints next to the buttons.
 

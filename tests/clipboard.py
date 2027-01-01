@@ -5,6 +5,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from clipboard_shortcuts import check_shortcuts
 from clipboard_ocr import check_ocr
+from clipboard_launch import check_launch
 
 assets = Path(__file__).resolve().parents[1] / "app/src/main/assets"
 
@@ -12,7 +13,8 @@ assets = Path(__file__).resolve().parents[1] / "app/src/main/assets"
 def check_keyboard(page, language):
     # A button can be inside the viewport but covered by a neighbour or clipped
     # by the toolbar. Check the actual hit targets, including in landscape.
-    for w, h in [(320,400), (320,480), (320,568), (360,640), (568,320), (390,844), (1024,600)]:
+    for w, h in [(320,400), (320,480), (320,568), (360,640), (568,320), (390,844),
+                 (720,400), (860,600), (1024,600)]:
         page.set_viewport_size({"width":w,"height":h})
         issues = page.evaluate("""() => {
           const issues=[];
@@ -147,6 +149,8 @@ with sync_playwright() as pw:
     page.fill("#layoutSearch","AZERTY")
     click('#layoutResults [data-layout="FR"]')
     read("events.length=0; clipboardValue='aq'")
+    read("$('keyCopy').click(); $('keyPaste').click()")
+    assert not read("activeView || events.length") and read("ops.filter(a=>a.op==='clipboardText').length")==1
     click("#keyPaste")
     expect(page.locator("#toast")).to_have_text("Text sent.")
     assert read("events") == [["KeyQ",True],["KeyQ",False],["KeyA",True],["KeyA",False]]
@@ -193,6 +197,7 @@ with sync_playwright() as pw:
         assert not read("events.length")
     read("window.delayClipboard=false")
     check_ocr(page)
+    check_launch(page)
     check_shortcuts(page)
     assert not errors, errors
     browser.close()

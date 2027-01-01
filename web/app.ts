@@ -434,7 +434,7 @@ function systemShortcuts() {
   };
   return extraProfiles[targetOS] || (android ? AndroidTarget.actions : windows ? winActions : macActions);
 }
-let actions: string[][], favorites: number[];
+let actions: string[][], favorites: number[], systemActionCount: number;
 function isJetCall(value: ConferenceSession | JetSession | null): value is JetSession {
   return !!value && "rpc" in value;
 }
@@ -507,14 +507,14 @@ function selectOS(value: string, persist: boolean, silent = false) {
       saveItem(profiles[profileKey()].host,provider,currentUser);
     }
   }
-  actions = [...systemShortcuts().map(action => [...action]), ...displayPersonalActions()];
+  const builtIn=systemShortcuts();
+  systemActionCount=builtIn.length;
+  actions = [...builtIn.map(action => [...action]), ...displayPersonalActions()];
   favorites = loadFavorites();
   const configured = pickedOS || get("os", null) || matchingItem($("host").value);
   $("device").textContent = configured ? (windows ? "PC" : titles[targetOS]) : "KVM";
   $("device").parentElement?.classList.toggle("longTitle", ["android","linux"].includes(targetOS));
   $("keyOS").textContent = osName() + " ⇄";
-  $("quickLaunch").setAttribute("aria-label", tr("Atajos de {0}", osName()));
-  $("quickLaunch").title = $("quickLaunch").getAttribute("aria-label") ?? "";
   renderTarget();
   if (online) {
     shortcuts();
@@ -535,7 +535,7 @@ function translateMarkup() {
   document.documentElement.lang = CieloI18n.language;
   for (const [node, source] of staticLabels) node.textContent = tr(source);
   for (const [node, attr, source] of staticAttributes) node.setAttribute(attr, tr(source));
-  for (const id of ["language","help","fit","expand","exit"])
+  for (const id of ["language","help","fit","expand","exit","quickLaunch"])
     $(id).title = $(id).getAttribute("aria-label") ?? "";
   keyboardClipboardControls();
 }
@@ -587,14 +587,29 @@ translateMarkup();
 setupConnection();
 changeNet(net);
 Journey.init();
+// Qualify built-in copy/paste only where they appear beside local transfers.
+// Keep saved favorites, custom labels and sequence definitions unchanged.
+function favoriteButton(index: number, panel?: ()=>boolean) {
+  const [name,hint,codes]=actions[index];
+  let label=name;
+  if (index<systemActionCount) {
+    if (codes==="ControlLeft KeyC" || codes==="MetaLeft KeyC") label=tr("Copiar en remoto");
+    if (codes==="ControlLeft KeyV" || codes==="MetaLeft KeyV") label=tr("Pegar en remoto");
+  }
+  const b=btn(label,()=>{
+    if (panel) {
+      if (!panel()) return;
+      dismiss();
+    }
+    sendShortcut(codes);
+  },panel ? "chip" : "");
+  b.append(el("span",hint));
+  b.setAttribute("aria-label",label+" · "+hint);
+  return b;
+}
 function shortcuts() {
   $("quick").replaceChildren(
-    ...favorites.map((i) => {
-      const [name, hint, codes] = actions[i];
-      const b = btn(name, () => sendShortcut(codes));
-      b.append(el("span", hint));
-      return b;
-    }),
+    ...favorites.map(i=>favoriteButton(i)),
     btn("", editShortcuts, "", "edit"),
   );
   $("quick").lastElementChild?.setAttribute("aria-label", tr("Editar atajos"));
@@ -602,21 +617,25 @@ function shortcuts() {
   TestAssistant.resumeChip();
 }
 $("quickLaunch").onclick = () => {
-  sheet(tr("Atajos de {0}", osName()));
-  const list = el("div", null, "wrap");
-  section.append(list);
-  for (const index of favorites) {
-    const [name, hint, codes] = actions[index];
-    list.append(
-      btn(
-        name + " " + hint,
-        () => {
-          dismiss();
-          sendShortcut(codes);
-        },
-        "chip",
-      ),
-    );
+  sheet(tr("Atajos"),"quickLaunch");
+  const visible=currentPanel();
+  const transfers=el("div");
+  transfers.id="shortcutClipboard";
+  heading(tr("Portapapeles local"));
+  for (const action of ["paste","copy"] as const) {
+    const button=el("button");
+    button.type="button";
+    button.id=action==="paste" ? "shortcutPaste" : "shortcutCopy";
+    clipboardControl(button,action,visible);
+    transfers.append(button);
+  }
+  section.append(transfers);
+  heading(tr("Atajos remotos · {0}",osName()));
+  if (favorites.length) {
+    const list=el("div",null,"wrap");
+    list.id="remoteFavorites";
+    list.append(...favorites.map(i=>favoriteButton(i,visible)));
+    section.append(list);
   }
   row("edit", tr("Editar atajos"), "", editShortcuts);
 };

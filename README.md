@@ -45,7 +45,9 @@ You can name each KVM in the list beside the address field. Android 11 and later
 
 ### Keyboard and shortcuts
 
-In the development build, **Paste** above the keyboard types local text on the remote computer. **Copy** freezes the video and recognizes text in multiple languages on your device. Tap a word or drag across lines to copy text directly from the image. The [clipboard guide](docs/clipboard.md) lists the supported scripts and desktop and DeX shortcuts. Version 0.11.0 has **More → Type text** and English recognition under **More → Copy text from an area**.
+In the development build, select the lightning bolt at the top right for **Shortcuts** or the keyboard in the toolbar to type. Both offer **Paste to remote** and **Copy from screen**. **Remote copy** and **Remote paste** in your favorites only use the remote computer’s clipboard.
+
+**Paste to remote** types local text on the remote computer. **Copy from screen** freezes the video and recognizes text in multiple languages on your device. Tap a word or drag across lines to copy text directly from the image. The [clipboard guide](docs/clipboard.md) lists the supported scripts and desktop and DeX shortcuts. Version 0.11.0 has **More → Type text** and English recognition under **More → Copy text from an area**.
 
 [Find the remote keyboard layout](docs/guide.md#find-a-keyboard-layout) by country, language, key order or code. All 194 layouts work offline. The 177 XKB maps need a matching input source on the remote computer. You can also choose from 17 standard layouts.
 

@@ -8,6 +8,8 @@ for (const [name, paths] of Object.entries({
   grip: '<path stroke-width="3.2" d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>',
   info: '<circle cx="12" cy="12" r="9.4"/><path d="M11 10.5h1v6m-1.5 0h3M12 7h.03"/>',
   extra: '<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5c0-1.1.9-2 2-2h4a2 2 0 012 2v2M3 12h18M8 11v3m8-3v3"/>',
+  bolt: '<path d="M13.5 2 4 13h7l-.5 9L20 10.5h-7L13.5 2Z"/>',
+  screenText: '<path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 9V7.5h8V9m-4-1.5v9m-2 0h4"/>',
   clipboard: '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6m-6 4h4"/>',
   power: '<path d="M12 2v9M6.8 5a9 9 0 1010.4 0"/>',
   external: '<path d="M14 4h6v6M20 4L10 14M9 5H5a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-4"/>',

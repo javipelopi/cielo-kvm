@@ -4,6 +4,10 @@
 
 These shortcuts and toolbar buttons are in the development build. In Cielo 0.11.0, use the two tools under **More** described below.
 
+Open **Shortcuts** with the lightning bolt at the top right. Under **Local clipboard**, **Paste to remote** sends text from this device and **Copy from screen** brings visible text back. Both actions also appear above the on-screen keyboard, even if you remove all your favorites.
+
+Use **Remote copy** and **Remote paste** under **Remote shortcuts** to move text between two apps on the remote computer. Those favorites send the remote system’s usual key combinations and leave your local clipboard alone.
+
 | Action | Windows, Linux and Android with a physical keyboard, including DeX | macOS |
 | --- | --- | --- |
 | Paste local text on the remote computer | Ctrl + left Alt + V | Command + Option + V |
@@ -12,11 +16,11 @@ These shortcuts and toolbar buttons are in the development build. In Cielo 0.11.
 The shortcuts follow the device running Cielo. They work with the on-screen keyboard closed. While controlling the remote computer, Ctrl+C, Ctrl+V, Command+C, Command+V, Ctrl+Shift+C, Ctrl+Shift+V and AltGr still go to that computer. Use a custom shortcut to send a combination that Cielo reserves. See **More → Keys and shortcuts** for the local combinations.
 
 1. Click the destination field in the remote video. Check that the keyboard layout shown in Cielo matches the remote computer.
-2. Open the keyboard and select **Paste** (clipboard icon). Cielo reads your local clipboard once and types a short, supported line immediately. It uses the remote OS and layout to convert characters into keystrokes. It never adds Enter.
+2. Select **Paste to remote** (clipboard icon) in Shortcuts or on the keyboard. Cielo reads your local clipboard once and types a short, supported line immediately. It uses the remote OS and layout to convert characters into keystrokes. It never adds Enter.
 3. Review the preview for tabs and line breaks before confirming. Text longer than 256 UTF-16 units, unsupported characters and some common shell commands open an editable draft. Cielo cannot recognize every command or see which field has focus on the target. For sensitive text or a terminal, use **More → Type text** to review first.
-4. For the other direction, select **Copy** (framed T icon). Cielo hides the keyboard while you select text on a frozen frame. Follow the recognition steps below. Close the panel to return to the same keyboard view.
+4. For the other direction, select **Copy from screen** (framed T icon). If the keyboard is open, Cielo hides it while you select text on a frozen frame. Follow the recognition steps below. Close the panel to return to the same keyboard view.
 
-On the narrowest screens, only the two icons appear. Larger keyboards show labels and wide windows also show the shortcuts. Cielo reads no clipboard data in offline practice.
+On the narrowest screens, only the two icons appear. Small keyboards shorten the labels to **Paste** and **Copy**. Wide windows also show the shortcuts. Cielo reads no clipboard data in offline practice.
 
 ## Type local text on the remote computer
 
@@ -32,7 +36,7 @@ On Comet, keep **KVM keyboard** set to **Cielo** for character checks, speed con
 
 ## Copy text from the screen
 
-In the development build, open **Copy** above the keyboard, use the keyboard shortcut, or choose **More → Copy text from an area**. Cielo freezes the incoming video without your camera preview or local controls. Recognition starts automatically and runs on your phone or computer. The remote computer keeps running.
+In the development build, select **Copy from screen** in Shortcuts or above the keyboard, use the keyboard shortcut, or choose **More → Copy text from an area**. Cielo freezes the incoming video without your camera preview or local controls. Recognition starts automatically and runs on your phone or computer. The remote computer keeps running.
 
 1. Tap or double-click a word, or drag across several lines with a finger, pen or mouse. Drag the handles to adjust the first and last characters. Use **Select all** for the entire recognized text.
 2. For small print, pinch or use **+** and **−**. Drag an empty part of the zoomed image to move around. If words are missing, choose **Read area** and draw a rectangle. Cielo reads that part of the same frame again. **Whole image** restores the full selection layer.
