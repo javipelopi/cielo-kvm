@@ -163,6 +163,9 @@ public final class Smoke extends Instrumentation {
         imeEdit(editor, ic -> ic.deleteSurroundingText(1, 0));
         await("IME delete removes exactly one pending character", "!$('liveAlert').hidden"
                 + " && $('livePending').textContent === '🎈a' && $('lastKey').textContent === 'Z'");
+        imeEdit(editor, ic -> ic.deleteSurroundingTextInCodePoints(1, 0));
+        await("IME code point delete removes exactly one pending character", "!$('liveAlert').hidden"
+                + " && $('livePending').textContent === '🎈' && $('lastKey').textContent === 'Z'");
         click("liveCancel");
         await("pending IME edits discarded locally", "!LiveKeyboard.busy"
                 + " && !$('livePending').textContent && $('lastKey').textContent === 'Z'");

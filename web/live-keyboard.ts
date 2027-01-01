@@ -187,7 +187,8 @@ const LiveKeyboard = (() => {
       else {
         labels();
         render();
-        focusInput();
+        // Post the live layout to Android before focus creates the IME connection.
+        queueMicrotask(()=>{ if (available) focusInput(); });
       }
     }
     const bar=$("liveBar");
