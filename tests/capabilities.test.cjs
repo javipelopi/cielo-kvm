@@ -100,12 +100,16 @@ test("a specific revision restriction does not disable adjacent builds or device
   }finally{c.restrictions.pop();}
 });
 
-test("development features do not change the published 0.10.0 support matrix",()=>{
+test("0.11.0 adds local typing and new controls without changing the 0.10.0 requirements",()=>{
   for (const setup of [gl,jet]) {
     for (const id of ["connection.linked","input.clipboard","display.localOcr","video.adaptive","client.advanced"]) {
       assert.equal(status(id,setup),"unavailable");
-      assert(c.resolve(id,{...setup,release:"preview"}).enabled);
+      assert(c.resolve(id,{...setup,release:"0.11.0"}).enabled);
     }
   }
-  assert.equal(status("display.ocr",{...jet,release:"preview"}),"console");
+  assert.equal(status("display.ocr",{...jet,release:"0.11.0"}),"console");
+  assert.equal(c.resolve("input.text",gl).reason,"Choose a keymap on the Comet.");
+  for (const setup of [gl,jet]) {
+    assert.equal(c.resolve("input.text",{...setup,release:"0.11.0"}).reason,"The selected layout must support each character.");
+  }
 });

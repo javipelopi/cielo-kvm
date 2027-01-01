@@ -9,7 +9,7 @@ See the [user guide](guide.md) to set up Cielo or the [development guide](../DEV
 <!-- compatibility:start -->
 [Compare your setup](https://cielokvm.com/compatibility/) · [Comet Pro GL-RM10](support/gl-rm10.md) · [Original JetKVM](support/jet-original.md) · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)
 
-Cielo 0.10.0 · 108 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
+Cielo 0.11.0 · 113 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
 
 ## Connection
 
@@ -23,6 +23,7 @@ Cielo 0.10.0 · 108 entries. Platform differences appear in the cells. For a sho
 | Access approval | Requires setup · Approve the request on the Comet. | Unavailable |
 | Passwordless sign-in | Unavailable | Requires setup · Enable passwordless local access on the KVM. |
 | Automatic reconnection | Supported | Supported |
+| Choose between linked LAN and Tailscale addresses | Requires setup · Verify each HTTPS address separately. | Requires setup · Verify each HTTPS address separately. |
 | Guided setup | Supported | Supported |
 
 ## Mouse and keyboard
@@ -44,7 +45,8 @@ Cielo 0.10.0 · 108 entries. Platform differences appear in the cells. For a sho
 | Custom shortcut bars | Supported | Supported |
 | Sequences of up to 16 shortcuts | Supported | Supported |
 | Target OS and BIOS profiles | Supported | Supported |
-| Send text as keystrokes | Requires setup · Choose a keymap on the Comet. | Requires setup · The selected layout must support each character. |
+| Paste, preview and cancel local typing | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
+| Send text as keystrokes | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
 | Firmware text keymap | Supported | Unavailable |
 
 ## Video and sound
@@ -66,6 +68,7 @@ Cielo 0.10.0 · 108 entries. Platform differences appear in the cells. For a sho
 | Silent WebM clips | Requires setup · Requires a VP8 encoder. Up to 30 seconds or 12 MiB. | Requires setup · Requires a VP8 encoder. Up to 30 seconds or 12 MiB. |
 | Listen to the target | Requires setup · Send audio over HDMI. | Requires setup · Enable USB audio and select it on the target. |
 | Forward microphone | Requires setup · Allow microphone access and select the USB microphone on the target. | Requires setup · Allow microphone access and select the USB microphone on the target. |
+| Automatic streaming and presets | Requires setup · Automatic mode needs live video statistics and permission to change shared quality. | Requires setup · Automatic mode needs live video statistics and permission to change shared quality. |
 | Forward camera | Requires setup · Requires GL-RM10 firmware 1.10.0 or later and WebRTC (FEC). | Requires setup · Enable the USB camera. The target selects the MJPEG format. |
 | Camera choice and quality | Requires setup · Grant camera access. Only devices exposed by the client appear. | Requires setup · Grant camera access. Only devices exposed by the client appear. |
 | Rotate camera with phone | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires camera forwarding.<br>macOS, Windows, Linux — Unavailable · Requires Android. | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires camera forwarding.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
@@ -75,6 +78,7 @@ Cielo 0.10.0 · 108 entries. Platform differences appear in the cells. For a sho
 
 | Feature | Comet Pro GL-RM10 | Original JetKVM |
 | --- | --- | --- |
+| Copy text from a screen selection (offline English OCR) | Supported | Supported |
 | Read on-screen text (OCR) | Requires setup · Requires a recognition engine on the KVM. | Local console · Open More → Local console. Options vary by firmware. |
 | Built-in screen brightness | Unavailable | Supported |
 | Rotate built-in screen | Unavailable | Supported |
@@ -139,6 +143,7 @@ Cielo 0.10.0 · 108 entries. Platform differences appear in the cells. For a sho
 | English, Spanish, German and French | Supported | Supported |
 | Search More and Settings | Supported | Supported |
 | Transfer settings without passwords | Supported | Supported |
+| Basic and advanced settings | Supported | Supported |
 | Update from Cielo | Android · GitHub APK — Supported · Android may ask you to confirm installation and reopen Cielo.<br>Android · Google Play — Supported · Google Play handles installation.<br>Android · Managed — Unavailable · Use the installer that manages this copy of Cielo.<br>macOS, Windows, Linux — Supported · Keep the app in a writable folder to update and restart. | Android · GitHub APK — Supported · Android may ask you to confirm installation and reopen Cielo.<br>Android · Google Play — Supported · Google Play handles installation.<br>Android · Managed — Unavailable · Use the installer that manages this copy of Cielo.<br>macOS, Windows, Linux — Supported · Keep the app in a writable folder to update and restart. |
 | Local MCP access | Android · GitHub APK, Android · Google Play, Android · Managed — Unavailable · Requires the desktop client.<br>macOS, Windows, Linux — Requires setup · Requires an existing HTTPS session and your approval. | Android · GitHub APK, Android · Google Play, Android · Managed — Unavailable · Requires the desktop client.<br>macOS, Windows, Linux — Requires setup · Requires an existing HTTPS session and your approval. |
 
@@ -163,17 +168,6 @@ Cielo 0.10.0 · 108 entries. Platform differences appear in the cells. For a sho
 | Drag-and-drop file transfer | Unavailable | Unavailable |
 | JetKVM OS Services terminal | Unavailable | Unavailable |
 | Vendor cloud sign-in | Unavailable | Unavailable |
-
-### Development build only
-
-[Compare the preview with the latest release](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&release=preview&release2=0.10.0&diff=1).
-| Feature | Comet Pro GL-RM10 | Original JetKVM |
-| --- | --- | --- |
-| Choose between linked LAN and Tailscale addresses | Requires setup · Verify each HTTPS address separately. | Requires setup · Verify each HTTPS address separately. |
-| Paste, preview and cancel local typing | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
-| Automatic streaming and presets | Requires setup · Automatic mode needs live video statistics and permission to change shared quality. | Requires setup · Automatic mode needs live video statistics and permission to change shared quality. |
-| Copy text from a screen selection (offline English OCR) | Supported | Supported |
-| Basic and advanced settings | Supported | Supported |
 <!-- compatibility:end -->
 
 ## Connections and controls

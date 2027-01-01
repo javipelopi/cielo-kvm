@@ -1,6 +1,6 @@
 # Cielo KVM privacy policy
 
-Effective December 29, 2026. This policy covers Cielo KVM for Android, macOS, Windows and Linux, maintained by [javipelopi](https://github.com/javipelopi).
+Effective December 29, 2026. Updated January 1, 2027. This policy covers Cielo KVM for Android, macOS, Windows and Linux, maintained by [javipelopi](https://github.com/javipelopi).
 
 ## What leaves your device
 

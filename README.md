@@ -2,7 +2,7 @@
 
 Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS, Windows or Linux. You can keep both computers open side by side, use a different keyboard layout for each and switch between them without signing out. Connect over your local network or Tailscale.
 
-[Download 0.10.0](https://github.com/javipelopi/cielo-kvm/releases/latest) · [User guide](docs/guide.md) · [Check your model](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [Hardware fundraiser](https://gofund.me/c6227bfb9) · [Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
+[Download the latest release](https://github.com/javipelopi/cielo-kvm/releases/latest) · [User guide](docs/guide.md) · [Check your model](docs/compatibility.md) · [Build and test](DEVELOPMENT.md) · [Desktop packages](mac/README.md) · [Hardware fundraiser](https://gofund.me/c6227bfb9) · [Buy Me a Coffee](https://buymeacoffee.com/javipelopi)
 
 ![Cielo KVM connection screen in the HTTPS-only build](docs/desktop.png)
 
@@ -10,27 +10,26 @@ Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS
 
 1. Install the [app for your device](https://github.com/javipelopi/cielo-kvm/releases/latest). If you don't have a KVM handy, open the sliders on the connection screen and choose **Testing assistant**. You can practice moving the pointer and try simulated video, virtual media and power controls.
 2. Connect the remote computer's HDMI output and USB data port to the KVM. On a Comet Pro, select **WebRTC (FEC)** in its web console. On a JetKVM, finish the local setup first.
-3. Enter the KVM address or choose a saved device in **My KVMs**. Cielo checks only the address you give it. Under **Connection**, you can pick the model yourself and switch between your LAN and Tailscale lists. Choose **Set up step by step** if you'd like a walkthrough.
+3. Enter the KVM address or choose a saved device in **My KVMs**. Cielo checks the address you enter or both verified addresses of a linked device. Under **Connection**, you can pick the model yourself and switch between your LAN and Tailscale lists. Choose **Set up step by step** if you'd like a walkthrough.
 4. In **Remote computer**, choose the operating system and keyboard layout of the computer you're controlling. If you're using your phone to connect to a Windows PC with a US keyboard, choose Windows and US. You can change these later by selecting the session title.
 5. Select **Connect**. Check the HTTPS certificate fingerprint the first time you connect. Only JetKVM accepts an explicit `http://` address, and Cielo asks you to confirm it. HTTP leaves your login and signaling traffic unencrypted.
 6. Check the model and address, then select **Sign in**. If your JetKVM allows access without a password, leave that field blank. On Android, you can unlock a saved password with biometrics.
 
 To use Cielo in English, Spanish, German or French, select the globe on the connection screen or open **Settings → Interface language**. Changing the language leaves the remote keyboard layout alone.
 
-## In development
+## What’s new in 0.11.0
 
 - [Link LAN and Tailscale addresses](docs/guide.md#use-lan-and-tailscale-for-the-same-computer) to choose a verified connection automatically and share pointer profiles.
 - Pick a [streaming mode](docs/controls.md#choose-a-streaming-mode) or let Cielo adapt to changes in packet loss and jitter.
 - [Preview clipboard text](docs/clipboard.md) before typing it remotely, or select part of the video to copy text with offline English OCR.
 - Find common controls first and expand **Advanced settings** for detailed options. Search can reveal a hidden control.
+- [Compare features](https://cielokvm.com/compatibility/) by KVM model, firmware, Cielo version and platform. In the app, choose **More → Compatibility**.
 
-These changes are in the development build. The download above still points to the stable release.
+## Update Cielo
 
-## What’s new in 0.10.0
+If you have Cielo 0.10.0 or later, you can update from inside the app. Open the sliders on the connection screen or go to **Settings** during a session. Choose **Cielo updates → Check for updates**. When an update is available, save your work and select **Update and restart**. This closes all sessions.
 
-You can now install the next stable release from inside Cielo. Open the sliders on the connection screen or go to **Settings** during a session. Choose **Cielo updates → Check for updates**. When an update is available, save your work and select **Update and restart**. This closes all sessions.
-
-If you're using 0.9.0 or earlier, [install 0.10.0](docs/guide.md#install-the-client) first. On Android, keep your current app installed. On desktop, extract the full ZIP to a writable location and keep the original app or folder name. [How updates work](docs/guide.md#update-cielo)
+If you're using 0.9.0 or earlier, [install the latest release](docs/guide.md#install-the-client). On Android, keep your current app installed. On desktop, extract the full ZIP to a writable location and keep the original app or folder name. [How updates work](docs/guide.md#update-cielo)
 
 ## Everyday use
 

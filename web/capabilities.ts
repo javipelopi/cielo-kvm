@@ -44,7 +44,7 @@ const capabilityCatalog = [
   capability("connection.approval",["Access approval","Aprobación de acceso","Zugriffsfreigabe","Autorisation d’accès"],"Approve the request on the Comet.",false),
   capability("connection.passwordless",["Passwordless sign-in","Acceso sin contraseña","Anmeldung ohne Passwort","Accès sans mot de passe"],false,"Enable passwordless local access on the KVM."),
   capability("connection.recovery",["Automatic reconnection","Reconexión automática","Automatisch neu verbinden","Reconnexion automatique"]),
-  capability("connection.linked",["Choose between linked LAN and Tailscale addresses","Elegir entre direcciones vinculadas de LAN y Tailscale","Zwischen verknüpften LAN- und Tailscale-Adressen wählen","Choix entre adresses LAN et Tailscale associées"],"Verify each HTTPS address separately.",undefined,"client","preview"),
+  capability("connection.linked",["Choose between linked LAN and Tailscale addresses","Elegir entre direcciones vinculadas de LAN y Tailscale","Zwischen verknüpften LAN- und Tailscale-Adressen wählen","Choix entre adresses LAN et Tailscale associées"],"Verify each HTTPS address separately.",undefined,"client","0.11.0"),
   capability("connection.guide",["Guided setup","Configuración guiada","Einrichtungsassistent","Configuration guidée"],true,true,"client"),
 
   capability("input.pointer",["Absolute pointer","Puntero absoluto","Absoluter Mauszeiger","Pointeur absolu"]),
@@ -62,7 +62,7 @@ const capabilityCatalog = [
   capability("input.shortcuts",["Custom shortcut bars","Barras de atajos personalizadas","Eigene Tastenkürzelleisten","Barres de raccourcis personnalisées"],true,true,"client"),
   capability("input.sequence",["Sequences of up to 16 shortcuts","Secuencias de hasta 16 atajos","Folgen mit bis zu 16 Kürzeln","Séquences de 16 raccourcis maximum"],true,true,"client"),
   capability("input.profiles",["Target OS and BIOS profiles","Perfiles del sistema remoto y BIOS","Zielsystem- und BIOS-Profile","Profils du système distant et du BIOS"],true,true,"client"),
-  capability("input.clipboard",["Paste, preview and cancel local typing","Pegar, revisar y cancelar la escritura local","Einfügen, prüfen und lokale Eingabe abbrechen","Coller, vérifier et annuler la saisie locale"],"The selected layout must support each character.",undefined,"client","preview"),
+  capability("input.clipboard",["Paste, preview and cancel local typing","Pegar, revisar y cancelar la escritura local","Einfügen, prüfen und lokale Eingabe abbrechen","Coller, vérifier et annuler la saisie locale"],"The selected layout must support each character.",undefined,"client","0.11.0"),
   capability("input.text",["Send text as keystrokes","Enviar texto como pulsaciones","Text als Tastendrücke senden","Envoyer du texte par frappes"],"Choose a keymap on the Comet.","The selected layout must support each character."),
   capability("input.keymap",["Firmware text keymap","Mapa de texto del firmware","Textbelegung der Firmware","Disposition du micrologiciel"],true,false),
 
@@ -81,13 +81,13 @@ const capabilityCatalog = [
   capability("video.record",["Silent WebM clips","Clips WebM sin sonido","WebM-Clips ohne Ton","Clips WebM sans son"],"Requires a VP8 encoder. Up to 30 seconds or 12 MiB.",undefined,"client"),
   capability("audio.listen",["Listen to the target","Escuchar el equipo remoto","Ton des Zielgeräts","Écouter le son distant"],"Send audio over HDMI.","Enable USB audio and select it on the target."),
   capability("audio.microphone",["Forward microphone","Compartir micrófono","Mikrofon weiterleiten","Transmettre le micro"],"Allow microphone access and select the USB microphone on the target."),
-  capability("video.adaptive",["Automatic streaming and presets","Transmisión automática y modos predefinidos","Automatische Übertragung und Voreinstellungen","Diffusion automatique et préréglages"],"Automatic mode needs live video statistics and permission to change shared quality.",undefined,"device","preview"),
+  capability("video.adaptive",["Automatic streaming and presets","Transmisión automática y modos predefinidos","Automatische Übertragung und Voreinstellungen","Diffusion automatique et préréglages"],"Automatic mode needs live video statistics and permission to change shared quality.",undefined,"device","0.11.0"),
   capability("video.camera",["Forward camera","Compartir cámara","Kamera weiterleiten","Transmettre la caméra"],"Requires GL-RM10 firmware 1.10.0 or later and WebRTC (FEC).","Enable the USB camera. The target selects the MJPEG format."),
   capability("video.lens",["Camera choice and quality","Cámara y calidad","Kamera und Qualität","Caméra et qualité"],"Grant camera access. Only devices exposed by the client appear."),
   capability("video.orientation",["Rotate camera with phone","Girar la cámara con el móvil","Kamera mit dem Telefon drehen","Rotation de la caméra avec le téléphone"],"Requires camera forwarding.","Requires camera forwarding.","android"),
   capability("video.privacy",["Hide the local HDMI monitor","Ocultar el monitor HDMI local","Lokalen HDMI-Monitor ausblenden","Masquer l’écran HDMI local"],"Requires a compatible HDMI passthrough output.",false),
 
-  capability("display.localOcr",["Copy text from a screen selection (offline English OCR)","Copiar texto de una selección (OCR sin conexión en inglés)","Text aus Bildausschnitt kopieren (englische Offline-Texterkennung)","Copier le texte d’une sélection (OCR hors ligne en anglais)"],true,true,"client","preview"),
+  capability("display.localOcr",["Copy text from a screen selection (offline English OCR)","Copiar texto de una selección (OCR sin conexión en inglés)","Text aus Bildausschnitt kopieren (englische Offline-Texterkennung)","Copier le texte d’une sélection (OCR hors ligne en anglais)"],true,true,"client","0.11.0"),
   capability("display.ocr",["Read on-screen text (OCR)","Leer texto de la pantalla (OCR)","Bildschirmtext lesen (OCR)","Lire le texte à l’écran (OCR)"],"Requires a recognition engine on the KVM.","console"),
   capability("display.brightness",["Built-in screen brightness","Brillo de la pantalla integrada","Helligkeit des internen Displays","Luminosité de l’écran intégré"],false,true),
   capability("display.rotation",["Rotate built-in screen","Girar la pantalla integrada","Internes Display drehen","Rotation de l’écran intégré"],false,true),
@@ -136,7 +136,7 @@ const capabilityCatalog = [
   capability("client.languages",["English, Spanish, German and French","Inglés, español, alemán y francés","Englisch, Spanisch, Deutsch und Französisch","Anglais, espagnol, allemand et français"],true,true,"client"),
   capability("client.search",["Search More and Settings","Buscar en Más y Ajustes","Suche in Mehr und Einstellungen","Recherche dans Plus et Réglages"],true,true,"client","0.8.3-final"),
   capability("client.backup",["Transfer settings without passwords","Transferir ajustes sin contraseñas","Einstellungen ohne Passwörter übertragen","Transférer les réglages sans les mots de passe"],true,true,"client"),
-  capability("client.advanced",["Basic and advanced settings","Ajustes básicos y avanzados","Grundlegende und erweiterte Einstellungen","Paramètres de base et avancés"],true,true,"client","preview"),
+  capability("client.advanced",["Basic and advanced settings","Ajustes básicos y avanzados","Grundlegende und erweiterte Einstellungen","Paramètres de base et avancés"],true,true,"client","0.11.0"),
   capability("client.update",["Update from Cielo","Actualizar desde Cielo","Aus Cielo aktualisieren","Mettre à jour depuis Cielo"],true,true,"client","0.10.0"),
   capability("client.mcp",["Local MCP access","Acceso MCP local","Lokaler MCP-Zugriff","Accès MCP local"],"Requires an existing HTTPS session and your approval.",undefined,"desktop"),
 
@@ -169,7 +169,7 @@ const CieloCapabilities = (() => {
   ] as const;
   const clients = {apk:"Android · GitHub APK",play:"Android · Google Play",managed:"Android · Managed",macos:"macOS",windows:"Windows",linux:"Linux"};
   // Explicit order keeps a final build distinct from the beta with the same version number.
-  const releases = ["0.10.0","0.9.0","0.8.3-final","0.8.3"];
+  const releases = ["0.11.0","0.10.0","0.9.0","0.8.3-final","0.8.3"];
   const guided = {
     connect:"connection.direct", pointer:"input.pointer", keyboard:"input.keyboard",
     dex:"client.dex", pen:"client.pen", windows:"client.sessions", camera:"video.camera",
@@ -220,7 +220,9 @@ const CieloCapabilities = (() => {
     const clientKnown=android || ctx.client==="desktop" || Object.hasOwn(clients,ctx.client);
     const preview=ctx.release==="preview" && builds.includes(ctx.release);
     const current=preview ? 0 : releases.indexOf(ctx.release);
-    const rule=preview && id==="input.text" ? f.jet : provider ? f[provider] : f.gl;
+    // Comet gained the same local typing option as JetKVM in 0.11.0.
+    const localTyping=id==="input.text" && current>=0 && current<=releases.indexOf("0.11.0");
+    const rule=localTyping ? f.jet : provider ? f[provider] : f.gl;
     let status:CapabilityStatus=rule===true?"supported":rule===false?"unavailable":rule==="console"?"console":rule==="unknown"?"unknown":"conditional";
     let reason=status==="conditional"?String(rule):status==="console"?"Open More → Local console. Options vary by firmware.":"";
     // Eligibility is limited by driver operations and client build. A response

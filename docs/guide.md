@@ -1,19 +1,19 @@
-# Cielo KVM 0.10.0 user guide
+# Cielo KVM 0.11.0 user guide
 
 The phone or computer running Cielo is your **client**. The computer you want to control is the **target**. Connect the target to a GL.iNet Comet Pro GL-RM10 or an original JetKVM, then open Cielo on Android, macOS, Windows or Linux.
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.10.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.10.0).
+On Android 9 or later, install `Cielo-KVM-0.11.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.11.0).
 
 Keep Android System WebView up to date.
 
-If you already have 0.7.0, 0.8.x or 0.9.0, install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+If you already have 0.7.0, 0.8.x, 0.9.0 or 0.10.0, install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
 
 **Moving from Android 0.4.0–0.6.0**
 
 1. Keep the previous app installed. Write down your KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.10.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.11.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. Once the new app works, you can uninstall the old one. Check the version in Android's app info first. Uninstalling an app deletes its local data.
 
@@ -21,7 +21,7 @@ On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad
 
 ## Update Cielo
 
-Open the sliders on the connection screen, then choose **Cielo updates**. During a session, use **Settings → Cielo updates**. You can also search for “updates” in **More** or **Settings**. If you're on 0.9.0 or earlier, get the first build with this option from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest).
+Open the sliders on the connection screen, then choose **Cielo updates**. During a session, use **Settings → Cielo updates**. You can also search for “updates” in **More** or **Settings**. If you're on 0.9.0 or earlier, download the latest release from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest).
 
 Choose **Check for updates**. If a newer version is available, save your work and select **Update and restart**. This ends all Cielo sessions. Keep Cielo open until the update starts.
 
@@ -51,7 +51,7 @@ For guided setup, choose **Set up step by step** on a fresh installation. You ca
 
 1. To try the keyboard, camera or microphone before connecting a KVM, tap the sliders on the connection screen and choose **Testing assistant**.
 2. Connect the target’s HDMI output to the KVM and plug the KVM’s USB control cable into a data port on the target. On Comet Pro, select **WebRTC (FEC)**. Camera forwarding requires compatible 1.10-series firmware. On JetKVM, complete local setup first. Cielo targets version 0.5.12.
-3. If you use Tailscale, connect it on your phone or computer. Enter the KVM's private IP address or hostname. Cielo checks only this address.
+3. If you use Tailscale, connect it on your phone or computer. Enter the KVM's private IP address or hostname. If you link LAN and Tailscale addresses later, Cielo can check both verified addresses when you connect.
 4. Open **Remote computer** to choose Mac, Windows, Android, Linux, iPad or BIOS. Use the keyboard layout configured on that device. The title at the top of a session and the system button on the virtual keyboard open the same picker.
 5. Select **Connect**. If **Auto** can’t identify the KVM, choose the model under **Connection**.
    - For HTTPS, compare the certificate fingerprint with one from a trusted device. Investigate any unexpected change before forgetting a device.
@@ -78,7 +78,7 @@ For guided setup, choose **Set up step by step** on a fresh installation. You ca
 
 [Check your KVM](https://cielokvm.com/compatibility/) before connecting. Pick the model, KVM software version, Cielo version and client. To see what an update changes, select the same model twice, change just one version and turn on **Only differences**.
 
-In builds with the searchable **More → Compatibility** panel, select **This session** to see what the connected KVM reports. Choose **Check again** after changing a setting or accessory. If a check times out, Cielo leaves the result unconfirmed. Selecting another model in this panel only previews its features. It never changes the active connection.
+Open **More → Compatibility** and select **This session** to see what the connected KVM reports. Choose **Check again** after changing a setting or accessory. If a check times out, Cielo leaves the result unconfirmed. Selecting another model in this panel only previews its features. It never changes the active connection.
 
 To practice offline, tap the sliders on the connection screen and open **Testing assistant**. To check a real KVM, connect to it and choose **Settings → Testing assistant**.
 

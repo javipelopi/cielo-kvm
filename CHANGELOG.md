@@ -1,11 +1,13 @@
 # Cielo KVM changes
 
-## Unreleased
+## 0.11.0 · 2027-01-01
 
 - Link a KVM’s LAN and Tailscale addresses and use one name, keyboard layout and set of pointer profiles. Cielo verifies each address separately.
 - Choose a streaming preset or let Cielo adjust shared quality during the session with your permission.
 - Preview pasted text, check the keyboard layout and control typing speed. Copy text from a selected area using offline English OCR.
 - Expand **Advanced settings** for detailed options in Settings, More and Video and display. Search still finds the controls inside.
+- Compare features in **More → Compatibility** and on [cielokvm.com](https://cielokvm.com/compatibility/). The testing assistant can include the exact KVM model, firmware and Cielo version in hardware reports.
+- Android build 17 keeps the same package and signing certificate as 0.7.0 through 0.10.0.
 
 ## 0.10.0 · 2026-12-31
 
