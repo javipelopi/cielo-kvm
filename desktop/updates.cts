@@ -13,6 +13,8 @@ const options = {redirect: "manual", credentials: "omit", headers: {"User-Agent"
 type Asset = {version: string; name: string; size: number; digest: string; url: string};
 type Progress = (written: number, total: number) => void;
 
+export class UpdateVerificationError extends Error {}
+
 function targetFor(platform: string, arch: string) {
   if (platform === "darwin" && (arch === "arm64" || arch === "x64")) return "macOS-" + arch;
   if (platform === "linux" && arch === "x64") return "Linux-x64";
@@ -82,7 +84,12 @@ async function json(response: Response) {
 
 async function save(asset: Asset, file: string, progress: Progress, signal: AbortSignal) {
   const proof = new URL("updates.sigstore.json", asset.url);
-  provenance.verifyProvenance(await json(await archive(proof.href, signal)), asset.name, asset.digest);
+  const bundle = await json(await archive(proof.href, signal));
+  try {
+    provenance.verifyProvenance(bundle, asset.name, asset.digest);
+  } catch (cause) {
+    throw new UpdateVerificationError("Release verification failed", {cause});
+  }
   const hash = createHash("sha256");
   let written = 0, percent = 0;
   const stream = await fs.promises.open(file, "wx", 0o600);
@@ -100,7 +107,7 @@ async function save(asset: Asset, file: string, progress: Progress, signal: Abor
     }
   } finally { await stream.close(); }
   if (written !== asset.size || hash.digest("hex") !== asset.digest)
-    throw Error("Download verification failed");
+    throw new UpdateVerificationError("Download verification failed");
 }
 
 // Only our packaged executable in its own folder can be replaced. Hold no

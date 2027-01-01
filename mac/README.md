@@ -19,7 +19,13 @@ Apple hasn’t notarized the ad hoc signed Mac builds. The Windows build has no 
 
 ## Update the app
 
-In builds with **Cielo updates**, open the sliders on the connection screen and select **Cielo updates → Check for updates → Update and restart**. Keep the default app folder name and put the app in a writable location. Cielo closes all windows, replaces the app and reopens it. A hidden folder next to the app keeps the original installation and any locally modified copies as backups. Saved devices and settings stay in the normal user profile.
+**Updating from 0.12.0 or earlier** requires a manual install. Versions 0.10.0 through 0.12.0 can find a new release but reject its signature. The fix takes effect once you install a version newer than 0.12.0.
+
+1. Download the ZIP for your system and processor from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest). Extract it in a separate folder.
+2. Finish any transfers, save your work and quit Cielo. Move the old app or folder somewhere safe.
+3. Put the extracted `Cielo KVM.app` (macOS) or the entire `Cielo KVM` folder (Windows and Linux) in its place. Open it and check the installed version in **Cielo updates**. Your devices and settings stay in your user profile.
+
+For subsequent updates, open the sliders on the connection screen and select **Cielo updates → Check for updates → Update and restart**. Keep the default app folder name and put the app in a writable location. Cielo closes all windows, replaces the app and reopens it. A hidden folder next to the app keeps the original installation and any locally modified copies as backups.
 
 ## Connect to a KVM
 
@@ -58,7 +64,7 @@ Use the system save dialog to export PNG screenshots, WebM recordings, and binar
 
 To build distribution archives, install Go 1.24 or later. The standalone helper uses only the Go standard library. Run `(cd updater && go test ./...)` from the repository root to exercise staging, relaunch and rollback. The packaging script also checks the actual release archives with this helper.
 
-Install Rust stable through rustup and Node.js 22 or later with npm. Network tests use OpenSSL to generate temporary certificates. From the `mac/` directory, compile the shared client, install dependencies, run the tests and launch the app.
+Install Rust stable through rustup and Node.js 24 LTS (24.15.0 or later in that series) with npm. See `package.json` for other supported Node.js versions. Network tests use OpenSSL to generate temporary certificates. From the `mac/` directory, compile the shared client, install dependencies, run the tests and launch the app.
 
 ```sh
 bash ../tools/compile.sh

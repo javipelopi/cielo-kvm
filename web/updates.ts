@@ -4,7 +4,7 @@
 const AppUpdates = (() => {
   type Action = "updateInfo" | "checkUpdate" | "downloadUpdate" | "openStore";
   let info: Replies["updateInfo"] | undefined, latest: Replies["checkUpdate"] | undefined;
-  let pending: Action | undefined, failed: Action | undefined;
+  let pending: Action | undefined, failed: Action | "verification" | undefined;
   let restarting = false, percent: number | undefined;
 
   function offer() {
@@ -39,6 +39,11 @@ const AppUpdates = (() => {
         case "openStore": await request(action); break;
         case "downloadUpdate": {
           const result = await request(action);
+          if (result.verificationFailed) {
+            failed = "verification";
+            latest = undefined;
+            break;
+          }
           restarting = !result.cancelled;
           if (result.cancelled && info?.channel === "play") latest = undefined;
           break;
@@ -110,6 +115,8 @@ const AppUpdates = (() => {
       else if (failed === "checkUpdate") status(tr("No se pudo buscar la actualización. Comprueba la conexión o inténtalo más tarde."));
       else status(tr("Google Play no puede actualizar Cielo desde aquí. Busca la actualización en la tienda."));
       if (failed !== "openStore") action("openStore", tr("Abrir Google Play"), "external");
+    } else if (failed === "verification") {
+      status(tr("Cielo no ha podido verificar la actualización. Sigues usando la versión instalada. Vuelve a buscar actualizaciones más tarde."));
     } else if (failed === "checkUpdate") {
       status(tr("No se pudo buscar la actualización. Comprueba la conexión o inténtalo más tarde."));
     } else if (latest?.available) {

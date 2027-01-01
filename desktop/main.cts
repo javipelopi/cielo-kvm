@@ -19,7 +19,7 @@ function tr(text: string, ...args: string[]) {
 }
 const translateDesktop: (key: LabelKey, language: DesktopLanguage) => string = require("./agent-labels.js");
 const {openAgent}: typeof import("./agents.cjs") = require("./agents.cjs");
-const {DesktopUpdates}: typeof import("./updates.cjs") = require("./updates.cjs");
+const {DesktopUpdates, UpdateVerificationError}: typeof import("./updates.cjs") = require("./updates.cjs");
 type Connection = InstanceType<typeof Link>;
 type LocalAgent = Awaited<ReturnType<typeof openAgent>>;
 let pins: InstanceType<typeof Pins>;
@@ -363,15 +363,20 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
       case "updateInfo": return updates.info();
       case "checkUpdate": return updates.check();
       case "downloadUpdate": {
-        const result = await updates.install((written, total) => emit("updateProgress", written, total),
-          () => !exiting && !Array.from(sessions.values()).some(s => s.transferring()));
+        try {
+          await updates.install((written, total) => emit("updateProgress", written, total),
+            () => !exiting && !Array.from(sessions.values()).some(s => s.transferring()));
+        } catch (err) {
+          if (err instanceof UpdateVerificationError) return {cancelled:true, verificationFailed:true};
+          throw err;
+        }
         // All windows use this installation. Stop their devices and sessions
         // before leaving the actual swap and relaunch to the waiting helper.
         setImmediate(async () => {
           await Promise.allSettled(Array.from(sessions.values(), s => s.close()));
           app.exit(0);
         });
-        return result;
+        return {};
       }
       case "cameraSensor": case "vibrate": return;
       case "layout": win.webContents.setIgnoreMenuShortcuts?.(a.show === true); return;

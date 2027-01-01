@@ -25,7 +25,9 @@ To use Cielo in English, Spanish, German or French, select the globe on the conn
 
 ## Update Cielo
 
-If you have Cielo 0.10.0 or later, you can update from inside the app. Open the sliders on the connection screen or go to **Settings** during a session. Choose **Cielo updates → Check for updates**. When an update is available, save your work and select **Update and restart**. This closes all sessions.
+**Desktop versions 0.10.0 through 0.12.0** can find an update but reject its signature. [Install the next desktop release manually](mac/README.md#update-the-app). Your saved devices and settings stay in your profile.
+
+On Android 0.10.0 or later and newer desktop builds, open the sliders on the connection screen or go to **Settings** during a session. Choose **Cielo updates → Check for updates**. When an update is available, save your work and select **Update and restart**. This closes all sessions.
 
 If you're using 0.9.0 or earlier, [install the latest release](docs/guide.md#install-the-client). On Android, keep your current app installed. On desktop, extract the full ZIP to a writable location and keep the original app or folder name. [How updates work](docs/guide.md#update-cielo)
 

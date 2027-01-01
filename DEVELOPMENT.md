@@ -83,7 +83,7 @@ Run `node --test tests/display-profiles.test.cjs` for the timing, audio and matc
 
 ## Run the tests
 
-After building the APK, install Node.js 22 or later, npm, a JDK, OpenSSL, Python 3.10 or later, aiohttp, Playwright and Chromium. Set `CHROME_BIN` to the local browser executable if it differs from the path below. The network tests use temporary certificates and simulated devices on loopback. The Java test harness downloads a JSON library from Maven Central and verifies its SHA-256 digest.
+After building the APK, install a Node.js version supported by [the desktop dependencies](mac/package.json), npm, a JDK, OpenSSL, Python 3.10 or later, aiohttp, Playwright and Chromium. Set `CHROME_BIN` to the local browser executable if it differs from the path below. The network tests use temporary certificates and simulated devices on loopback. The Java test harness downloads a JSON library from Maven Central and verifies its SHA-256 digest.
 
 ```bash
 (cd mac && npm ci --ignore-scripts)

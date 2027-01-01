@@ -21,6 +21,8 @@ On a computer, see the [desktop guide](../mac/README.md). macOS may block the ad
 
 ## Update Cielo
 
+**Using desktop 0.10.0 through 0.12.0?** A signature verification error can stop the update before the ZIP downloads. Follow the [manual desktop update steps](../mac/README.md#update-the-app). This issue doesn’t affect Android.
+
 Open the sliders on the connection screen, then choose **Cielo updates**. During a session, use **Settings → Cielo updates**. You can also search for “updates” in **More** or **Settings**. If you're on 0.9.0 or earlier, download the latest release from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest).
 
 Choose **Check for updates**. If a newer version is available, save your work and select **Update and restart**. This ends all Cielo sessions. Keep Cielo open until the update starts.
