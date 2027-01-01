@@ -21,9 +21,10 @@ const AudioDevices = (() => {
   let output="", route="", routes:AudioRouteState | undefined;
   let panelUpdate:(()=>void) | undefined, removeChecks:(()=>void) | undefined;
   let stopTone:(()=>void) | undefined, probe:MediaStream | undefined;
-  let selecting:{channel:Channel} | undefined, waiting:((ok:boolean)=>void) | undefined;
-  let blocked=false, unavailable=false, watching=false, reconnect=false, sinkChange=0;
-  const requested = () => !!(want.mic || want.speaker || testing || selecting);
+  const selecting=new Map<Channel,object>();
+  let attaching:Promise<boolean> | undefined, waiting:((ok:boolean)=>void) | undefined;
+  let blocked=false, unavailable=false, watching=false, reconnect=false, pendingFocus=false, sinkChange=0;
+  const requested = () => !!(want.mic || want.speaker || testing || selecting.size);
   const ready = () => !route || (routes?.status==="active" && routes.current===route && routes.selected===route);
   const description = () => {
     if (routes?.status==="busy") return tr("Otra llamada o ventana controla el audio de Android.");
@@ -37,7 +38,7 @@ const AudioDevices = (() => {
     return [kinds[d.kind],d.label].filter(Boolean).join(" · ");
   }
   function guardTrack(track:MediaStreamTrack) {
-    if (blocked) track.enabled=false;
+    if (blocked || pendingFocus) track.enabled=false;
   }
   function gate(value:boolean, interrupted=false) {
     if (value===blocked) return;
@@ -46,6 +47,7 @@ const AudioDevices = (() => {
     if (track && value) track.enabled=false;
     // A Bluetooth disconnection must not turn the phone into a speakerphone.
     $("sound").volume=value || unavailable ? 0 : 1;
+    if (want.mic || want.speaker) queueMicrotask(renderTools);
     if (value && interrupted) {
       stopTone?.();
       if (testing && panelUpdate) restartChecks();
@@ -57,7 +59,9 @@ const AudioDevices = (() => {
     if (route && held) {
       const ok=ready();
       const lost=!blocked && !ok;
-      if (lost) reconnect=true;
+      // The device can disappear during the initial handshake, when the
+      // old microphone is already gated. Retry that recorder on recovery too.
+      if (lost || (!ok && state.status!=="pending" && want.mic)) reconnect=true;
       gate(!ok,lost);
       if (ok && reconnect) {
         reconnect=false;
@@ -71,33 +75,40 @@ const AudioDevices = (() => {
   function release() {
     if (!held && !watching) return;
     post("releaseAudioRoute");
-    ++selection;
-    waiting?.(false);
-    held=watching=reconnect=false;
+    cancelConnection();
+    held=watching=reconnect=pendingFocus=false;
     routes=undefined;
     gate(false);
     if (panelUpdate && hasNative()) void loadRoutes();
   }
   function sync() {
-    if (blocked) {
+    if (!want.mic) pendingFocus=false;
+    if (blocked || pendingFocus) {
       const track=mic()?.getAudioTracks()[0];
       if (track) guardTrack(track);
     }
     if (!requested() && (held || (watching && !panelUpdate))) release();
   }
   function cancelPending(k:Channel) {
-    if (selecting?.channel!==k) return false;
-    ++selection;
-    selecting=undefined;
-    waiting?.(false);
+    if (!selecting.delete(k)) return false;
+    if (!requested()) cancelConnection();
     renderTools();
     return true;
   }
-  async function acquire():Promise<boolean> {
-    if (!route || !hasNative()) return true;
-    if (held && ready()) return true;
-    if (waiting) return false;
+  function cancelConnection() {
+    ++selection;
+    attaching=undefined;
+    waiting?.(false);
+  }
+  function acquire():Promise<boolean> {
+    if (!route || !hasNative() || (held && ready())) return Promise.resolve(true);
+    // A single asynchronous SCO connection may serve two quick taps.
+    if (attaching) return attaching;
     const token=++selection;
+    attaching=connect(token).finally(()=>{ if (token===selection) attaching=undefined; });
+    return attaching;
+  }
+  async function connect(token:number):Promise<boolean> {
     held=true;
     gate(true);
     try {
@@ -117,13 +128,12 @@ const AudioDevices = (() => {
     }
   }
   async function prepare(k:Channel) {
-    if (selecting || waiting) return false;
-    const token=revision;
-    const attempt=selecting={channel:k};
+    const token=revision, attempt={};
+    selecting.set(k,attempt);
     if (route) renderTools();
     const ok=await acquire();
-    if (selecting!==attempt || token!==revision) return false;
-    selecting=undefined;
+    if (selecting.get(k)!==attempt || token!==revision) return false;
+    selecting.delete(k);
     if (!ok || (unavailable && k==="speaker")) {
       toast(description());
       renderTools();
@@ -168,7 +178,7 @@ const AudioDevices = (() => {
     arrow.title=k==="camera" ? tr("Elegir cámara") : k==="speaker" ? tr("Elegir altavoz") : tr("Elegir micrófono");
     arrow.setAttribute("aria-label",arrow.title);
     arrow.setAttribute("aria-haspopup","dialog");
-    if (selecting?.channel===k) toggle.classList.add("pending");
+    if (k!=="camera" && (selecting.has(k) || (want[k] && paused(k)))) toggle.classList.add("pending");
     group.append(toggle,arrow);
     return group;
   }
@@ -183,9 +193,8 @@ const AudioDevices = (() => {
   }
   function suspend() {
     ++revision;
-    ++selection;
-    selecting=undefined;
-    waiting?.(false);
+    selecting.clear();
+    cancelConnection();
     closePanel();
     stopTone?.();
     release();
@@ -214,9 +223,8 @@ const AudioDevices = (() => {
       },
       endTest() {
         testing=false;
-        if (!want.mic && !want.speaker && !selecting) {
-          ++selection;
-          waiting?.(false);
+        if (!requested()) {
+          cancelConnection();
           if (held) release();
         }
       }
@@ -232,7 +240,7 @@ const AudioDevices = (() => {
     if (chosen && !options.some(o=>o.id===chosen)) options.push({id:chosen,label:tr("Dispositivo desconectado")});
     for (const item of options) {
       const button=btn("",async()=>{
-        if (button.disabled || selecting || waiting) return;
+        if (button.disabled || selecting.size) return;
         button.disabled=true;
         try { await select(item.id); }
         finally { button.disabled=false; }
@@ -245,10 +253,22 @@ const AudioDevices = (() => {
     }
     return list;
   }
+  const paused=(k:Channel)=>blocked || (k==="speaker" ? unavailable : pendingFocus);
+  window.addEventListener("focus",()=>{
+    if (pendingFocus && ready()) void refreshInput();
+  });
   async function refreshInput() {
     // WebView can retain a recorder opened on the previous device. Never
     // unmute the old track while waiting for the replacement.
     if (!online || !want.mic) return;
+    // Reopening a recorder requires a focused Android window. An ordinary
+    // focus change never touches a working recorder.
+    pendingFocus=!document.hasFocus();
+    if (pendingFocus) {
+      renderTools();
+      toast(tr("Vuelve a esta ventana para reanudar el micro de los auriculares."));
+      return;
+    }
     if (demo) {
       testStreams.mic?.getTracks().forEach(t=>t.stop());
       delete testStreams.mic;
@@ -258,12 +278,12 @@ const AudioDevices = (() => {
   async function changeRoute(id:string) {
     restartChecks();
     const token=revision;
-    ++selection;
+    cancelConnection();
     reconnect=false;
     route=id;
     if (requested()) {
       if (id) {
-        if (!await acquire()) { if (token===revision) toast(description()); return; }
+        if (!await acquire()) { if (token===revision && route===id) toast(description()); return; }
       } else {
         release();
       }
@@ -293,6 +313,7 @@ const AudioDevices = (() => {
       output=id;
       unavailable=false;
       $("sound").volume=1;
+      renderTools();
     } catch { if (token===sinkChange) toast(description()); }
     panelUpdate?.();
   }
@@ -308,6 +329,7 @@ const AudioDevices = (() => {
           unavailable=missing;
           if (missing) {
             $("sound").volume=0;
+            renderTools();
             if (testing) restartChecks();
             stopTone?.();
             toast(description());
@@ -399,5 +421,5 @@ const AudioDevices = (() => {
       section.append(repair,el("p",tr("Vuelve a conectar los canales de audio activos. La imagen y la cámara siguen funcionando.")));
     }
   }
-  return {defaultOutput:()=>!route && !output,generation:()=>revision,reset,suspend,closePanel,panel,split,changed,prepare,cancelPending,sync,guardTrack,practiceTone};
+  return {paused,defaultOutput:()=>!route && !output,generation:()=>revision,reset,suspend,closePanel,panel,split,changed,prepare,cancelPending,sync,guardTrack,practiceTone};
 })();

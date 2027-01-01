@@ -52,6 +52,12 @@ window.CieloNative={
       const devices=[{id:"r1",kind:"bluetooth",label:"Test headset"}];
       const selected=op.device || "";
       const state={supported:true,devices,current:selected,selected,status:selected?"active":"auto"};
+      if (selected && window.deferBluetooth) {
+        return setTimeout(()=>{
+          receive("reply",op.id,{...state,current:"",status:"pending"},"");
+          window.connectHeadset=()=>receive("audioRoutesChanged",state);
+        },1);
+      }
       return setTimeout(()=>receive("reply",op.id,state,""),1);
     }
     const provider=op.host?.includes("jet")?"jet":"gl";
@@ -136,16 +142,24 @@ with sync_playwright() as pw:
     wait_until(first, "document.querySelectorAll('#audioPicker [aria-pressed=true]')[0]?.textContent.includes('Test headset')")
     assert not first.evaluate("want.mic || want.speaker || ops.some(a=>a.op==='selectAudioRoute')")
     first.click("#close")
+    first.evaluate("window.deferBluetooth=true")
     first.click("#t-mic")
-    wait_until(first, "want.mic && call.settings.mic")
-    first.evaluate("()=>{want.speaker=want.camera=true; return applyMedia()}")
+    wait_until(first, "typeof window.connectHeadset==='function'")
+    first.click("#t-speaker")
+    assert first.evaluate("!want.mic && !want.speaker && ops.filter(a=>a.op==='selectAudioRoute').length===1")
+    first.evaluate("()=>{window.deferBluetooth=false; connectHeadset()}")
+    wait_until(first, "want.mic && call.settings.mic && want.speaker && call.settings.speaker")
+    first.evaluate("()=>{want.camera=true; return applyMedia()}")
     first.evaluate("()=>receive('release')")
     assert first.evaluate("want.speaker && want.camera && want.mic && call.settings.mic")
     first.evaluate("""()=>receive('audioRoutesChanged',{supported:true,devices:[],selected:'r1',current:'',status:'missing'})""")
     assert first.evaluate("document.getElementById('sound').volume===0")
+    first.evaluate("()=>{document.hasFocus=()=>false}")
     first.evaluate("""()=>receive('audioRoutesChanged',{supported:true,devices:[{id:'r1',kind:'bluetooth',label:'Test headset'}],
       selected:'r1',current:'r1',status:'active'})""")
-    assert first.evaluate("document.getElementById('sound').volume===1 && call.reopened")
+    assert first.evaluate("document.getElementById('sound').volume===1 && !call.reopened && want.mic")
+    first.evaluate("()=>{document.hasFocus=()=>true; window.dispatchEvent(new Event('focus')); delete document.hasFocus}")
+    assert first.evaluate("call.reopened && want.mic")
     first.click("#pick-speaker")
     first.click("#repairAudio")
     wait_until(first, "call.repairs===1 && call.settings.camera && call.settings.mic && call.settings.speaker")

@@ -15,7 +15,7 @@ Both windows share saved KVMs, trusted certificates and preferences. If you chan
 
 Keep the call window visible while you work in the other window. If Android takes the call window off screen or turns off the display, Cielo switches off **Audio**, **Mic** and **Camera**. Turn them back on when you return.
 
-On Android 12 or later, pair your Bluetooth headset with the phone, then use the arrow beside **Audio** or **Mic** to select it under **Call audio**. Android pairs the speaker and microphone for calls. One Cielo window controls that choice at a time. On older versions, use the system sound settings if the headset is missing. [Test your audio](guide.md#test-the-audio-in-both-directions) before joining the meeting.
+On Android 12 or later, pair your Bluetooth headset with the phone, then use the arrow beside **Audio** or **Mic** to select it under **Call audio**. Android pairs the speaker and microphone for calls. One Cielo window controls that choice at a time. If the headset reconnects while you’re working in the other window, return to the call window so Cielo can reopen its mic. On older versions, use the system sound settings if the headset is missing. [Test your audio](guide.md#test-the-audio-in-both-directions) before joining the meeting.
 
 ## Add a home screen shortcut
 

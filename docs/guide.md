@@ -151,7 +151,7 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 
 ### Test the audio in both directions
 
-Open **Settings → Sound and microphone**. On desktop, choose the speaker and mic separately. **Find audio devices** briefly opens the mic to identify devices. On Android 12 and later, **Call audio** selects the speaker and matching microphone together. Connect Bluetooth headsets to the client. On older Android versions, check the system sound settings if a device is missing.
+Open **Settings → Sound and microphone**. On desktop, choose the speaker and mic separately. **Find audio devices** briefly opens the mic to identify devices. On Android 12 and later, **Call audio** selects the speaker and matching microphone together. Connect Bluetooth headsets to the client. The Bluetooth entry in the compatibility table refers to connecting to the KVM itself. On older Android versions, check the system sound settings if a device is missing.
 
 1. **Test speaker** plays a local tone. Turn off **Mic** in every session before choosing **Record and play back** for a private five-second test. Any call already using the mic can still hear you during the test.
 2. Turn on **Audio** and **Mic** in the toolbar and reopen **Sound and microphone**. Speak and watch the local mic level and sent packet count. Play a sound on the target and check the incoming level and received packets. When available, JetKVM also reports whether the target uses or mutes its USB mic. The meeting app can still select another device.

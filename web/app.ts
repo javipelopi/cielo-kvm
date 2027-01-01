@@ -990,7 +990,7 @@ function renderTools() {
   $("tools").replaceChildren(
     ...defs.filter(([k]) => k==="camera" || k==="mic" || k==="speaker" ? DeviceSupport.media(k) : true).map(([k, text, fn]) => {
       const media = k === "mic" || k === "camera" || k === "speaker" ? k : null;
-      const on = k === "keyboard" ? LiveKeyboard.enabled || !$("keys").hidden : !!media && !!actual[media];
+      const on = k === "keyboard" ? LiveKeyboard.enabled || !$("keys").hidden : !!media && !!actual[media] && (media==="camera" || !AudioDevices.paused(media));
       const b = btn("", fn, on ? "on" : media && want[media] ? "pending" : "");
       b.id = "t-" + k;
       b.innerHTML = icon(k === "keyboard" && LiveKeyboard.enabled ? "liveKeyboard" : k, !on && ["mic", "camera", "speaker"].includes(k));
