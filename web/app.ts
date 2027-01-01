@@ -1,6 +1,7 @@
 "use strict";
 // Known static IDs carry their real DOM types, including video and form controls.
 interface Controls {
+  liveInput: HTMLInputElement; liveReplacement: HTMLInputElement; liveResume: HTMLButtonElement;
   shortcutCapture: HTMLButtonElement; quickAt: HTMLButtonElement; host: HTMLInputElement; pass: HTMLInputElement; remember: HTMLInputElement;
   options: HTMLDetailsElement; connect: HTMLFormElement; remote: HTMLVideoElement;
   self: HTMLVideoElement; sound: HTMLAudioElement; space: HTMLCanvasElement;
@@ -296,6 +297,7 @@ function sync() {
     v = $("remote");
   const flip = $("flipLens").getBoundingClientRect();
   post("layout", {
+    ...LiveKeyboard.layout(r),
     flipX: flip.x - r.x, flipY: flip.y - r.y, flipSize: flip.width,
     show: $("shade").hidden && (demo || !!actual.video) && hid?.status() === "ready",
     x: r.x,
@@ -336,12 +338,13 @@ window.visualViewport?.addEventListener("resize", refitDisplay);
 // Only a small set of UI flags crosses a display change. No passwords,
 // tokens, pending key presses or capture permission decisions cross it.
 window.detachDisplay = function() {
-  if (busy || usbBusy || writingText || changingEDID || modalAction) return -1;
+  if (busy || usbBusy || writingText || changingEDID || modalAction || LiveKeyboard.busy) return -1;
   stopExtras();
   if (!online) return 0;
   const state = (demo ? 2 : 1) | (full ? 4 : 0) | (want.speaker && !demo ? 8 : 0)
     | (want.camera || want.mic ? 16 : 0);
   ++epoch;
+  LiveKeyboard.stop();
   CieloTuning.stop();
   keys?.releaseAll();
   hid?.stop();
@@ -442,7 +445,7 @@ function platformPicker(container: HTMLElement) {
   container.replaceChildren(...Object.keys(titles).map(os => {
     const chosen = os === targetOS;
     const b = btn(titles[os], () => {
-      if (busy || chosen) return;
+      if (busy || chosen || LiveKeyboard.blockInteraction()) return;
       selectOS(os, true);
       if (activeView === "settings") settings();
       else if (activeView === "targets") chooseTarget();
@@ -459,7 +462,7 @@ function activeLayout() {
   return !demo && draftLayout && Keys.layouts.includes(draftLayout) ? draftLayout : (opts[layoutKey()] || "ES");
 }
 function setLayout(code: string) {
-  if (!Keys.layouts.includes(code)) return;
+  if (!Keys.layouts.includes(code) || LiveKeyboard.blockInteraction()) return;
   if (!demo) {
     draftLayout=code;
     if (online) saveItem(profiles[profileKey()].host,provider,currentUser);
@@ -538,6 +541,7 @@ function translateMarkup() {
   for (const id of ["language","help","fit","expand","exit","quickLaunch"])
     $(id).title = $(id).getAttribute("aria-label") ?? "";
   keyboardClipboardControls();
+  LiveKeyboard.labels();
 }
 function applyLanguage() {
   translateMarkup();
@@ -583,6 +587,7 @@ function languagePicker() {
   section.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({preventScroll:true});
 }
 $("language").onclick = languagePicker;
+LiveKeyboard.init();
 translateMarkup();
 setupConnection();
 changeNet(net);
@@ -646,6 +651,7 @@ function sendShortcut(codes: string) {
     return;
   }
   post("vibrate");
+  if (LiveKeyboard.enabled) return LiveKeyboard.command(codes.split(" "));
   if (!keys.combo(codes.split(" "))) toast(tr("No se ha podido enviar el atajo."));
 }
 let symbolMode = false;
@@ -713,6 +719,7 @@ function drawKeys() {
   );
 }
 function keyboard(show = $("keys").hidden) {
+  if (show && LiveKeyboard.enabled && !LiveKeyboard.direct()) return;
   if (show) closeTrack();
   if (!show) { symbolMode = false; keys?.releaseAll(); symbolSize.disconnect(); $("rows").replaceChildren(); }
   $("keys").hidden = !show;
@@ -729,7 +736,9 @@ function physical(e: PhysicalKey, down: boolean) {
     return;
   }
   if (activeView && captureShortcutKey(e, down)) return;
-  if (!online || !keys || !hid || activeView || !e.code) return;
+  if (!online || !keys || !hid || activeView) return;
+  if (LiveKeyboard.enabled && LiveKeyboard.physical(e, down)) return;
+  if (!e.code) return;
 
   if (e.code === "Escape" && full) {
     if (down) focusMode(false);
@@ -855,10 +864,12 @@ function appEvent(type: string, ...args: unknown[]) {
     else if (full) focusMode(false);
     else if (!$("track").hidden) closeTrack();
     else if (!$("keys").hidden) keyboard(false);
+    else if (LiveKeyboard.enabled) LiveKeyboard.back();
     else exit();
   } else if (type === "physical" && typeof a === "string" && typeof b === "boolean") physical({ code: a, preventDefault() {} }, b);
-  else if (type === "release") keys?.releaseAll();
+  else if (type === "release") { LiveKeyboard.interrupt(); keys?.releaseAll(); }
   else if (type === "background" && online) {
+    LiveKeyboard.interrupt();
     if (activeView==="local-ocr" || activeView==="text") dismiss();
     stopExtras();
     keys?.releaseAll();
@@ -867,9 +878,9 @@ function appEvent(type: string, ...args: unknown[]) {
       applyMedia();
       toast(tr("Cámara y micro apagados al pasar a segundo plano."));
     }
-  } else if (type === "input" && online && hid && !activeView && typeof a === "string" && ["move", "button", "wheel"].includes(a))
-    CieloTuning.input(a,b,c);
-  else if (type === "zoom" && [a,b,c].every(Number.isFinite))
+  } else if (type === "input" && online && hid && !activeView && typeof a === "string" && ["move", "button", "wheel"].includes(a)) {
+    if (a!=="button" || c!==true || !LiveKeyboard.blockInteraction()) CieloTuning.input(a,b,c);
+  } else if (type === "zoom" && [a,b,c].every(Number.isFinite))
     $("plane").style.transform = "translate(" + b + "px," + c + "px) scale(" + a + ")";
   else if (type === "progress" && typeof a === "number" && typeof b === "number" && $("transfer"))
     $("transfer").textContent =
@@ -961,7 +972,7 @@ function renderTools() {
     .map((k) => icon(k))
     .join("");
   const defs: [string, string, () => unknown][] = [
-    ["keyboard", tr("Teclado"), () => keyboard()],
+    ["keyboard", tr("Teclado"), () => LiveKeyboard.enabled ? LiveKeyboard.toolbar() : keyboard()],
     ["speaker", tr("Audio"), () => toggleMedia("speaker")],
     ["mic", tr("Micro"), () => toggleMedia("mic")],
     ["camera", tr("Cámara"), () => toggleMedia("camera")],
@@ -972,11 +983,16 @@ function renderTools() {
   $("tools").replaceChildren(
     ...defs.filter(([k]) => k==="camera" || k==="mic" || k==="speaker" ? DeviceSupport.media(k) : true).map(([k, text, fn]) => {
       const media = k === "mic" || k === "camera" || k === "speaker" ? k : null;
-      const on = k === "keyboard" ? !$("keys").hidden : !!media && !!actual[media];
+      const on = k === "keyboard" ? LiveKeyboard.enabled || !$("keys").hidden : !!media && !!actual[media];
       const b = btn("", fn, on ? "on" : media && want[media] ? "pending" : "");
       b.id = "t-" + k;
       b.innerHTML = icon(k, !on && ["mic", "camera", "speaker"].includes(k));
       b.append(el("span", text));
+      if (k === "keyboard" && LiveKeyboard.enabled) {
+        b.title=tr("Traducción de teclado en directo");
+        b.setAttribute("aria-label",b.title);
+        b.classList.add("liveOn");
+      }
       b.setAttribute("aria-pressed", String(on));
       return b;
     }),
@@ -1115,11 +1131,13 @@ function start(test: boolean, listen = false) {
     if (keys===sessionKeys) {
       clipboardModifiers.clear();
       CieloTuning.reset();
+      LiveKeyboard.interrupt();
     }
   };
   keys.onChange = drawKeys;
   shortcuts();
   keyboard(false);
+  LiveKeyboard.start();
   update();
   sync();
   if (!test && jet() && call) {
@@ -1158,6 +1176,7 @@ async function exit() {
 function closeSession() {
   stopExtras();
   epoch++;
+  LiveKeyboard.stop();
   CieloTuning.stop();
   keys?.releaseAll();
   senseCamera(false);
@@ -1426,6 +1445,7 @@ function settings() {
   platformPicker(picker);
   section.append(picker);
   layoutPicker();
+  LiveKeyboard.settingsRow();
   row("edit", tr("Atajos de {0}", osName()), favorites.length === 1 ? tr("1 acción rápida") : tr("{0} acciones rápidas", favorites.length), editShortcuts);
   if (android) row("info", tr("Conectar un Android"), tr("HDMI y control por USB"), androidHelp);
   heading(tr("Sesión y ayuda"));

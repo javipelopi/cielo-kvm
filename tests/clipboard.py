@@ -6,6 +6,7 @@ from playwright.sync_api import expect, sync_playwright
 from clipboard_shortcuts import check_shortcuts
 from clipboard_ocr import check_ocr
 from clipboard_launch import check_launch
+from live_keyboard import check_live_keyboard
 
 assets = Path(__file__).resolve().parents[1] / "app/src/main/assets"
 
@@ -21,7 +22,7 @@ def check_keyboard(page, language):
           for (const area of [$("keys"), document.querySelector(".keyTools"), $("rows")]) {
             if (area.scrollWidth > area.clientWidth + 1) issues.push(area.id + " overflow");
           }
-          for (const id of ["layouts", "quickAt", "symbolKeys", "keyPaste", "keyCopy", "keyOS", "dismissKeys"]) {
+          for (const id of ["liveToggle", "layouts", "quickAt", "symbolKeys", "keyPaste", "keyCopy", "keyOS", "dismissKeys"]) {
             const b=$(id), r=b.getBoundingClientRect();
             if (r.width<24 || r.height<24 || r.left<0 || r.right>innerWidth+1 || r.top<0 || r.bottom>innerHeight+1 ||
                 !b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))) issues.push(id);
@@ -199,5 +200,6 @@ with sync_playwright() as pw:
     check_ocr(page)
     check_launch(page)
     check_shortcuts(page)
+    check_live_keyboard(page)
     assert not errors, errors
     browser.close()

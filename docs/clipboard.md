@@ -11,7 +11,9 @@ Use **Remote copy** and **Remote paste** under **Remote shortcuts** to move text
 | Paste local text on the remote computer | Ctrl + left Alt + V | Command + Option + V |
 | Copy text from the remote screen | Ctrl + left Alt + C | Command + Option + C |
 
-The shortcuts follow the device running Cielo. They work with the on-screen keyboard closed. While controlling the remote computer, Ctrl+C, Ctrl+V, Command+C, Command+V, Ctrl+Shift+C, Ctrl+Shift+V and AltGr still go to that computer. Use a custom shortcut to send a combination that Cielo reserves. See **More → Keys and shortcuts** for the local combinations.
+The shortcuts follow the device running Cielo. They work with the on-screen keyboard closed. Use a custom shortcut to send a combination that Cielo reserves. See **More → Keys and shortcuts** for the local combinations.
+
+With the default direct keyboard, Ctrl+C, Ctrl+V, Command+C, Command+V, Ctrl+Shift+C, Ctrl+Shift+V and AltGr go to the remote computer. If you enable [Live Keyboard Translation](guide.md#live-keyboard-translation), Cielo adapts common shortcuts to the remote OS. For example, Command+V on a Mac sends Ctrl+V to Windows and uses the Windows clipboard. To paste text from the Mac, use Command+Option+V after pending input finishes.
 
 1. Click the destination field in the remote video. Check that the keyboard layout shown in Cielo matches the remote computer.
 2. Select **Paste to remote** (clipboard icon) in Shortcuts or on the keyboard. Cielo reads your local clipboard once and types a short, supported line immediately. It uses the remote OS and layout to convert characters into keystrokes. It never adds Enter.

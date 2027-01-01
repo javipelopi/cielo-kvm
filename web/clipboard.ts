@@ -43,6 +43,7 @@ async function readClipboardText(): Promise<Replies["clipboardText"]> {
 // field after losing focus, replacing the HID channel or switching sessions.
 async function keyboardPaste() {
   if (!online || activeView || writingText || document.hidden || !document.hasFocus()) return;
+  if (LiveKeyboard.blockInteraction()) return;
   if (demo) return textPanel();
   if (!keys || !actual.video || hid?.status()!=="ready")
     return toast(tr("Espera a que estén disponibles el vídeo y los controles."));
@@ -182,6 +183,7 @@ function showTextDraft(initial: string) {
 
 // Both entry points use the same confirmation, progress and cancellation path.
 async function typeRemoteText(contents:string, layout:string, os:string, delay:number, firmware?:string) {
+  if (LiveKeyboard.blockInteraction()) return;
   const session=call, keyboard=keys, generation=epoch;
   const ready=()=>online && !demo && generation===epoch && session===call && keyboard===keys &&
     targetOS===os && actual.video && hid?.status()==="ready" && !document.hidden && document.hasFocus();

@@ -793,7 +793,7 @@ async function openTrack() {
   const ready = () => online && !activeView && !track.hidden && actual.video && hid?.status() === "ready" ? hid : null;
   const click = (key: string) => {
     const input = ready();
-    if (!input) return;
+    if (!input || LiveKeyboard.blockInteraction()) return;
     if (jet() && !demo) input.relative(0,0);
     input.button(key,true);
     input.button(key,false);

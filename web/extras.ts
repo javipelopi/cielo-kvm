@@ -295,6 +295,7 @@ function macroPanel() {
     p(tr("{0} · {1} ms entre pasos", item.steps.map(t=>t[0]).join(" → "), item.delay));
     section.append(btn(tr("Ejecutar una vez"),async ()=>{
       if (writingText) throw Error(tr("Cielo ya está enviando texto o una secuencia de teclas."));
+      if (LiveKeyboard.blockInteraction()) return;
       const id=++sequence, generation=epoch;
       sheet(tr("Ejecutando secuencia"),"running");
       const valid=currentPanel();
