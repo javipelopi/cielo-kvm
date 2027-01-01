@@ -204,7 +204,16 @@ def check_live_keyboard(page):
         sent("ControlLeft KeyC", "ControlLeft KeyV")
         assert not read("ops.some(a=>a.op==='clipboardText')")
         read("clipboardValue='clipboard🎈'")
-        key.press(mod+"+Alt+v")
+        if platform=="darwin":
+            # The window can gain focus with both modifiers already held.
+            key.down("Meta")
+            key.down("Alt")
+            read("receive('release')")
+            key.press("v")
+            key.up("Alt")
+            key.up("Meta")
+        else:
+            key.press(mod+"+Alt+v")
         expect(page.locator("#textDraft")).to_have_value("clipboard🎈")
         page.focus("#textDraft")
         key.type("xy")

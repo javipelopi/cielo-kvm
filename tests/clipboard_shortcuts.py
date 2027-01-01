@@ -45,6 +45,22 @@ def check_shortcuts(page):
         page.click("#close")
         assert not page.is_visible("#keys")
 
+    # On macOS the user can return from Command+Tab with Command still
+    # pressed, then paste twice without lifting either modifier.
+    read("events.length=0")
+    before=reads()
+    page.keyboard.down("Meta")
+    read("receive('release')")
+    page.keyboard.down("Alt")
+    for i in range(2):
+        page.keyboard.press("v")
+        sent(before+i)
+    page.keyboard.up("Alt")
+    page.keyboard.up("Meta")
+    page.keyboard.press("Meta+Alt+Shift+v")
+    page.keyboard.press("Meta+Alt+Control+v")
+    assert pressed().count("KeyV")==2 and reads()==before+2
+
     read("delete window.CieloPlatform;translateMarkup();events.length=0")
     before=reads()
     native_chord("ControlLeft","AltRight","KeyV")

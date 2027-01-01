@@ -15,16 +15,20 @@ function handleClipboardShortcut(e: PhysicalKey, down: boolean) {
     else clipboardModifiers.delete(e.code);
     return false;
   }
-  if (!down || (e.code!=="KeyV" && e.code!=="KeyC") || clipboardModifiers.size!==2) return false;
-  const mac=window.CieloPlatform==="darwin";
-  const mod=mac ? "Meta" : "Control";
-  // Right Alt can synthesize Ctrl+Alt when typing on international layouts.
-  if (!(clipboardModifiers.has(mod+"Left") || clipboardModifiers.has(mod+"Right")) ||
-      !(clipboardModifiers.has("AltLeft") || (mac && clipboardModifiers.has("AltRight"))) ||
-      (!mac && e.getModifierState?.("AltGraph")) || e.shiftKey ||
-      (mac ? e.ctrlKey || e.metaKey===false : e.metaKey || e.ctrlKey===false) || e.altKey===false)
-    return false;
+  if (!down || (e.code!=="KeyV" && e.code!=="KeyC") || e.shiftKey) return false;
+  if (window.CieloPlatform==="darwin") {
+    // Command may already be held when the window gains focus. Opening
+    // a paste sheet also resets the remote keyboard between two presses.
+    if (!e.isTrusted || !e.metaKey || !e.altKey || e.ctrlKey) return false;
+  } else {
+    // DeX supplies key positions only. Right Alt can synthesize Ctrl+Alt.
+    if (clipboardModifiers.size!==2 || !clipboardModifiers.has("AltLeft") ||
+        !(clipboardModifiers.has("ControlLeft") || clipboardModifiers.has("ControlRight")) ||
+        e.getModifierState?.("AltGraph") || e.metaKey || e.ctrlKey===false || e.altKey===false)
+      return false;
+  }
   e.stopImmediatePropagation?.();
+  if (e.repeat) return true;
   if (e.code==="KeyV") void keyboardPaste();
   else keyboardCopy();
   return true;

@@ -61,7 +61,7 @@ type MenuEntry =
       "copy" | "paste" | "selectAll" | "minimize" | "zoom" | "close"}
   | {label: string; click: (item: unknown, window?: DesktopWindow) => void};
 interface ElectronMain {
-  clipboard: {readText(): string};
+  clipboard: {readText(): Promise<string>};
   BrowserWindow: {
     new(settings: WindowSettings): DesktopWindow;
     fromWebContents(contents: DesktopContents): DesktopWindow | null;
@@ -75,7 +75,7 @@ interface ElectronMain {
     whenReady(): Promise<void>;
     quit(): void;
     exit(status: number): void;
-    on(name: "hide" | "unhide" | "window-all-closed", handler: () => void): void;
+    on(name: "window-all-closed", handler: () => void): void;
   };
   Menu: {
     setApplicationMenu(menu: object): void;
@@ -93,16 +93,20 @@ interface ElectronMain {
     showErrorBox(title: string, message: string): void;
   };
   shell: {openExternal(url: string): Promise<void>};
-  systemPreferences: {askForMediaAccess(kind: "camera" | "microphone"): Promise<boolean>};
+  systemPreferences: {
+    askForMediaAccess(kind: "camera" | "microphone"): Promise<boolean>;
+    subscribeLocalNotification(event: string, callback: () => void): number;
+  };
   session: {defaultSession: {
     protocol: {handle(scheme: "https", handler: (req: Request) => Promise<Response>): void};
-    setPermissionCheckHandler(handler: (wc: DesktopContents | null, permission: string, origin: string) => boolean): void;
+    setPermissionCheckHandler(handler: (wc: DesktopContents | null, permission: string, origin: string,
+      details: {isMainFrame: boolean}) => boolean): void;
     setPermissionRequestHandler(handler: (wc: DesktopContents, permission: string, callback: (allowed: boolean) => void,
       details: {mediaTypes?: string[]; isMainFrame: boolean}) => void): void;
     on(event: "will-download", handler: (event: Preventable) => void): void;
   }};
   powerMonitor: {on(event: "suspend" | "resume" | "lock-screen" | "unlock-screen", handler: () => void): void};
-  powerSaveBlocker: {start(type: "prevent-display-sleep"): number; stop(id: number): void};
+  powerSaveBlocker: {start(type: "prevent-display-sleep"): number; stop(id: number): boolean};
   ipcMain: {on<K extends keyof ToMain>(channel: K, handler: (event: SenderEvent, ...args: ToMain[K]) => void): void};
 }
 interface ElectronPreload {
