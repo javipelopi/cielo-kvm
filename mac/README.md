@@ -10,16 +10,16 @@ Extract the entire ZIP archive. On Windows and Linux, keep the executable in the
 
 | Platform | Release archive | Open |
 | --- | --- | --- |
-| Mac with Apple silicon | `Cielo-KVM-0.13.0-macOS-arm64.zip` | `Cielo KVM.app` |
-| Intel Mac | `Cielo-KVM-0.13.0-macOS-x64.zip` | `Cielo KVM.app` |
-| Windows x64 | `Cielo-KVM-0.13.0-Windows-x64.zip` | `Cielo KVM.exe` |
-| Linux x64 | `Cielo-KVM-0.13.0-Linux-x64.zip` | `cielo-kvm` |
+| Mac with Apple silicon | `Cielo-KVM-0.13.1-macOS-arm64.zip` | `Cielo KVM.app` |
+| Intel Mac | `Cielo-KVM-0.13.1-macOS-x64.zip` | `Cielo KVM.app` |
+| Windows x64 | `Cielo-KVM-0.13.1-Windows-x64.zip` | `Cielo KVM.exe` |
+| Linux x64 | `Cielo-KVM-0.13.1-Linux-x64.zip` | `cielo-kvm` |
 
 Apple hasn’t notarized the ad hoc signed Mac builds. The Windows build has no project signing certificate. If your system blocks the app, you can [run it from source](#development-and-testing) in a development environment. On Linux, you’ll need Electron’s desktop libraries and support for its process sandbox.
 
 ## Update the app
 
-**Updating from 0.12.0 or earlier** requires a manual install. Versions 0.10.0 through 0.12.0 can find a new release but reject its signature. The fix takes effect once you install a version newer than 0.12.0.
+**If you have 0.13.0 or earlier, install 0.13.1 manually.** Versions 0.10.0 through 0.13.0 can find a new release but reject its signature. The fix runs in the app that downloads the update, so it takes effect after this installation.
 
 1. Download the ZIP for your system and processor from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest). Extract it in a separate folder.
 2. Finish any transfers, save your work and quit Cielo. Move the old app or folder somewhere safe.

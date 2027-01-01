@@ -173,7 +173,7 @@ const CieloCapabilities = (() => {
   ] as const;
   const clients = {apk:"Android · GitHub APK",play:"Android · Google Play",managed:"Android · Managed",macos:"macOS",windows:"Windows",linux:"Linux"};
   // Explicit order keeps a final build distinct from the beta with the same version number.
-  const releases = ["0.13.0","0.12.0","0.11.0","0.10.0","0.9.0","0.8.3-final","0.8.3"];
+  const releases = ["0.13.1","0.13.0","0.12.0","0.11.0","0.10.0","0.9.0","0.8.3-final","0.8.3"];
   const guided = {
     connect:"connection.direct", pointer:"input.pointer", keyboard:"input.keyboard",
     dex:"client.dex", pen:"client.pen", windows:"client.sessions", camera:"video.camera",
@@ -252,6 +252,9 @@ const CieloCapabilities = (() => {
       reject("Use the installer that manages this copy of Cielo.");
     } else if (id==="client.update" && ctx.client==="android") {
       unknown("Check which installer manages this copy of Cielo.");
+    } else if (id==="client.update" && !android && current>releases.indexOf("0.13.1")) {
+      status="conditional";
+      reason="Install Cielo 0.13.1 or later manually to fix desktop update verification.";
     } else if (id==="client.update") {
       reason=ctx.client==="play"?"Google Play handles installation.":android?"Android may ask you to confirm installation and reopen Cielo.":"Keep the app in a writable folder to update and restart.";
     } else if (block) {

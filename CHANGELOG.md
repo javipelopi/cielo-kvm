@@ -1,5 +1,11 @@
 # Cielo KVM changes
 
+## 0.13.1 · 2027-01-01
+
+- Fixed a signature verification error that could stop desktop updates before the download began. On macOS, Windows and Linux, [install 0.13.1 manually](mac/README.md#update-the-app) to get the fix.
+- If Cielo can’t verify an update, it keeps your sessions open and explains the failure. You can check again without restarting.
+- Android build 20 uses the same package and signing certificate as 0.7.0 through 0.13.0. The Android updater is unchanged.
+
 ## 0.13.0 · 2027-01-01
 
 - Turn on **Live Keyboard Translation** for a Comet Pro or JetKVM on Android, including DeX, macOS, Windows or Linux. Cielo translates composed characters and common editing shortcuts using the remote layout and OS. Direct input remains the default.

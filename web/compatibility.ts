@@ -228,6 +228,10 @@ const capabilityReasons: Readonly<Record<string,readonly [es:string,de:string,fr
     "Android puede pedirte que confirmes la instalación y vuelvas a abrir Cielo.",
     "Android fordert dich eventuell auf, die Installation zu bestätigen und Cielo erneut zu öffnen.",
     "Android peut vous demander de confirmer l’installation et de rouvrir Cielo."],
+  "Install Cielo 0.13.1 or later manually to fix desktop update verification.": [
+    "Instala manualmente Cielo 0.13.1 o posterior para corregir la verificación de las actualizaciones de escritorio.",
+    "Installiere Cielo 0.13.1 oder neuer manuell, damit die Desktop-App Updates korrekt prüfen kann.",
+    "Installez Cielo 0.13.1 ou une version ultérieure manuellement pour corriger la vérification des mises à jour sur ordinateur."],
   "Keep the app in a writable folder to update and restart.": [
     "Guarda la aplicación en una carpeta con permisos de escritura para actualizarla y reiniciarla.",
     "Lege die App zum Aktualisieren und Neustarten in einem Ordner mit Schreibzugriff ab.",
