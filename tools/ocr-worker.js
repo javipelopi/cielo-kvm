@@ -62,13 +62,44 @@ self.onmessage = async ({data}) => {
       return lines.filter(line=>line.words.length);
     }
 
+    // Sparse detection works for menus and floating labels. On a terminal
+    // it can split a single path or address across multiple "lines". Check
+    // the layout before decoding and keep dense, adjacent runs in one block.
+    function fragmentedRows(api) {
+      api.SetPageSegMode(core.PSM_SPARSE_TEXT);
+      const page = api.AnalyseLayout();
+      if (!core.getPointer(page)) return false;
+      core.destroy(page);
+      const it = api.GetIterator();
+      let prior, fragments=0, total=0;
+      try {
+        do {
+          if (it.Empty(LINE)) continue;
+          const box = it.getBoundingBox(LINE);
+          if (prior) {
+            const h = Math.min(prior.y1-prior.y0,box.y1-box.y0);
+            const overlap = Math.min(prior.y1,box.y1)-Math.max(prior.y0,box.y0);
+            const gap = Math.max(prior.x0,box.x0)-Math.min(prior.x1,box.x1);
+            if (overlap>h/2 && gap>=0 && gap<h*4) fragments++;
+          }
+          prior=box;
+          total++;
+        } while (it.Next(LINE));
+      } finally {
+        core.destroy(it);
+      }
+      return fragments>=6 && fragments>total/3;
+    }
+
     // A single Latin model reads mixed European languages without choosing
     // a locale. Running every model over every word both slows down dense
     // screens and tends to replace accented letters with ASCII lookalikes.
     const latin = engine(["Latin"]);
-    const first = region ? core.PSM_SINGLE_BLOCK : core.PSM_SPARSE_TEXT;
-    let lines = recognize(latin, first);
-    if (!lines.length && !region) lines = recognize(latin, core.PSM_SINGLE_BLOCK);
+    const first = region || fragmentedRows(latin) ? core.PSM_SINGLE_BLOCK : core.PSM_SPARSE_TEXT;
+    const full = [0,0,width,height];
+    let lines = recognize(latin, first, first===core.PSM_SINGLE_BLOCK ? full : undefined);
+    if (!lines.length && first!==core.PSM_SINGLE_BLOCK)
+      lines = recognize(latin, core.PSM_SINGLE_BLOCK, full);
     const weak = lines.filter(line=>line.confidence < 75 &&
       (line.confidence < 60 || !line.words.some(w=>/[^\x00-\x7F]/u.test(w.text))));
     if (!lines.length || weak.length) {

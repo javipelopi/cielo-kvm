@@ -168,4 +168,36 @@ def check_ocr(page):
     assert not page.is_visible("#keys")
     assert not read("events.length || ops.some(a=>a.action==='ocr')")
     assert not read("JSON.stringify([localStorage,sessionStorage,ops]).includes('mañana')")
+    check_terminal(page)
     print("OK · Frozen multilingual text, rotation, touch, mouse, handles, local copy and area retry")
+
+
+def check_terminal(page):
+    # Sparse layout detection tends to read each column of a shell prompt
+    # as separate lines, splitting filenames, addresses and port numbers.
+    command="user@demo:~/Documents $ ls -la /usr/share/fonts/ 192.168.0.1:443"
+    copied=page.evaluate("""async command=>{
+      const c=document.createElement("canvas"),ctx=c.getContext("2d");
+      c.width=1100;c.height=370;
+      ctx.fillStyle="#131e28";ctx.fillRect(0,0,c.width,c.height);
+      ctx.fillStyle="white";ctx.font="22px DejaVu Sans Mono, monospace";
+      for (let i=0;i<10;i++) ctx.fillText("0"+i+"  "+command,15,38+i*30);
+      const worker=new Worker("ocr-worker.js");
+      const img=recognitionImage(c,{x:0,y:0,w:c.width,h:c.height});
+      try {
+        const words=await new Promise((resolve,reject)=>{
+          worker.onmessage=({data})=>resolve(data.words);
+          worker.onerror=reject;
+          worker.postMessage(img,[img.pixels.buffer]);
+          setTimeout(()=>reject(Error("Terminal OCR timeout")),20000);
+        });
+        const layer=document.createElement("div");
+        let text="";
+        const selection=OcrSelection.mount(layer,words,value=>text=value);
+        selection.selectAll();
+        selection.destroy();
+        return text;
+      } finally {worker.terminate();}
+    }""",command)
+    rows=copied.splitlines()
+    assert len(rows)==10 and sum(command in row for row in rows)>=8, rows
