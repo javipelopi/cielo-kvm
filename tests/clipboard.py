@@ -11,7 +11,7 @@ assets = Path(__file__).resolve().parents[1] / "app/src/main/assets"
 def check_keyboard(page, language):
     # A button can be inside the viewport but covered by a neighbour or clipped
     # by the toolbar. Check the actual hit targets, including in landscape.
-    for w, h in [(320,568), (360,640), (568,320), (390,844), (1024,600)]:
+    for w, h in [(320,400), (320,480), (320,568), (360,640), (568,320), (390,844), (1024,600)]:
         page.set_viewport_size({"width":w,"height":h})
         issues = page.evaluate("""() => {
           const issues=[];
@@ -23,7 +23,7 @@ def check_keyboard(page, language):
             if (r.width<24 || r.height<24 || r.left<0 || r.right>innerWidth+1 || r.top<0 || r.bottom>innerHeight+1 ||
                 !b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))) issues.push(id);
           }
-          if ($("screen").clientHeight<48 || $("keys").getBoundingClientRect().bottom>innerHeight+1)
+          if ($("screen").clientHeight<100 || $("keys").getBoundingClientRect().bottom>innerHeight+1)
             issues.push("video or keyboard clipped");
           return issues;
         }""")

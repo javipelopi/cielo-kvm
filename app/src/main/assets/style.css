@@ -876,6 +876,15 @@ code {
     display: none;
   }
 }
+/* Keep the remote field visible on short phones and resized DeX windows.
+   The keyboard's own close button restores the other session controls. */
+@media (orientation: portrait) and (max-height: 559px) {
+  #session.typing #quick,
+  #session.typing #tools { display: none; }
+}
+@media (max-height: 430px) {
+  #session.typing #bar { display: none; }
+}
 @media (max-width: 365px) {
   #tools {
     gap: 1px;
