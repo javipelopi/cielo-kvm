@@ -1,19 +1,19 @@
-# Cielo KVM 0.14.0 user guide
+# Cielo KVM 0.14.1 user guide
 
 The phone or computer running Cielo is your **client**. The computer you want to control is the **target**. Connect the target to a GL.iNet Comet Pro GL-RM10 or an original JetKVM, then open Cielo on Android, macOS, Windows or Linux.
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.14.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.14.0).
+On Android 9 or later, install `Cielo-KVM-0.14.1-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.14.1).
 
 Keep Android System WebView up to date.
 
-If you have a GitHub build from 0.7.0 through 0.13.2, install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+If you have a GitHub build from 0.7.0 through 0.14.0, install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
 
 **Moving from Android 0.4.0–0.6.0**
 
 1. Keep the previous app installed. Write down your KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.14.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.14.1 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. Once the new app works, you can uninstall the old one. Check the version in Android's app info first. Uninstalling an app deletes its local data.
 
@@ -147,7 +147,7 @@ On Android, the Meta modifier corresponds to the Windows or ⌘ key. Some shortc
 4. Choose a quality setting.
    - Comet uses WebRTC. Cielo requests 640 × 480 at 24 fps in low-bandwidth mode, 960 × 720 at 30 fps in Auto or 1920 × 1080 at 30 fps in Full HD. Your network or firmware may limit the actual rate.
    - On JetKVM, the target negotiates the USB camera resolution. The setting controls how much Cielo compresses the MJPEG frames on your client.
-5. You can click another window while the call stays visible. Minimizing the call window or sending it to the background on Android switches off all three channels. Turn them back on when you return.
+5. You can click another window while the call stays visible. Minimizing the call window or sending it to the background on Android switches off all three channels. On macOS, hiding Cielo switches them off in every window. Turn them back on when you return.
 
 ### Test the audio in both directions
 

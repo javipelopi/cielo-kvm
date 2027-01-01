@@ -5,6 +5,10 @@
 
 The first four snapshots use the published feature guides and changelogs for 0.8.3 through 0.10.0. A snapshot describes the expected controls. See [reviewed checks](evidence.md) for results from specific setups.
 
+## [Cielo 0.14.1](v0.14.1.md)
+
+No change to the catalogued controls.
+
 ## [Cielo 0.14.0](v0.14.0.md)
 
 - Bluetooth call device on Android · Unavailable → Requires setup · [compare with 0.13.2](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&client=apk&client2=apk&release=0.14.0&release2=0.13.2&feature=audio.headset)

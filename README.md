@@ -17,17 +17,15 @@ Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS
 
 To use Cielo in English, Spanish, German or French, select the globe on the connection screen or open **Settings → Interface language**. Changing the language leaves the remote keyboard layout alone.
 
-## What’s new in 0.14.0
+## What’s new in 0.14.1
 
-Keep a video call open in one window while you work in the other. Switching between visible windows leaves the camera, microphone and audio on. Minimizing the call window turns them off.
+**Paste to remote** now reads the local clipboard on macOS, Windows and Linux. To paste text from your Mac, press **Command+Option+V**. On Windows and Linux, press **Ctrl+left Alt+V**. [How local and remote paste work](docs/clipboard.md#keyboard-toolbar-and-shortcuts)
 
-Use the arrows beside **Audio**, **Mic** and **Camera** to pick your devices. On Android 12 or later, choose a Bluetooth headset for both listening and speaking. On desktop, you can choose the speaker and microphone separately.
-
-[Check both directions of the call](docs/guide.md#test-the-audio-in-both-directions) in **Settings → Sound and microphone**. Play a tone, record five seconds of speech and check the audio levels and packet counts. **Repair audio** reconnects the active audio channels while the video stays on.
+If an audio output was missing, open the arrow beside **Audio** and select your speaker. On macOS, hiding Cielo now stops the camera, microphone and audio in every window. Switching between visible windows keeps the call running.
 
 ## Update Cielo
 
-**Desktop versions 0.10.0 through 0.13.0** can find an update but reject its signature. [Install 0.14.0 manually](mac/README.md#update-the-app). Your saved devices and settings stay in your profile.
+**Desktop versions 0.10.0 through 0.13.0** can find an update but reject its signature. [Install 0.14.1 manually](mac/README.md#update-the-app). Your saved devices and settings stay in your profile.
 
 On Android 0.10.0 or later and desktop 0.13.1 or later, open the sliders on the connection screen or go to **Settings** during a session. Choose **Cielo updates → Check for updates**. When an update is available, save your work and select **Update and restart**. This closes all sessions.
 

@@ -10,16 +10,16 @@ Extract the entire ZIP archive. On Windows and Linux, keep the executable in the
 
 | Platform | Release archive | Open |
 | --- | --- | --- |
-| Mac with Apple silicon | `Cielo-KVM-0.14.0-macOS-arm64.zip` | `Cielo KVM.app` |
-| Intel Mac | `Cielo-KVM-0.14.0-macOS-x64.zip` | `Cielo KVM.app` |
-| Windows x64 | `Cielo-KVM-0.14.0-Windows-x64.zip` | `Cielo KVM.exe` |
-| Linux x64 | `Cielo-KVM-0.14.0-Linux-x64.zip` | `cielo-kvm` |
+| Mac with Apple silicon | `Cielo-KVM-0.14.1-macOS-arm64.zip` | `Cielo KVM.app` |
+| Intel Mac | `Cielo-KVM-0.14.1-macOS-x64.zip` | `Cielo KVM.app` |
+| Windows x64 | `Cielo-KVM-0.14.1-Windows-x64.zip` | `Cielo KVM.exe` |
+| Linux x64 | `Cielo-KVM-0.14.1-Linux-x64.zip` | `cielo-kvm` |
 
 Apple hasn’t notarized the ad hoc signed Mac builds. The Windows build has no project signing certificate. If your system blocks the app, you can [run it from source](#development-and-testing) in a development environment. On Linux, you’ll need Electron’s desktop libraries and support for its process sandbox.
 
 ## Update the app
 
-**If you have 0.13.0 or earlier, install 0.14.0 manually.** Versions 0.10.0 through 0.13.0 can find a new release but reject its signature. The fix runs in the app that downloads the update, so it takes effect after this installation.
+**If you have 0.13.0 or earlier, install 0.14.1 manually.** Versions 0.10.0 through 0.13.0 can find a new release but reject its signature. The fix runs in the app that downloads the update, so it takes effect after this installation.
 
 1. Download the ZIP for your system and processor from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/latest). Extract it in a separate folder.
 2. Finish any transfers, save your work and quit Cielo. Move the old app or folder somewhere safe.
@@ -42,7 +42,7 @@ Choose **Window → New session** or open the sessions menu on the connection sc
 
 Each window has its own connection, video, keyboard and pointer state, file transfers and optional agent access. Closing one leaves the others connected.
 
-All windows share the saved KVM list, preferences and trusted fingerprints in your desktop profile. Switching windows releases held keys and buttons but keeps your call running. Minimizing a window stops its camera, microphone, audio playback and temporary MCP access.
+All windows share the saved KVM list, preferences and trusted fingerprints in your desktop profile. Switching windows releases held keys and buttons but keeps your call running. Minimizing a window stops its camera, microphone, audio playback and temporary MCP access. On macOS, hiding Cielo stops all four in every window.
 
 Use the arrows beside **Audio**, **Mic** and **Camera** to select devices without switching the channels on. Pair Bluetooth headsets with the computer running Cielo. Choose the speaker and microphone separately in each window. If the other person can’t hear you, [test the audio in both directions](../docs/guide.md#test-the-audio-in-both-directions).
 

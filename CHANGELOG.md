@@ -1,5 +1,13 @@
 # Cielo KVM changes
 
+## 0.14.1 · 2027-01-01
+
+- Fixed an empty draft when pasting text from macOS, Windows or Linux. Cielo checks the window and session again after reading the clipboard.
+- On macOS, Command+Option+V works when you return to Cielo with Command held down or paste twice without releasing the modifiers.
+- Fixed desktop permission checks that could prevent Cielo from listing audio devices or selecting a speaker.
+- Hiding Cielo on macOS now turns off the camera, microphone and audio playback and ends temporary MCP access across all windows. Switching windows keeps calls running.
+- Android build 23 keeps the same package and signing certificate as 0.7.0 through 0.14.0.
+
 ## 0.14.0 · 2027-01-01
 
 - Keep the camera, microphone and playback running when switching between visible windows, including in Android split screen and Samsung DeX. Minimizing the call stops all three.
