@@ -100,6 +100,20 @@ test("a specific revision restriction does not disable adjacent builds or device
   }finally{c.restrictions.pop();}
 });
 
+test("0.14.0 separates local audio devices from the KVM connection on both models",()=>{
+  for (const setup of [gl,jet]) for (const client in c.clients) {
+    const current={...setup,client,release:"0.14.0"};
+    const android=["apk","play","managed"].includes(client);
+    assert.equal(status("audio.headset",current),android?"conditional":"unavailable");
+    assert.equal(status("audio.devices",current),android?"unavailable":"conditional");
+    assert.equal(status("help.bluetooth",current),"unavailable");
+    for (const id of ["audio.tests","audio.levels","audio.repair"])
+      assert(c.resolve(id,current).enabled,id);
+    for (const id of ["audio.headset","audio.devices","audio.tests","audio.levels","audio.repair"])
+      assert.equal(status(id,{...current,release:"0.13.2"}),"unavailable",id);
+  }
+});
+
 test("0.13.1 fixes desktop update verification without changing Android update channels",()=>{
   for (const setup of [gl,jet]) {
     for (const client of ["macos","windows","linux"]) {

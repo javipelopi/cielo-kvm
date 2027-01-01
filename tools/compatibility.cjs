@@ -132,7 +132,10 @@ function outputs(){
     changes.push("## [Cielo "+release+"]("+file+")","",older?
       (changed.length?changed.map(f=>{
         const p=supported.find(p=>outcomes(f,p,release)!==outcomes(f,p,older));
-        const client=Object.keys(clients).find(k=>cell(f,p,k,release)!==cell(f,p,k,older));
+        // Prefer a platform that gained the control over one where only the explanation changed.
+        const platforms=Object.keys(clients);
+        const client=platforms.find(k=>cell(f,p,k,release,true)!==cell(f,p,k,older,true))
+          ?? platforms.find(k=>cell(f,p,k,release)!==cell(f,p,k,older));
         const params=new URLSearchParams({model:p.id,model2:p.id,client,client2:client,release,release2:older,feature:f.id});
         const from=cell(f,p,client,older,true), to=cell(f,p,client,release,true);
         const detail=from===to?"Requirements changed":from+" → "+to;

@@ -1,5 +1,13 @@
 # Cielo KVM changes
 
+## 0.14.0 · 2027-01-01
+
+- Keep the camera, microphone and playback running when switching between visible windows, including in Android split screen and Samsung DeX. Minimizing the call stops all three.
+- Choose devices from the arrows beside Audio, Mic and Camera. Android 12 and later can route calls through a Bluetooth headset. Desktop clients can choose the microphone and speaker independently.
+- Play a test tone, record and hear five seconds of speech locally, and check audio levels and packet counts on Comet Pro and JetKVM. Where available, JetKVM also reports whether the remote computer is using its USB microphone.
+- Switch microphones or reconnect active audio channels without restarting the video stream.
+- Android build 22 keeps the same package and signing certificate as 0.7.0 through 0.13.2.
+
 ## 0.13.2 · 2027-01-01
 
 - Fixed Backspace on Android keyboards that delete text without sending a key event. Live Keyboard Translation asks the keyboard to turn off predictive corrections so it can send ordinary typing sooner.

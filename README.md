@@ -17,17 +17,17 @@ Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS
 
 To use Cielo in English, Spanish, German or French, select the globe on the connection screen or open **Settings → Interface language**. Changing the language leaves the remote keyboard layout alone.
 
-## What’s new in 0.13.2
+## What’s new in 0.14.0
 
-Backspace on Android now removes the last pending character before it reaches the remote computer. The typing bar clears each character as Cielo sends it. Look for the keyboard with an arrow to turn on live typing. The **Characters** button opens the symbol panel.
+Keep a video call open in one window while you work in the other. Switching between visible windows leaves the camera, microphone and audio on. Minimizing the call window turns them off.
 
-[Live Keyboard Translation](docs/guide.md#live-keyboard-translation) lets you type with your usual keyboard on Comet Pro and JetKVM. For example, compose `ñ` on a Mac and Cielo sends the Spanish `ñ` key to a Windows computer. Command+C and Command+V use the remote computer’s clipboard.
+Use the arrows beside **Audio**, **Mic** and **Camera** to pick your devices. On Android 12 or later, choose a Bluetooth headset for both listening and speaking. On desktop, you can choose the speaker and microphone separately.
 
-Set the remote OS and layout, then choose **Settings → Live Keyboard Translation → Live translation**. You can keep typing while the remote computer catches up. If the layout can’t type a character, Cielo pauses so you can replace it or skip it. **Direct keyboard** stays on by default.
+[Check both directions of the call](docs/guide.md#test-the-audio-in-both-directions) in **Settings → Sound and microphone**. Play a tone, record five seconds of speech and check the audio levels and packet counts. **Repair audio** reconnects the active audio channels while the video stays on.
 
 ## Update Cielo
 
-**Desktop versions 0.10.0 through 0.13.0** can find an update but reject its signature. [Install 0.13.2 manually](mac/README.md#update-the-app). Your saved devices and settings stay in your profile.
+**Desktop versions 0.10.0 through 0.13.0** can find an update but reject its signature. [Install 0.14.0 manually](mac/README.md#update-the-app). Your saved devices and settings stay in your profile.
 
 On Android 0.10.0 or later and desktop 0.13.1 or later, open the sliders on the connection screen or go to **Settings** during a session. Choose **Cielo updates → Check for updates**. When an update is available, save your work and select **Update and restart**. This closes all sessions.
 

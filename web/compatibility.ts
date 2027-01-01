@@ -2,6 +2,16 @@
 // Use the catalog's reason as the English string and lookup key. The coverage
 // test walks every profile and release, including restrictions and unknowns.
 const capabilityReasons: Readonly<Record<string,readonly [es:string,de:string,fr:string]>> = {
+  "Requires Android 12 or later and a paired headset that supports calls.": [
+    "Requiere Android 12 o posterior y auriculares emparejados que admitan llamadas.",
+    "Erfordert Android 12 oder neuer und ein gekoppeltes Headset mit Anruffunktion.",
+    "Nécessite Android 12 ou une version ultérieure et un casque associé compatible avec les appels."],
+  "Choose from the devices your system makes available.": [
+    "Elige entre los dispositivos que ofrece el sistema.","Wähle eines der vom System angebotenen Geräte.","Choisissez parmi les appareils proposés par le système."],
+  "Allow microphone access to record a sample.": [
+    "Permite el acceso al micro para grabar una prueba.","Erlaube für die Testaufnahme den Zugriff auf das Mikrofon.","Autorisez l’accès au micro pour enregistrer un essai."],
+  "Turn on Audio or Mic first.": [
+    "Activa primero Audio o Micro.","Schalte zuerst Audio oder Mikrofon ein.","Activez d’abord Audio ou Micro."],
   "Requires a physical keyboard.": [
     "Necesitas un teclado físico.","Du brauchst eine physische Tastatur.","Un clavier physique est nécessaire."],
   "Verify each HTTPS address separately.": [

@@ -9,7 +9,7 @@ See the [user guide](guide.md) to set up Cielo or the [development guide](../DEV
 <!-- compatibility:start -->
 [Compare your setup](https://cielokvm.com/compatibility/) · [Comet Pro GL-RM10](support/gl-rm10.md) · [Original JetKVM](support/jet-original.md) · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)
 
-Cielo 0.13.2 · 117 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
+Cielo 0.14.0 · 122 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
 
 ## Connection
 
@@ -71,6 +71,11 @@ Cielo 0.13.2 · 117 entries. Platform differences appear in the cells. For a sho
 | Silent WebM clips | Requires setup · Requires a VP8 encoder. Up to 30 seconds or 12 MiB. | Requires setup · Requires a VP8 encoder. Up to 30 seconds or 12 MiB. |
 | Listen to the target | Requires setup · Send audio over HDMI. | Requires setup · Enable USB audio and select it on the target. |
 | Forward microphone | Requires setup · Allow microphone access and select the USB microphone on the target. | Requires setup · Allow microphone access and select the USB microphone on the target. |
+| Bluetooth call device on Android | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires Android 12 or later and a paired headset that supports calls.<br>macOS, Windows, Linux — Unavailable · Requires Android. | Android · GitHub APK, Android · Google Play, Android · Managed — Requires setup · Requires Android 12 or later and a paired headset that supports calls.<br>macOS, Windows, Linux — Unavailable · Requires Android. |
+| Separate microphone and speaker selection | Android · GitHub APK, Android · Google Play, Android · Managed — Unavailable · Requires the desktop client.<br>macOS, Windows, Linux — Requires setup · Choose from the devices your system makes available. | Android · GitHub APK, Android · Google Play, Android · Managed — Unavailable · Requires the desktop client.<br>macOS, Windows, Linux — Requires setup · Choose from the devices your system makes available. |
+| Test tone and five-second recording | Requires setup · Allow microphone access to record a sample. | Requires setup · Allow microphone access to record a sample. |
+| Audio levels and packet counts | Supported | Supported |
+| Reconnect audio during a call | Requires setup · Turn on Audio or Mic first. | Requires setup · Turn on Audio or Mic first. |
 | Automatic streaming and presets | Requires setup · Automatic mode needs live video statistics and permission to change shared quality. | Requires setup · Automatic mode needs live video statistics and permission to change shared quality. |
 | Forward camera | Requires setup · Requires GL-RM10 firmware 1.10.0 or later and WebRTC (FEC). | Requires setup · Enable the USB camera. The target selects the MJPEG format. |
 | Camera choice and quality | Requires setup · Grant camera access. Only devices exposed by the client appear. | Requires setup · Grant camera access. Only devices exposed by the client appear. |
@@ -168,7 +173,7 @@ Cielo 0.13.2 · 117 entries. Platform differences appear in the cells. For a sho
 | Automatic clipboard sync | Unavailable | Unavailable |
 | Physical USB passthrough | Unavailable | Unavailable |
 | Direct ADB control | Unavailable | Unavailable |
-| Bluetooth connection | Unavailable | Unavailable |
+| Connect to the KVM over Bluetooth | Unavailable | Unavailable |
 | Drag-and-drop file transfer | Unavailable | Unavailable |
 | JetKVM OS Services terminal | Unavailable | Unavailable |
 | Vendor cloud sign-in | Unavailable | Unavailable |

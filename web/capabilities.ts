@@ -84,6 +84,11 @@ const capabilityCatalog = [
   capability("video.record",["Silent WebM clips","Clips WebM sin sonido","WebM-Clips ohne Ton","Clips WebM sans son"],"Requires a VP8 encoder. Up to 30 seconds or 12 MiB.",undefined,"client"),
   capability("audio.listen",["Listen to the target","Escuchar el equipo remoto","Ton des Zielgeräts","Écouter le son distant"],"Send audio over HDMI.","Enable USB audio and select it on the target."),
   capability("audio.microphone",["Forward microphone","Compartir micrófono","Mikrofon weiterleiten","Transmettre le micro"],"Allow microphone access and select the USB microphone on the target."),
+  capability("audio.headset",["Bluetooth call device on Android","Auriculares Bluetooth para llamadas en Android","Bluetooth-Headset für Anrufe unter Android","Casque Bluetooth pour les appels sous Android"],"Requires Android 12 or later and a paired headset that supports calls.",undefined,"android","0.14.0"),
+  capability("audio.devices",["Separate microphone and speaker selection","Selección independiente de micro y altavoz","Mikrofon und Lautsprecher getrennt wählen","Choix séparé du micro et du haut-parleur"],"Choose from the devices your system makes available.",undefined,"desktop","0.14.0"),
+  capability("audio.tests",["Test tone and five-second recording","Tono de prueba y grabación de cinco segundos","Testton und fünf Sekunden Aufnahme","Son de test et enregistrement de cinq secondes"],"Allow microphone access to record a sample.",undefined,"client","0.14.0"),
+  capability("audio.levels",["Audio levels and packet counts","Niveles de audio y contadores de paquetes","Audiopegel und Paketanzahl","Niveaux audio et nombre de paquets"],true,true,"client","0.14.0"),
+  capability("audio.repair",["Reconnect audio during a call","Reconectar el audio durante una llamada","Audio im Gespräch neu verbinden","Rétablir le son pendant un appel"],"Turn on Audio or Mic first.",undefined,"client","0.14.0"),
   capability("video.adaptive",["Automatic streaming and presets","Transmisión automática y modos predefinidos","Automatische Übertragung und Voreinstellungen","Diffusion automatique et préréglages"],"Automatic mode needs live video statistics and permission to change shared quality.",undefined,"device","0.11.0"),
   capability("video.camera",["Forward camera","Compartir cámara","Kamera weiterleiten","Transmettre la caméra"],"Requires GL-RM10 firmware 1.10.0 or later and WebRTC (FEC).","Enable the USB camera. The target selects the MJPEG format."),
   capability("video.lens",["Camera choice and quality","Cámara y calidad","Kamera und Qualität","Caméra et qualité"],"Grant camera access. Only devices exposed by the client appear."),
@@ -157,7 +162,7 @@ const capabilityCatalog = [
   capability("help.clipboard",["Automatic clipboard sync","Sincronización del portapapeles","Zwischenablage synchronisieren","Synchronisation du presse-papiers"],false,undefined,"client"),
   capability("help.forward",["Physical USB passthrough","Compartir un dispositivo USB físico","Physisches USB-Gerät durchreichen","Redirection d’un périphérique USB physique"],false,undefined,"client"),
   capability("help.adb",["Direct ADB control","Control directo por ADB","Direkte ADB-Steuerung","Contrôle direct par ADB"],false,false,"client"),
-  capability("help.bluetooth",["Bluetooth connection","Conexión Bluetooth","Bluetooth-Verbindung","Connexion Bluetooth"],false,false,"client"),
+  capability("help.bluetooth",["Connect to the KVM over Bluetooth","Conectar al KVM por Bluetooth","Bluetooth-Verbindung zum KVM","Connexion au KVM par Bluetooth"],false,false,"client"),
   capability("help.drag",["Drag-and-drop file transfer","Transferencia de archivos por arrastre","Dateien per Drag-and-drop übertragen","Transfert par glisser-déposer"],false,false,"client"),
   capability("help.services",["JetKVM OS Services terminal","Terminal de JetKVM OS Services","JetKVM OS Services-Terminal","Terminal JetKVM OS Services"],false,false,"client"),
   capability("help.cloud",["Vendor cloud sign-in","Acceso por la nube del fabricante","Cloud-Anmeldung beim Hersteller","Connexion au cloud du fabricant"],false,undefined,"client"),
@@ -173,7 +178,7 @@ const CieloCapabilities = (() => {
   ] as const;
   const clients = {apk:"Android · GitHub APK",play:"Android · Google Play",managed:"Android · Managed",macos:"macOS",windows:"Windows",linux:"Linux"};
   // Explicit order keeps a final build distinct from the beta with the same version number.
-  const releases = ["0.13.2","0.13.1","0.13.0","0.12.0","0.11.0","0.10.0","0.9.0","0.8.3-final","0.8.3"];
+  const releases = ["0.14.0","0.13.2","0.13.1","0.13.0","0.12.0","0.11.0","0.10.0","0.9.0","0.8.3-final","0.8.3"];
   const guided = {
     connect:"connection.direct", pointer:"input.pointer", keyboard:"input.keyboard",
     dex:"client.dex", pen:"client.pen", windows:"client.sessions", camera:"video.camera",
