@@ -180,6 +180,7 @@ public final class Smoke extends Instrumentation {
             await("offline practice", "online && demo && $('pad').offsetHeight > 0");
             pressKeys(KeyEvent.KEYCODE_A);
             await("physical key reaches practice", "$('lastKey').textContent === 'A'");
+            await("focused page after keyboard input", "document.hasFocus() && !document.hidden");
             // Use the same external keyboard dispatch path as DeX. Practice
             // opens previews without accessing the system clipboard or video.
             pressKeys(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_V);
