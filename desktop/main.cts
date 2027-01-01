@@ -53,14 +53,18 @@ function localAssets() {
       }});
     } catch { return new Response(null, {status: 404}); }
   });
-  ses.setPermissionCheckHandler((wc, permission, origin) =>
-    trusted(wc) && origin === ORIGIN && permission === "media");
+  // Chromium can serialize an HTTPS origin with a trailing slash.
+  ses.setPermissionCheckHandler((wc, permission, origin, details) =>
+    trusted(wc) && details.isMainFrame && (origin === ORIGIN || origin === ORIGIN + "/") &&
+    (permission === "media" || permission === "speaker-selection"));
   ses.setPermissionRequestHandler(async (wc, permission, callback, details) => {
+    if (!trusted(wc) || !details.isMainFrame) return callback(false);
     const kinds = details.mediaTypes || [];
-    if (!trusted(wc) || permission !== "media" || !details.isMainFrame ||
-      !kinds.length || !kinds.every(k => ["audio", "video"].includes(k))) return callback(false);
+    if (permission === "media") {
+      if (!kinds.length || !kinds.every(k => ["audio", "video"].includes(k))) return callback(false);
+    } else if (permission !== "speaker-selection") return callback(false);
     try {
-      if (process.platform === "darwin") for (const kind of kinds) {
+      if (permission === "media" && process.platform === "darwin") for (const kind of kinds) {
         const granted = await systemPreferences.askForMediaAccess(kind === "audio" ? "microphone" : "camera");
         if (!granted) return callback(false);
       }
@@ -415,9 +419,12 @@ function createSession(win: DesktopWindow, link: Connection | null = null) {
     if (!current || current.closed) throw new Failure("Sesión cerrada.");
     if (a.op === "export") return exportFile(current, a);
     if (a.op === "clipboardText") {
-      if (!current.verified || current.token == null || exiting || !win.isVisible() ||
-          !win.isFocused() || win.isMinimized()) throw new Failure("Operación no disponible.");
-      const text = clipboard.readText();
+      const canPaste = () => current === link && !current.closed && current.verified &&
+        current.token != null && !exiting && !win.isDestroyed() && win.isVisible() &&
+        win.isFocused() && !win.isMinimized();
+      if (!canPaste()) throw new Failure("Operación no disponible.");
+      const text = await clipboard.readText();
+      if (!canPaste()) throw new Failure("Operación no disponible.");
       return text.length > 4096 ? {tooLong: true} : {text};
     }
     if (a.op === "console") {
@@ -521,6 +528,20 @@ function menu() {
     ]},
   ]));
 }
+function installLifecycle() {
+  const pause = () => { for (const instance of sessions.values()) instance.background(); };
+  const resume = () => { for (const instance of sessions.values()) instance.foreground(); };
+  if (process.platform === "darwin") {
+    // A window can be covered during a call. Only hiding the app should
+    // stop sharing in all windows.
+    systemPreferences.subscribeLocalNotification("NSApplicationDidHideNotification", pause);
+    systemPreferences.subscribeLocalNotification("NSApplicationDidUnhideNotification", resume);
+  }
+  powerMonitor.on("suspend", pause);
+  powerMonitor.on("resume", resume);
+  powerMonitor.on("lock-screen", pause);
+  powerMonitor.on("unlock-screen", resume);
+}
 app.setName("Cielo KVM");
 if (process.platform === "win32") app.setAppUserModelId("dev.cielo.kvm.next");
 app.commandLine.appendSwitch("disable-background-networking");
@@ -532,14 +553,7 @@ app.whenReady().then(() => {
   localAssets();
   installBridge();
   menu();
-  const pause = () => { for (const instance of sessions.values()) instance.background(); };
-  const resume = () => { for (const instance of sessions.values()) instance.foreground(); };
-  app.on("hide", pause);
-  app.on("unhide", resume);
-  powerMonitor.on("suspend", pause);
-  powerMonitor.on("resume", resume);
-  powerMonitor.on("lock-screen", pause);
-  powerMonitor.on("unlock-screen", resume);
+  installLifecycle();
   app.on("window-all-closed", () => app.quit());
   return createWindow();
 }).catch(() => {

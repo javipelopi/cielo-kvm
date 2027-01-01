@@ -136,6 +136,20 @@ app.once("browser-window-created", (_event,a) => {
       // Keep both test windows visible on a hosted Mac's small display.
       if (process.platform === "darwin") a.setBounds({x:0,y:40,width:690,height:505});
       await connect(a,"alpha.invalid","#00f");
+      // Use only the CI runner's headless clipboard. Never replace a developer's text.
+      if (process.env.GITHUB_ACTIONS==="true" && process.platform==="linux" &&
+          app.commandLine.getSwitchValue("ozone-platform")==="headless") {
+        const {clipboard}=require("electron");
+        a.focus();
+        await until(a,"document.hasFocus()");
+        await clipboard.writeText("Cielo paste test");
+        const result=await run(a,'request("clipboardText")');
+        assert.equal(result.text,"Cielo paste test");
+        await clipboard.writeText("x".repeat(4097));
+        assert.deepEqual(await run(a,'request("clipboardText")'),{tooLong:true});
+        await clipboard.clear();
+        console.log("OK · Electron clipboard round trip and length limit");
+      }
       await grant(a,true,false);
       verifyConsent(a,"alpha.invalid");
       const control = await grant(a,true,true);

@@ -58,7 +58,8 @@ function mainFixture(link, readClipboard = () => assert.fail("unexpected clipboa
   let assets, check, grant;
   const sender = {
     mainFrame: {}, isDestroyed: () => false, getURL: () => "https://cielo.invalid/index.html",
-    send: (_channel, ...args) => replies.push(args),
+    // Electron serializes replies. An unresolved Promise cannot cross IPC.
+    send: (_channel, ...args) => { structuredClone(args); replies.push(args); },
   };
   const electron = {
     app: {commandLine: {appendSwitch() {}}, setName() {}, setAppUserModelId() {}, whenReady: () => new Promise(() => {})},
@@ -353,18 +354,30 @@ test("Desktop permission checks and IPC route actions apply only to the owning w
   });
   sender.setIgnoreMenuShortcuts = value => calls.push(["layout",value]);
   win.setFullScreen = value => calls.push(["full",value]);
-  const origin = "https://cielo.invalid";
-  assert.equal(check(sender,"media",origin),true);
-  assert.equal(check(sender,"media","https://other.invalid"),false);
-  assert.equal(check(sender,"geolocation",origin),false);
-  function permission(mediaTypes,isMainFrame = true) {
-    return new Promise(resolve => grant(sender,"media",resolve,{mediaTypes,isMainFrame}));
+  const origin = "https://cielo.invalid", frame = {isMainFrame:true};
+  for (const type of ["media","speaker-selection"]) {
+    assert.equal(check(sender,type,origin,frame),true);
+    assert.equal(check(sender,type,origin+"/",frame),true);
+    assert.equal(check(sender,type,origin+"/",{isMainFrame:false}),false);
+    assert.equal(check(null,type,origin+"/",frame),false);
+    for (const other of ["https://other.invalid",origin+".other.invalid/",origin+":444/","null"])
+      assert.equal(check(sender,type,other,frame),false);
+  }
+  for (const type of ["geolocation","display-capture","clipboard-read"])
+    assert.equal(check(sender,type,origin+"/",frame),false);
+  function permission(mediaTypes,isMainFrame = true,type = "media") {
+    return new Promise(resolve => grant(sender,type,resolve,{mediaTypes,isMainFrame}));
   }
   assert.equal(await permission(["audio","video"]),true);
   assert.equal(await permission(["video"],false),false);
   assert.equal(await permission(["display"]),false);
+  assert.equal(await permission([]),false);
+  assert.equal(await permission(undefined,true,"speaker-selection"),true);
+  assert.equal(await permission(undefined,false,"speaker-selection"),false);
+  assert.equal(await permission(["audio"],true,"display-capture"),false);
   win.isMinimized = () => true;
   assert.equal(await permission(["audio"]),false);
+  assert.equal(await permission(undefined,true,"speaker-selection"),false);
 
   for (const [channel,...args] of [
     ["app:socket",1,"/api/ws?stream=0"],["app:send",1,"AQ==",true],["app:send",1,"hello",false],["app:drop",1],
@@ -379,6 +392,34 @@ test("Desktop permission checks and IPC route actions apply only to the owning w
     ["open",1,"/api/ws?stream=0"],["send",1,"AQ==",true],["send",1,"hello",false],["drop",1],
     ["layout",true],["full",true],["layout",false],["close"],
   ]);
+});
+
+test("Only macOS app hide notifications pause all windows, alongside system sleep and lock", () => {
+  for (const platform of ["darwin","win32","linux"]) {
+    const notifications=new Map(), powerMonitor=new EventEmitter(), calls=[];
+    const app={commandLine:{appendSwitch(){}}, setName(){}, setAppUserModelId(){},
+      whenReady:()=>new Promise(()=>{})};
+    const systemPreferences={subscribeLocalNotification:(name,fn)=>notifications.set(name,fn)};
+    const scope=loadScript("main.cjs",{app,systemPreferences,powerMonitor},{
+      process:{platform}, calls,
+    });
+    vm.runInContext(`
+      for (const id of [1,2]) sessions.set({},{
+        background:()=>calls.push(-id),foreground:()=>calls.push(id)
+      });
+      installLifecycle();
+    `,scope);
+    if (platform==="darwin") {
+      notifications.get("NSApplicationDidHideNotification")();
+      notifications.get("NSApplicationDidUnhideNotification")();
+      assert.deepEqual(calls.splice(0),[-1,-2,1,2]);
+    } else assert.equal(notifications.size,0);
+    powerMonitor.emit("suspend");
+    powerMonitor.emit("resume");
+    powerMonitor.emit("lock-screen");
+    powerMonitor.emit("unlock-screen");
+    assert.deepEqual(calls,[-1,-2,1,2,-1,-2,1,2]);
+  }
 });
 
 test("An oversized export rejected before parsing still settles the requesting page's promise", async () => {
@@ -434,7 +475,7 @@ test("Desktop shortcut handling releases keys on Command-up and keeps horizontal
 test("Clipboard reads stay local to the authenticated, focused session", async () => {
   let reads=0;
   const link={verified:true,token:null};
-  const {request,replies,win}=mainFixture(link,()=>++reads===1 ? "data" : "x".repeat(4097));
+  const {request,replies,win}=mainFixture(link,async ()=>++reads===1 ? "data" : "x".repeat(4097));
   const input={op:"clipboardText",id:9};
   await request(input);
   assert.equal(replies.pop()[2],null);
@@ -454,4 +495,32 @@ test("Clipboard reads stay local to the authenticated, focused session", async (
   assert.equal(tooLong.tooLong,true);
   assert.equal(tooLong.text,undefined);
   assert.equal(reads,2);
+});
+
+test("Desktop paste waits for Electron and discards stale or failed reads", async () => {
+  for (const change of ["focus","session","reject","none"]) {
+    const link={verified:true,token:"ready",close:async()=>{}};
+    const read=Promise.withResolvers();
+    const {request,replies,win}=mainFixture(link,()=>read.promise);
+    const pending=request({op:"clipboardText",id:10});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(replies.length,0);
+    if (change==="focus") win.isFocused=()=>false;
+    if (change==="session") await request({op:"disconnect"});
+    if (change==="reject") read.reject(new Error("private clipboard error"));
+    else read.resolve("hola");
+    await pending;
+    assert.equal(replies.length,1);
+    const [event,id,data,error]=replies[0];
+    assert.equal(event,"reply");
+    assert.equal(id,10);
+    if (change==="none") {
+      assert.equal(data.text,"hola");
+      assert.equal(error,"");
+    } else {
+      assert.equal(data,null);
+      assert.ok(error);
+      assert.doesNotMatch(error,/hola|private clipboard error/);
+    }
+  }
 });

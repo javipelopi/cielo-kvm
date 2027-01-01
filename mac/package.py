@@ -54,6 +54,7 @@ def permission_strings(descriptions):
 
 
 ELECTRON = "45.8.2"
+ELECTRON_TYPES_SHA256 = "a5d2e8ee8538632f00bfccca67c7d2454f2da9804352f6ac690e22c9f1db8151"
 # electron/electron, releases/download/v45.8.2/SHASUMS256.txt
 ARCHIVES = {
     "macOS-arm64": ("darwin-arm64", "4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e"),
@@ -74,6 +75,10 @@ def sha256(file):
 def fetch(target, cache):
     binary, digest = ARCHIVES[target]
     filename = f"electron-v{ELECTRON}-{binary}.zip"
+    return fetch_asset(filename, digest, cache)
+
+
+def fetch_asset(filename, digest, cache):
     archive = cache / filename
     if not archive.exists():
         url = f"https://github.com/electron/electron/releases/download/v{ELECTRON}/{filename}"
