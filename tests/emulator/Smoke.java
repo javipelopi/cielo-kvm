@@ -73,7 +73,7 @@ public final class Smoke extends Instrumentation {
         if (!check("($('" + id + "').click(), true)")) throw new AssertionError("Cannot click " + id);
     }
 
-    private void exerciseKey() throws InterruptedException {
+    private void pressKeys(int... chord) throws InterruptedException {
         // Wait for the native input surface. A visible WebView alone does not prove
         // that the JS-to-Android layout message arrived after entering practice.
         long deadline = SystemClock.elapsedRealtime() + 15000;
@@ -84,16 +84,15 @@ public final class Smoke extends Instrumentation {
                 if (!activity.hasWindowFocus() || surface == null || !surface.isShown()
                         || surface.getWidth() <= 1 || surface.getHeight() <= 1) return;
                 long now = SystemClock.uptimeMillis();
-                for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
-                    activity.dispatchKeyEvent(new KeyEvent(now, now, action, KeyEvent.KEYCODE_A, 0,
-                            0, 1, 30, 0, InputDevice.SOURCE_KEYBOARD));
-                }
+                for (int key : chord)
+                    activity.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, key, 0,
+                            0, 1, 0, 0, InputDevice.SOURCE_KEYBOARD));
+                for (int i = chord.length - 1; i >= 0; --i)
+                    activity.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, chord[i], 0,
+                            0, 1, 0, 0, InputDevice.SOURCE_KEYBOARD));
                 dispatched[0] = true;
             });
-            if (dispatched[0]) {
-                await("physical key reaches practice", "$('lastKey').textContent === 'A'");
-                return;
-            }
+            if (dispatched[0]) return;
             Thread.sleep(200);
         }
         throw new AssertionError("Native control surface did not become usable");
@@ -133,6 +132,24 @@ public final class Smoke extends Instrumentation {
         }
     }
 
+    // Load the packaged worker through WebView's real asset handler. Synthetic
+    // pixels exercise the models without reading the screen or clipboard.
+    private void offlineRecognition() throws InterruptedException {
+        if (!check("(() => {"
+                + "const c=document.createElement('canvas'); c.width=500; c.height=160;"
+                + "const ctx=c.getContext('2d'); ctx.fillStyle='white'; ctx.fillRect(0,0,500,160);"
+                + "ctx.fillStyle='black'; ctx.font='40px sans-serif';"
+                + "ctx.fillText('Hello World',30,58); ctx.fillText('España mañana',30,122);"
+                + "const image=recognitionImage(c,{x:0,y:0,w:c.width,h:c.height});"
+                + "const worker=new Worker('ocr-worker.js');"
+                + "worker.onmessage=({data})=>{worker.terminate();"
+                + "window.smokeOCR=data.words?.length>=3 && data.words.every(w=>w.w>0 && w.h>0 && w.chars.length)"
+                + " && data.words.some(w=>w.text.includes('ñ'));};"
+                + "worker.postMessage(image,[image.pixels.buffer]); return true;})()"))
+            throw new AssertionError("Cannot start offline recognition");
+        await("packaged multilingual OCR and word positions", "window.smokeOCR");
+    }
+
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
@@ -161,6 +178,7 @@ public final class Smoke extends Instrumentation {
             }
             await("WebAssembly core", "CieloCore.cielo_abi?.() === 1 && !document.body.inert");
             updates();
+            offlineRecognition();
             if ("upgrade".equals(phase)) {
                 await("0.8.3 profiles, keyboard and pointer calibration after update",
                         "Journey.version==='0.9.0' && opts.winLayout==='CH-FR'"
@@ -179,7 +197,24 @@ public final class Smoke extends Instrumentation {
             click("testNext");
             click("testTry");
             await("offline practice", "online && demo && $('pad').offsetHeight > 0");
-            exerciseKey();
+            pressKeys(KeyEvent.KEYCODE_A);
+            await("physical key reaches practice", "$('lastKey').textContent === 'A'");
+            await("focused page after keyboard input", "document.hasFocus() && !document.hidden");
+            // Use the same external keyboard dispatch path as DeX. Practice
+            // opens previews without accessing the system clipboard or video.
+            pressKeys(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_V);
+            await("external keyboard paste preview", "activeView==='text' && $('textDraft')?.value==='' && !$('pasteLocal')");
+            click("close");
+            pressKeys(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_C);
+            await("external keyboard OCR preview", "activeView==='local-ocr' && !$('ocrPreview')");
+            click("close");
+            await("shortcut launcher in portrait", "$('quickLaunch').dataset.i==='bolt' && $('quickLaunch').offsetWidth>=32 && $('t-keyboard').offsetWidth>0");
+            click("quickLaunch");
+            await("clipboard and remote shortcuts", "activeView==='quickLaunch' && $('shortcutPaste').offsetWidth>=32 && $('shortcutCopy').offsetWidth>=32 && $('remoteFavorites')?.childElementCount>0 && $('keys').hidden");
+            click("close");
+            click("t-keyboard");
+            await("keyboard clipboard buttons", "$('keyPaste').offsetWidth>=24 && $('keyCopy').offsetWidth>=24");
+            click("dismissKeys");
             runOnMainSync(() -> activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
             await("landscape session", "innerWidth > innerHeight && online && demo && $('screen').offsetHeight > 0");
             runOnMainSync(() -> activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));

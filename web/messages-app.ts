@@ -105,6 +105,13 @@ CieloI18n.add({
   "Cada perfil guarda el idioma del teclado, los favoritos y las combinaciones que crees. Los atajos dependen del sistema remoto, del escritorio Linux o del fabricante de la placa.": ["Each profile keeps its keyboard layout, favorites and custom shortcuts. Shortcuts depend on the remote OS, Linux desktop or motherboard vendor.", "Jedes Profil speichert Tastaturbelegung, Favoriten und eigene Tastenkürzel. Die Kürzel hängen vom Zielsystem, dem Linux-Desktop oder dem Mainboard-Hersteller ab.", "Chaque profil conserve sa disposition de clavier, ses favoris et ses raccourcis. Les raccourcis dépendent du système distant, du bureau Linux ou du fabricant de la carte mère."],
   "Cómo conectar un Android": ["How to connect an Android device", "Android-Gerät anschließen", "Connecter un appareil Android"],
   "HDMI y datos USB": ["HDMI and USB data", "HDMI und USB-Daten", "HDMI et données USB"],
+  "Atajos": ["Shortcuts", "Kurzbefehle", "Raccourcis"],
+  "Portapapeles local": ["Local clipboard", "Lokale Zwischenablage", "Presse-papiers local"],
+  "Atajos remotos · {0}": ["Remote shortcuts · {0}", "Kurzbefehle auf dem Zielgerät · {0}", "Raccourcis à distance · {0}"],
+  "Copiar en remoto": ["Remote copy", "Auf dem Zielgerät kopieren", "Copier à distance"],
+  "Pegar en remoto": ["Remote paste", "Auf dem Zielgerät einfügen", "Coller à distance"],
+  "Pegar desde aquí": ["Paste to remote", "Von hier einfügen", "Coller le texte local"],
+  "Copiar de la pantalla": ["Copy from screen", "Vom Bildschirm kopieren", "Copier depuis l’écran"],
   "Atajos de {0}": ["{0} shortcuts", "Tastenkürzel für {0}", "Raccourcis pour {0}"],
   "Teclado y atajos de {0}": ["{0} keyboard and shortcuts", "Tastatur und Kürzel für {0}", "Clavier et raccourcis pour {0}"],
   "Editar atajos": ["Edit shortcuts", "Tastenkürzel bearbeiten", "Modifier les raccourcis"],
@@ -335,6 +342,8 @@ CieloI18n.add({
 
 CieloI18n.add({
   "Enviar @": ["Type @", "@ eingeben", "Saisir @"],
+  "Pegar en el equipo remoto": ["Paste to remote computer", "Auf dem entfernten Gerät einfügen", "Coller sur l’appareil distant"],
+  "Copiar texto de la pantalla remota": ["Copy text from remote screen", "Text vom entfernten Bildschirm kopieren", "Copier le texte de l’écran distant"],
   "Símbolos": ["Symbols", "Symbole", "Symboles"],
   "Letras": ["Letters", "Buchstaben", "Lettres"],
   "Suelta las teclas del teclado físico antes de enviar un símbolo.": ["Release any keys you’re holding on the physical keyboard before typing a symbol.", "Lass alle Tasten auf der physischen Tastatur los, bevor du ein Symbol eingibst.", "Relâchez les touches du clavier physique avant de saisir un symbole."],

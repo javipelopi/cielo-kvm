@@ -1005,6 +1005,11 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                 && event.getAction() != KeyEvent.ACTION_MULTIPLE) {
             String code = ExternalKeys.code(event.getKeyCode(), event.getScanCode());
             if (code != null) {
+                // After a cold start or a DeX display move the activity can
+                // own window focus before the user has touched the WebView.
+                // Route physical input to that view before the client checks
+                // document focus for a clipboard action.
+                if (event.getAction() == KeyEvent.ACTION_DOWN && !web.hasFocus()) web.requestFocus();
                 if (event.getRepeatCount() == 0)
                     emit("physical", code, event.getAction() == KeyEvent.ACTION_DOWN);
                 return true;

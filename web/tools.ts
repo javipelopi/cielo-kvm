@@ -160,7 +160,7 @@ function deviceSettings(panel: "settings" | "tools") {
 function toolbox() {
   sheet(tr("Herramientas"), "tools");
   row("clipboard", tr("Escribir texto"), tr("Escribe en el campo activo del equipo remoto"), textPanel).id = "textTool";
-  row("eye", tr("Copiar texto de una zona"), tr("OCR local en inglés"), localOcrPanel).id = "localOcrTool";
+  row("eye", tr("Copiar texto de una zona"), tr("Reconocimiento multilingüe sin conexión"), localOcrPanel).id = "localOcrTool";
   row("keyboard", tr("Teclas y atajos"), tr("{0} · F1–F12, navegación y combinaciones propias", osName()), extendedKeys);
   if (DeviceSupport.check("input.relative")) row("mouse", tr("Ratón relativo"), tr("Panel táctil para la BIOS y equipos sin ratón absoluto"), openTrack);
   videoEntry();
@@ -240,6 +240,9 @@ function extendedKeys() {
   section.append(block);
   row("edit", tr("Editar barra de atajos"), osName(), editShortcuts);
   row("plus", tr("Crear combinación"), tr("Crea un atajo para este perfil"), shortcutBuilder);
+  heading(tr("Portapapeles"));
+  p(tr("{0} pega texto en el equipo remoto. {1} congela la imagen para que selecciones y copies texto.",clipboardShortcut("paste"),clipboardShortcut("copy")));
+  if (window.CieloPlatform!=="darwin") p(tr("Usa Alt izquierdo. AltGr sigue funcionando en el equipo remoto."));
 }
 function shortcutKeys() {
   // Use an unmodified keyboard for legends, even before a session is open.

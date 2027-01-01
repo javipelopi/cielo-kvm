@@ -58,10 +58,13 @@ Desktop updates
 
 Offline text recognition
 
-• Tesseract.js Core 6.0.0 (LSTM WebAssembly build), Naptha contributors.
+• Tesseract.js Core 6.0.0 (LSTM WebAssembly builds), Naptha contributors.
   https://github.com/naptha/tesseract.js-core
-• Tesseract OCR and the English 4.0.0_best_int language model.
-  https://github.com/tesseract-ocr/tessdata_fast
+• Tesseract OCR and the tessdata_fast script models for Latin, Cyrillic,
+  Greek, Arabic, Hebrew, Devanagari, Thai, Simplified and Traditional
+  Chinese, Japanese and Korean.
+  https://github.com/tesseract-ocr/tessdata_fast/tree/88169441a5a6de8aa40939d709b3db1ab4270774/script
   Apache License, Version 2.0. See Apache-2.0.txt.
-  The client build combines the unmodified engine and model with a local
-  wrapper. The npm language pack supplies only the model data.
+  Cielo removes the word dictionary from each model and adjusts its index.
+  The local worker includes these models and the unmodified Tesseract.js
+  engines with and without SIMD.

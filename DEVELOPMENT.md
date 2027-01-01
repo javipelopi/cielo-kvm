@@ -16,6 +16,8 @@ cargo test --locked
 
 The build script installs the locked dependencies and the `wasm32-unknown-unknown` target if needed. If you change the root lockfile, run `npm ci --ignore-scripts` again. Once the dependencies and target are in place, use `npm run build` after editing the source. The Android and desktop release scripts call the same compiler.
 
+The first build fetches the script models from a pinned revision of `tesseract-ocr/tessdata_fast`. The build helper in `tools/ocr-models.mjs` skips the word dictionaries, checks each compact model against its SHA-256 digest and caches it under `.cache/ocr`. Once the build dependencies and verified models are cached, you can rebuild offline. Both the Android and desktop packages include the models, the SIMD engine and a scalar WebAssembly fallback in `ocr-worker.js`. The worker loads only when you open screen selection.
+
 Edit Rust in `core/src`, shared TypeScript in `web` and Electron code in `desktop`. Build before opening the app or running tests. The compiler overwrites generated JavaScript in `app/src/main/assets` and `mac`. Git ignores those outputs.
 
 The Rust module has no host imports. Each renderer gets its own copy of the embedded bytes, scratch space for input and session policy. The browser needs WebAssembly support. It compiles the module asynchronously and waits for it to load before accepting input or restoring an Android window. Node tools load the same module synchronously. Limit the local script policy to the bundled sources and the WebAssembly compiler.

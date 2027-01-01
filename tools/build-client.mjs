@@ -1,7 +1,7 @@
 // Build the client before packaging. Each WebView gets a private instance
 // without fetch or a server. The loader gates browser interaction until ready.
 import {execFileSync} from "node:child_process";
-import {gunzipSync} from "node:zlib";
+import {ocrModels} from "./ocr-models.mjs";
 import {readFileSync, writeFileSync, readdirSync, rmSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
@@ -51,9 +51,16 @@ for (const file of readdirSync(assets)) {
 // Keep the engine off the startup path and avoid runtime network requests,
 // dynamic code evaluation and model storage. Workers load via the same local
 // HTTPS handlers as all other scripts in both clients.
-const core = read("node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js");
-const model = gunzipSync(readFileSync("node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"));
+const engine = "node_modules/tesseract.js-core/tesseract-core-";
 writeFileSync(assets + "/ocr-worker.js", [
-  core, 'const englishModel = "' + model.toString("base64") + '";', read("tools/ocr-worker.js"),
+  // Test i8x16.splat in a minimal Wasm module. Older devices retain the
+  // scalar engine without trying to compile an unsupported multi-MB module.
+  "if (WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,10,9,1,7,0,65,0,253,15,26,11]))) {",
+  read(engine + "simd-lstm.wasm.js"),
+  "} else {",
+  read(engine + "lstm.wasm.js"),
+  "}",
+  "const ocrModels = " + JSON.stringify(await ocrModels()) + ";",
+  read("tools/ocr-worker.js"),
 ].join("\n"));
 console.log(`Built Cielo KVM ${version} with ${wasm.length} bytes of WebAssembly and ${scripts.length-1} shared TypeScript scripts`);

@@ -12,7 +12,6 @@ button:enabled:hover { filter: brightness(1.14); }
 #bar, #bottom { flex-shrink: 0; }
 #bottom nav { max-width: 910px; margin: 0 auto; }
 #quick { scrollbar-width: none; }
-#quickLaunch { display: flex; }
 @media (min-width: 1050px) and (min-height: 601px) {
   #session:not(.typing) #tools {
     flex: 0 1 clamp(490px, 43vw, 680px);
