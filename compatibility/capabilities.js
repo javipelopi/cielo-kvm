@@ -42,8 +42,8 @@ const capabilityCatalog = [
     capability("input.sequence", ["Sequences of up to 16 shortcuts", "Secuencias de hasta 16 atajos", "Folgen mit bis zu 16 Kürzeln", "Séquences de 16 raccourcis maximum"], true, true, "client"),
     capability("input.profiles", ["Target OS and BIOS profiles", "Perfiles del sistema remoto y BIOS", "Zielsystem- und BIOS-Profile", "Profils du système distant et du BIOS"], true, true, "client"),
     capability("input.clipboard", ["Paste, preview and cancel local typing", "Pegar, revisar y cancelar la escritura local", "Einfügen, prüfen und lokale Eingabe abbrechen", "Coller, vérifier et annuler la saisie locale"], "The selected layout must support each character.", undefined, "client", "0.11.0"),
-    capability("input.quickPaste", ["Paste local text from the keyboard or Shortcuts", "Pegar texto local desde el teclado o Atajos", "Lokalen Text über die Tastatur oder Kurzbefehle einfügen", "Coller du texte local depuis le clavier ou les raccourcis"], "The selected layout must support each character.", undefined, "client", "preview"),
-    capability("input.clipboardShortcuts", ["Physical shortcuts for paste and screen OCR", "Atajos físicos para pegar y copiar con OCR", "Tastenkürzel zum Einfügen und zur Texterkennung", "Raccourcis clavier pour coller et lire du texte à l’écran"], "Requires a physical keyboard.", undefined, "client", "preview"),
+    capability("input.quickPaste", ["Paste local text from the keyboard or Shortcuts", "Pegar texto local desde el teclado o Atajos", "Lokalen Text über die Tastatur oder Kurzbefehle einfügen", "Coller du texte local depuis le clavier ou les raccourcis"], "The selected layout must support each character.", undefined, "client", "0.12.0"),
+    capability("input.clipboardShortcuts", ["Physical shortcuts for paste and screen OCR", "Atajos físicos para pegar y copiar con OCR", "Tastenkürzel zum Einfügen und zur Texterkennung", "Raccourcis clavier pour coller et lire du texte à l’écran"], "Requires a physical keyboard.", undefined, "client", "0.12.0"),
     capability("input.text", ["Send text as keystrokes", "Enviar texto como pulsaciones", "Text als Tastendrücke senden", "Envoyer du texte par frappes"], "Choose a keymap on the Comet.", "The selected layout must support each character."),
     capability("input.keymap", ["Firmware text keymap", "Mapa de texto del firmware", "Textbelegung der Firmware", "Disposition du micrologiciel"], true, false),
     capability("video.stream", ["Live video", "Vídeo en directo", "Livebild", "Vidéo en direct"], "Use WebRTC (FEC).", true),
@@ -67,7 +67,7 @@ const capabilityCatalog = [
     capability("video.orientation", ["Rotate camera with phone", "Girar la cámara con el móvil", "Kamera mit dem Telefon drehen", "Rotation de la caméra avec le téléphone"], "Requires camera forwarding.", "Requires camera forwarding.", "android"),
     capability("video.privacy", ["Hide the local HDMI monitor", "Ocultar el monitor HDMI local", "Lokalen HDMI-Monitor ausblenden", "Masquer l’écran HDMI local"], "Requires a compatible HDMI passthrough output.", false),
     capability("display.localOcr", ["Copy text from a screen selection (offline English OCR)", "Copiar texto de una selección (OCR sin conexión en inglés)", "Text aus Bildausschnitt kopieren (englische Offline-Texterkennung)", "Copier le texte d’une sélection (OCR hors ligne en anglais)"], true, true, "client", "0.11.0"),
-    capability("display.selectText", ["Select multilingual text directly on a frozen screen", "Seleccionar texto en varios idiomas en la imagen congelada", "Mehrsprachigen Text direkt im Standbild auswählen", "Sélectionner du texte multilingue sur l’écran figé"], true, true, "client", "preview"),
+    capability("display.selectText", ["Select text directly on a frozen screen (offline multilingual OCR)", "Seleccionar texto en la imagen congelada (OCR multilingüe sin conexión)", "Text im Standbild auswählen (mehrsprachige Offline-Texterkennung)", "Sélectionner du texte sur l’écran figé (OCR multilingue hors ligne)"], true, true, "client", "0.12.0"),
     capability("display.ocr", ["Read on-screen text (OCR)", "Leer texto de la pantalla (OCR)", "Bildschirmtext lesen (OCR)", "Lire le texte à l’écran (OCR)"], "Requires a recognition engine on the KVM.", "console"),
     capability("display.brightness", ["Built-in screen brightness", "Brillo de la pantalla integrada", "Helligkeit des internen Displays", "Luminosité de l’écran intégré"], false, true),
     capability("display.rotation", ["Rotate built-in screen", "Girar la pantalla integrada", "Internes Display drehen", "Rotation de l’écran intégré"], false, true),
@@ -141,7 +141,7 @@ const CieloCapabilities = (() => {
     ];
     const clients = { apk: "Android · GitHub APK", play: "Android · Google Play", managed: "Android · Managed", macos: "macOS", windows: "Windows", linux: "Linux" };
     // Explicit order keeps a final build distinct from the beta with the same version number.
-    const releases = ["0.11.0", "0.10.0", "0.9.0", "0.8.3-final", "0.8.3"];
+    const releases = ["0.12.0", "0.11.0", "0.10.0", "0.9.0", "0.8.3-final", "0.8.3"];
     const guided = {
         connect: "connection.direct", pointer: "input.pointer", keyboard: "input.keyboard",
         dex: "client.dex", pen: "client.pen", windows: "client.sessions", camera: "video.camera",
