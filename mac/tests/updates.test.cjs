@@ -112,9 +112,12 @@ test("Missing or invalid provenance blocks even a correctly hashed ZIP", async t
   const {responses, root, urls, updates, download} = fixture(t);
   responses.push(Response.json(release()));
   await updates.check();
-  for (const proof of [new Response("", {status:404}), Response.json({}), Response.json({dsseEnvelope:{}})]) {
+  responses.push(new Response("", {status:404}));
+  await assert.rejects(download(), /Unexpected update response/);
+  assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
+  for (const proof of [new Response("{"), Response.json({}), Response.json({dsseEnvelope:{}})]) {
     responses.push(proof);
-    await assert.rejects(download(), err => (err instanceof UpdateVerificationError) === (proof.status === 200));
+    await assert.rejects(download(), UpdateVerificationError);
     assert.match(urls.at(-1), /\/v0\.10\.0\/updates\.sigstore\.json$/);
     assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
   }
@@ -129,7 +132,7 @@ test("A signed release with a mismatched package digest stops before handoff", a
   assert.deepEqual(fs.readdirSync(root), ["Cielo KVM"]);
 });
 
-test("Invalid redirects, size mismatches and digest failures leave no file", async t => {
+test("Invalid redirects, size mismatches and missing downloads leave no file", async t => {
   const {responses, root, urls, updates, download} = fixture(t);
   acceptProof(t);
   responses.push(Response.json(release()));

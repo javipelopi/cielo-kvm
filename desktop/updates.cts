@@ -76,17 +76,17 @@ async function archive(url: string, signal: AbortSignal) {
   return response;
 }
 
-async function json(response: Response) {
+async function readDocument(response: Response) {
   const chunks = [];
   for await (const chunk of bytes(response, 512 * 1024)) chunks.push(chunk);
-  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 async function save(asset: Asset, file: string, progress: Progress, signal: AbortSignal) {
   const proof = new URL("updates.sigstore.json", asset.url);
-  const bundle = await json(await archive(proof.href, signal));
+  const bundle = await readDocument(await archive(proof.href, signal));
   try {
-    provenance.verifyProvenance(bundle, asset.name, asset.digest);
+    provenance.verifyProvenance(JSON.parse(bundle), asset.name, asset.digest);
   } catch (cause) {
     throw new UpdateVerificationError("Release verification failed", {cause});
   }
@@ -184,7 +184,7 @@ export class DesktopUpdates {
       const {installed} = this.info();
       const signal = AbortSignal.any([this.stop.signal, AbortSignal.timeout(15000)]);
       const response = await fetch(latest, {...options, signal});
-      const {version, asset} = release(await json(response), installed, targetFor(this.platform, this.arch));
+      const {version, asset} = release(JSON.parse(await readDocument(response)), installed, targetFor(this.platform, this.arch));
       this.asset = asset;
       return asset ? {version, available: true, size: asset.size} : {version, available: false};
     } finally { this.busy = false; }
