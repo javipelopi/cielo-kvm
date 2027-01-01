@@ -228,7 +228,7 @@ function specialCharacterPanel(layout: string): HTMLDivElement {
   const panel=el("div",null,"symbolPanel"), grid=el("div",null,"symbolGrid");
   grid.id="symbolGrid";
   grid.setAttribute("role","group");
-  grid.setAttribute("aria-label",tr("Caracteres especiales"));
+  grid.setAttribute("aria-label",tr("Caracteres"));
   for (const c of glyphs) {
     const key=btn(c,()=>typeSymbol(c),"key");
     key.dataset.symbol=c;

@@ -171,8 +171,8 @@
             <button id="liveDirect" type="button" aria-label="Volver al teclado directo" data-i="x"></button>
           </div>
           <div class="liveField">
-            <div id="livePreview" dir="auto" aria-hidden="true"><span id="liveSent"></span><span id="livePending"></span><span id="liveComposition"></span></div>
-            <input id="liveInput" type="text" aria-label="Escribir en el equipo remoto" autocomplete="off"
+            <div id="livePreview" dir="auto" aria-hidden="true"><span id="livePending"></span><span id="liveComposition"></span></div>
+            <input id="liveInput" type="text" autocorrect="off" aria-label="Escribir en el equipo remoto" autocomplete="off"
                    autocapitalize="none" spellcheck="false" enterkeyhint="enter" />
           </div>
           <div id="liveCount"></div>
@@ -197,10 +197,10 @@
         <section id="track" hidden aria-label="Panel de ratón relativo"></section>
         <section id="keys" hidden>
           <div class="keyTools">
-            <button id="liveToggle" type="button" aria-label="Traducción de teclado en directo"><i data-i="translate"></i><span data-translate>En directo</span></button>
+            <button id="liveToggle" type="button" aria-label="Traducción de teclado en directo"><i data-i="liveKeyboard"></i><span data-translate>En directo</span></button>
             <button id="layouts" type="button" aria-haspopup="dialog" aria-label="Teclado remoto"></button>
             <button type="button" id="quickAt" aria-label="Enviar @">@</button>
-            <button type="button" id="symbolKeys" aria-controls="rows" aria-pressed="false" aria-label="Caracteres especiales">Caracteres especiales</button>
+            <button type="button" id="symbolKeys" aria-controls="rows" aria-pressed="false" aria-label="Caracteres">Caracteres</button>
             <button type="button" id="keyPaste" class="keyClip"></button>
             <button type="button" id="keyCopy" class="keyClip"></button>
             <button id="keyOS" class="plain grow">macOS</button

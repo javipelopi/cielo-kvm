@@ -1,5 +1,11 @@
 # Cielo KVM changes
 
+## 0.13.2 · 2027-01-01
+
+- Fixed Backspace on Android keyboards that delete text without sending a key event. Live Keyboard Translation asks the keyboard to turn off predictive corrections so it can send ordinary typing sooner.
+- The typing bar shows only text that’s still waiting. The keyboard with an arrow opens live typing, and the shorter **Characters** label leaves more room on small screens.
+- Android build 21 keeps the same package and signing certificate as 0.7.0 through 0.13.1.
+
 ## 0.13.1 · 2027-01-01
 
 - Fixed a signature verification error that could stop desktop updates before the download began. On macOS, Windows and Linux, [install 0.13.1 manually](mac/README.md#update-the-app) to get the fix.

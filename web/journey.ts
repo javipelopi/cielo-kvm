@@ -1,6 +1,6 @@
 "use strict";
 const Journey = (() => {
-  const version = "0.13.1";
+  const version = "0.13.2";
   type Failure = "network"|"trust"|"login"|"model";
   type SessionState = Failure | "controls"|"video"|"ready"|"setup"|"demo";
   interface VideoStat {

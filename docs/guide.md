@@ -1,19 +1,19 @@
-# Cielo KVM 0.13.1 user guide
+# Cielo KVM 0.13.2 user guide
 
 The phone or computer running Cielo is your **client**. The computer you want to control is the **target**. Connect the target to a GL.iNet Comet Pro GL-RM10 or an original JetKVM, then open Cielo on Android, macOS, Windows or Linux.
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.13.1-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.13.1).
+On Android 9 or later, install `Cielo-KVM-0.13.2-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.13.2).
 
 Keep Android System WebView up to date.
 
-If you have a GitHub build from 0.7.0 through 0.13.0, install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+If you have a GitHub build from 0.7.0 through 0.13.1, install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
 
 **Moving from Android 0.4.0–0.6.0**
 
 1. Keep the previous app installed. Write down your KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.13.1 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.13.2 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. Once the new app works, you can uninstall the old one. Check the version in Android's app info first. Uninstalling an app deletes its local data.
 
@@ -197,10 +197,10 @@ Use the 177 **XKB** profiles with the matching PC input source, usually on Linux
 Available since Cielo 0.13.0 on Android (including DeX), macOS, Windows and Linux with either Comet Pro or JetKVM. **Direct keyboard** remains the default.
 
 1. Select the remote OS and [keyboard layout](#find-a-keyboard-layout) that the target actually uses. Click the field you want to type in.
-2. Open **Keyboard** and select the translation icon, or go to **Settings → Live Keyboard Translation → Live translation**. Cielo remembers your choice for this KVM.
+2. Open **Keyboard** and select the keyboard with an arrow, or go to **Settings → Live Keyboard Translation → Live translation**. Cielo remembers your choice for this KVM.
 3. Type with your usual keyboard. For example, if you compose `ñ` on a Mac and the Windows target uses Spanish ISO, Cielo sends the Spanish `ñ` key. Command+C becomes Ctrl+C, and Command+Left Arrow becomes Home. [Local clipboard shortcuts](clipboard.md#keyboard-toolbar-and-shortcuts) still work separately.
 
-The typing bar shows what Cielo has sent and what’s waiting. You can keep typing while the KVM catches up. Enter, Tab and shortcuts wait their turn. Backspace removes the last pending character first. Wait for pending input to finish or cancel it before clicking another field.
+The typing bar shows what’s waiting. Each character disappears as Cielo sends it. You can keep typing while the KVM catches up. Enter, Tab and shortcuts wait their turn. Backspace removes the last pending character first. Once the bar is empty, Backspace goes to the remote computer. Wait for pending input to finish or cancel it before clicking another field.
 
 If the selected layout can’t type a character, Cielo pauses there. Choose **Replace** and enter text the layout supports, **Skip** to omit the character, or **Cancel pending** to discard everything still waiting. Escape also cancels pending input. Cielo leaves anything already sent on the remote computer. If a connection or focus change interrupts typing, check the last character and the remote cursor before choosing **Resume**. Closing the session discards the queue.
 
@@ -220,7 +220,7 @@ Open **More → Type text** to preview a local draft, check unsupported characte
 
 In **Remote computer**, choose the system and keyboard layout of the computer you’re controlling. For example, if you use a Mac to control a Windows PC with a Spanish keyboard, choose **Windows** and **ES**. Changing the app language leaves these settings alone.
 
-- Tap `@` on the virtual keyboard to send it directly. The button is disabled when the layout has no `@` mapping. Choose **Special characters** for the available punctuation, currency symbols and accented letters. Scroll or tap the arrows to see more. The panel stays open while you type. Tap **ABC** to return to letters.
+- Tap `@` on the virtual keyboard to send it directly. The button is disabled when the layout has no `@` mapping. Choose **Characters** for the available punctuation, currency symbols and accented letters. Scroll or tap the arrows to see more. The panel stays open while you type. Tap **ABC** to return to letters.
 - On a Mac running Cielo, first try KeePassXC Auto-Type with a dummy entry. Set the username to `aB7@.z` and the Auto-Type sequence to `{USERNAME}` only. Focus a blank text editor in the remote video and run Auto-Type. Check the exact text before using real data.
 - If **Typing paused** appears, wait for Auto-Type to finish. Dismiss the message, clear any partial input on the remote computer and check the target layout. Some characters have no keystroke on the selected layout. A layout mismatch can also produce a different printable character without a warning.
 

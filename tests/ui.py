@@ -102,7 +102,7 @@ with sync_playwright() as pw:
         if w == 320:
             pick('US')
             check_character(p, '#quickAt', '⇧ + 2')
-            assert p.inner_text('#symbolKeys') == 'Caracteres especiales'
+            assert p.inner_text('#symbolKeys') == 'Caracteres'
             pick('FR','AZERTY')
             assert p.inner_text('[data-code=KeyQ]') == 'a'
             pick('DE','aleman')

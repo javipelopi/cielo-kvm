@@ -352,7 +352,7 @@ CieloI18n.add({
 });
 
 CieloI18n.add({
-  "Caracteres especiales": ["Special characters","Sonderzeichen","Caractères spéciaux"],
+  "Caracteres": ["Characters","Zeichen","Caractères"],
   "Buscar por idioma, país o distribución": ["Search language, country or layout","Sprache, Land oder Belegung suchen","Rechercher une langue, un pays ou une disposition"],
   "Para usar un mapa XKB, elige la misma distribución de teclado que en el equipo remoto. Algunas teclas pueden variar según el sistema.": ["Choose an XKB layout that matches the remote computer’s keyboard layout. Some keys vary by system.","Wähle bei XKB dieselbe Tastaturbelegung wie auf dem entfernten Gerät. Einige Tasten können je nach System abweichen.","Pour utiliser XKB, choisissez la même disposition de clavier que sur l’appareil distant. Certaines touches peuvent varier selon le système."],
   "Distribuciones disponibles · {0}": ["Available layouts · {0}","Verfügbare Belegungen · {0}","Dispositions disponibles · {0}"],

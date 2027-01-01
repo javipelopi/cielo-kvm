@@ -17,11 +17,9 @@ Cielo lets you use a GL.iNet Comet Pro or an original JetKVM from Android, macOS
 
 To use Cielo in English, Spanish, German or French, select the globe on the connection screen or open **Settings → Interface language**. Changing the language leaves the remote keyboard layout alone.
 
-## What’s new in 0.13.1
+## What’s new in 0.13.2
 
-Cielo now verifies signed updates correctly on macOS, Windows and Linux. If verification fails, Cielo keeps your sessions open and tells you why the update stopped.
-
-### Live Keyboard Translation in 0.13.0
+Backspace on Android now removes the last pending character before it reaches the remote computer. The typing bar clears each character as Cielo sends it. Look for the keyboard with an arrow to turn on live typing. The **Characters** button opens the symbol panel.
 
 [Live Keyboard Translation](docs/guide.md#live-keyboard-translation) lets you type with your usual keyboard on Comet Pro and JetKVM. For example, compose `ñ` on a Mac and Cielo sends the Spanish `ñ` key to a Windows computer. Command+C and Command+V use the remote computer’s clipboard.
 
@@ -29,7 +27,7 @@ Set the remote OS and layout, then choose **Settings → Live Keyboard Translati
 
 ## Update Cielo
 
-**Desktop versions 0.10.0 through 0.13.0** can find an update but reject its signature. [Install 0.13.1 manually](mac/README.md#update-the-app). Your saved devices and settings stay in your profile.
+**Desktop versions 0.10.0 through 0.13.0** can find an update but reject its signature. [Install 0.13.2 manually](mac/README.md#update-the-app). Your saved devices and settings stay in your profile.
 
 On Android 0.10.0 or later and desktop 0.13.1 or later, open the sliders on the connection screen or go to **Settings** during a session. Choose **Cielo updates → Check for updates**. When an update is available, save your work and select **Update and restart**. This closes all sessions.
 
@@ -55,7 +53,7 @@ Select the lightning bolt at the top right for **Shortcuts** or the keyboard in 
 
 [Find the remote keyboard layout](docs/guide.md#find-a-keyboard-layout) by country, language, key order or code. All 194 layouts work offline. The 177 XKB maps need a matching input source on the remote computer. You can also choose from 17 standard layouts.
 
-Tap `@` on the virtual keyboard to type an email address. **Special characters** stays open while you enter several symbols. On a Mac, [test KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry first.
+Tap `@` on the virtual keyboard to type an email address. **Characters** stays open while you enter several symbols. On a Mac, [test KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry first.
 
 Select the pencil to [customize the shortcut bar](docs/guide.md#customize-the-shortcut-bar). Drag a handle or use the arrows to move a shortcut. Choose keys onscreen or record a combination on a physical keyboard. Each remote operating system has its own bar.
 

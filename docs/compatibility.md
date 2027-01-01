@@ -9,7 +9,7 @@ See the [user guide](guide.md) to set up Cielo or the [development guide](../DEV
 <!-- compatibility:start -->
 [Compare your setup](https://cielokvm.com/compatibility/) · [Comet Pro GL-RM10](support/gl-rm10.md) · [Original JetKVM](support/jet-original.md) · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)
 
-Cielo 0.13.1 · 117 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
+Cielo 0.13.2 · 117 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
 
 ## Connection
 

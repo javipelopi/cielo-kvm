@@ -8,7 +8,11 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.net.Uri;
 import android.os.*;
+import android.text.InputType;
 import android.view.*;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
 import android.webkit.*;
 import android.widget.FrameLayout;
 
@@ -220,12 +224,57 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, () -> emit("back"));
     }
 
+    // WebView can consume deleteSurroundingText without giving the page a
+    // backward-delete event. Use the editor's own key path for one Backspace
+    // so the focused field, IME composition and live queue retain ownership.
+    private static final class LiveInputConnection extends InputConnectionWrapper {
+        LiveInputConnection(InputConnection editor) {
+            super(editor, false);
+        }
+
+        private boolean backspace() {
+            long now = SystemClock.uptimeMillis();
+            KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL,
+                    0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 14, KeyEvent.FLAG_SOFT_KEYBOARD,
+                    InputDevice.SOURCE_KEYBOARD);
+            if (!super.sendKeyEvent(down)) return false;
+            super.sendKeyEvent(KeyEvent.changeAction(down, KeyEvent.ACTION_UP));
+            return true;
+        }
+
+        @Override public boolean deleteSurroundingText(int before, int after) {
+            if (before == 1 && after == 0) return backspace();
+            return super.deleteSurroundingText(before, after);
+        }
+
+        @Override public boolean deleteSurroundingTextInCodePoints(int before, int after) {
+            if (before == 1 && after == 0) return backspace();
+            return super.deleteSurroundingTextInCodePoints(before, after);
+        }
+    }
+
     private void createDisplay(int resume) {
         displayId = currentDisplay();
         densityDpi = getResources().getConfiguration().densityDpi;
         scale = 1;
         final int generation = page;
-        web = new WebView(this);
+        web = new WebView(this) {
+            @Override public InputConnection onCreateInputConnection(EditorInfo info) {
+                InputConnection editor = super.onCreateInputConnection(info);
+                // Some keyboards keep a whole word in composition for suggestions.
+                // Request immediate typing only in the live editor. The IME still
+                // owns genuine compositions, such as accents and candidate lists.
+                if (editor != null && active && surface != null && surface.liveKeyboard()
+                        && surface.getVisibility() == View.VISIBLE
+                        && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+                    info.inputType &= ~InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
+                    info.inputType |= InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+                    info.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+                    return new LiveInputConnection(editor);
+                }
+                return editor;
+            }
+        };
         web.setBackgroundColor(0xff080d17);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         surface = new ControlSurface(this, this);

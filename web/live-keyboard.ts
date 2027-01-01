@@ -8,6 +8,18 @@ const LiveKeyboard = (() => {
   let enabled = false, masked = false, visibility:Visibility = "auto";
   let available = false, expanded = false, composing = false, editing = false;
   let idleTimer = 0, generation = 0;
+  // Android IMEs can delete surrounding text without issuing a keydown.
+  // An empty WebView editor gives them nothing to delete, even when the HID
+  // queue is full. Keep one invisible, local character ahead of the caret.
+  const guard = window.CieloDesktop ? "" : "\u200b";
+  function resetInput() {
+    const field=$("liveInput");
+    field.value=enabled ? guard : "";
+    if (guard && enabled) field.setSelectionRange(1,1);
+  }
+  function localText(value:string) {
+    return guard && value.startsWith(guard) ? value.slice(guard.length) : value;
+  }
   let queue: LiveQueue | undefined;
   const busy = () => composing || !!queue?.busy || !!queue?.paused;
   const ready = () => enabled && online && !activeView && !writingText &&
@@ -23,7 +35,7 @@ const LiveKeyboard = (() => {
       $(id).title=$(id).getAttribute("aria-label") || "";
     for (const field of [$("liveInput"),$("liveReplacement")]) {
       field.type=masked ? "password" : "text";
-      field.setAttribute("autocorrect",masked ? "off" : "on");
+      field.setAttribute("autocorrect",field.id==="liveInput" || masked ? "off" : "on");
     }
     $("liveTarget").textContent=localDevice()+" → "+osName()+" · "+activeLayout();
   }
@@ -40,21 +52,19 @@ const LiveKeyboard = (() => {
     for (const b of bar.querySelectorAll("button")) b.tabIndex=visible ? 0 : -1;
     const show=visible && !masked;
     const pending=queue?.pending || 0;
-    const recent=show ? queue?.recent || "" : "";
     const blocked=queue?.blocked || "";
     const preview=show ? queue?.preview || "" : "•".repeat(Math.min(pending,40));
-    $("liveSent").textContent=recent;
     const pendingLine=$("livePending");
     if (blocked && show) {
       const mark=el("mark",blocked);
       pendingLine.replaceChildren(mark,document.createTextNode(preview.slice(blocked.length)));
     } else pendingLine.textContent=preview;
-    $("liveComposition").textContent=composing && show ? input.value : "";
+    $("liveComposition").textContent=composing && show ? localText(input.value) : "";
     const line=$("livePreview");
-    line.classList.toggle("empty",!recent && !preview && !composing);
+    line.classList.toggle("empty",!preview && !composing);
     line.dataset.hint=masked ? tr("Texto oculto") : tr("Escribe aquí…");
-    // Keep the first unsent character in view even after a long sent tail.
-    line.scrollLeft=paused ? Math.max(0,pendingLine.offsetLeft-32) : line.scrollWidth;
+    // Keep the blocked character visible. Otherwise follow the typing caret.
+    line.scrollLeft=paused ? 0 : line.scrollWidth;
     $("liveCount").textContent=tr("Enviados · {0}   Pendientes · {1}",queue?.sent || 0,pending);
     $("liveAlert").hidden=!paused;
     const suspended=queue?.suspended || queue?.failed;
@@ -75,7 +85,7 @@ const LiveKeyboard = (() => {
     clearTimeout(idleTimer);
     if (!busy()) idleTimer=setTimeout(()=>{
       expanded=false;
-      queue?.forgetRecent();
+      queue?.resetCount();
       render();
     },1800);
     render();
@@ -89,13 +99,14 @@ const LiveKeyboard = (() => {
   function clearEditor() {
     generation++;
     composing=editing=false;
-    $("liveInput").value=$("liveReplacement").value="";
+    resetInput();
+    $("liveReplacement").value="";
   }
   function interrupt() {
     if (!enabled) return;
     const unfinished=composing;
     clearEditor();
-    queue?.forgetRecent();
+    queue?.resetCount();
     if (queue?.busy || unfinished) queue?.pause();
     render();
   }
@@ -113,9 +124,9 @@ const LiveKeyboard = (() => {
   function attach() {
     const owner=keys, session=epoch;
     enabled=true;
+    resetInput();
     queue=new LiveQueue({
       layout:activeLayout, target:()=>targetOS,
-      masked:()=>masked || visibility==="hidden",
       emit:chord=>!!owner && session===epoch && keys===owner && ready() &&
         !owner.held.size && !owner.latched.size && owner.combo(chord),
       changed
@@ -176,7 +187,8 @@ const LiveKeyboard = (() => {
       else {
         labels();
         render();
-        focusInput();
+        // Post the live layout to Android before focus creates the IME connection.
+        queueMicrotask(()=>{ if (available) focusInput(); });
       }
     }
     const bar=$("liveBar");
@@ -201,7 +213,7 @@ const LiveKeyboard = (() => {
   }
   function command(codes:string[]) {
     if (!queue || !ready()) return;
-    check(queue.chord(codes));
+    check(codes.length===1 && codes[0]==="Backspace" ? queue.backspace() : queue.chord(codes));
     focusInput();
   }
   function physical(e:PhysicalKey,down:boolean) {
@@ -221,8 +233,7 @@ const LiveKeyboard = (() => {
     if (!e.code || e.keyCode===229) {
       if (down && queue && (e.key==="Enter" || e.key==="Backspace" || e.key==="Tab")) {
         e.preventDefault();
-        if (e.key==="Backspace") check(queue.backspace());
-        else command([e.key]);
+        command([e.key]);
       }
       return true;
     }
@@ -240,8 +251,7 @@ const LiveKeyboard = (() => {
     const letter=e.key && /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code==="KeyZ" ? "z" : "";
     const undo=(apple ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) &&
       !e.altKey && !e.shiftKey && letter==="z";
-    if (codes.length===1 && codes[0]==="Backspace") check(queue.backspace());
-    else if (undo) { if (!e.repeat) check(queue.undo(codes)); }
+    if (undo) { if (!e.repeat) check(queue.undo(codes)); }
     else if (!e.repeat || /^(Arrow|Backspace|Delete|Page)/.test(e.code)) command(codes);
     return true;
   }
@@ -264,7 +274,7 @@ const LiveKeyboard = (() => {
   }
   function toggleMask() {
     masked=!masked;
-    queue?.forgetRecent();
+    queue?.resetCount();
     persist();
     labels();
     changed();
@@ -272,12 +282,12 @@ const LiveKeyboard = (() => {
   }
 
   function settingsRow() {
-    row("translate",title(),enabled ? tr("En directo") : tr("Teclado directo"),settings).id="liveKeyboardRow";
+    row("liveKeyboard",title(),enabled ? tr("En directo") : tr("Teclado directo"),settings).id="liveKeyboardRow";
   }
   function settings() {
     sheet(title(),"liveKeyboard");
     p(tr("Usa tu teclado habitual. Comprueba que la distribución seleccionada coincide con la del equipo remoto."));
-    row("translate",tr("Traducción en directo"),localDevice()+" → "+osName()+" · "+activeLayout(),activate,enabled).id="liveEnable";
+    row("liveKeyboard",tr("Traducción en directo"),localDevice()+" → "+osName()+" · "+activeLayout(),activate,enabled).id="liveEnable";
     row("keyboard",tr("Teclado directo"),tr("Envía las teclas físicas sin traducir."),direct,!enabled).id="liveDirectMode";
     row("keyboard",tr("Teclado virtual"),"",()=>{
       dismiss();
@@ -290,7 +300,7 @@ const LiveKeyboard = (() => {
     select.id="liveVisibility";
     select.onchange=()=>{
       visibility=select.value==="always" || select.value==="hidden" ? select.value : "auto";
-      queue?.forgetRecent();
+      queue?.resetCount();
       persist();
       changed();
     };
@@ -346,24 +356,28 @@ const LiveKeyboard = (() => {
       queueMicrotask(()=>{
         if (generation!==id) return;
         composing=false;
-        input.value="";
+        resetInput();
         commit(e.data);
         changed();
       });
     });
     input.addEventListener("input",e=>{
-      if (composing || (e as InputEvent).isComposing) { changed(); return; }
-      const value=input.value;
-      input.value="";
-      commit(value);
+      const event=e as InputEvent;
+      if (composing || event.isComposing) { changed(); return; }
+      const value=localText(input.value);
+      resetInput();
+      if (event.inputType==="deleteContentBackward") command(["Backspace"]);
+      else commit(value);
     });
     input.addEventListener("beforeinput",e=>{
       if (composing || e.isComposing) return;
       if (!ready() || !queue) { e.preventDefault(); return; }
-      // Android soft keyboards do not always produce a keydown.
       if (e.inputType==="deleteContentBackward") {
+        // For a non-cancelable edit, let the IME remove the guard and
+        // handle the resulting input event. Never process both events.
+        if (!e.cancelable) return;
         e.preventDefault();
-        check(queue.backspace());
+        command(["Backspace"]);
       } else if (e.inputType==="insertLineBreak" || e.inputType==="insertParagraph") {
         e.preventDefault();
         command(["Enter"]);
@@ -379,7 +393,11 @@ const LiveKeyboard = (() => {
       if (e.isTrusted && ready() && !blockInteraction()) showTextDraft(e.clipboardData?.getData("text/plain") || "");
     };
     input.ondrop=e=>e.preventDefault();
-    input.onclick=changed;
+    input.onclick=()=>{
+      // A tap near the left edge can place the caret before the guard.
+      if (guard && !composing) input.setSelectionRange(input.value.length,input.value.length);
+      changed();
+    };
     bar.addEventListener("pointerdown",e=>{
       if ((e.target as Element).closest("button")) e.preventDefault();
     });

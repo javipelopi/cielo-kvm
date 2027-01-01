@@ -69,7 +69,7 @@ def check_live_keyboard(page):
         window.CieloPlatform=platform;
       }
     """)
-    for model, platform in [("gl", "darwin"), ("jet", "")]:
+    for model, platform in [("gl", "darwin"), ("gl", ""), ("jet", "")]:
         read("""platform=>{
           localStorage.clear();
           sessionStorage.setItem("liveTestPlatform",platform);
@@ -104,6 +104,8 @@ def check_live_keyboard(page):
         expect(page.locator("#keys")).to_be_hidden()
         expect(page.locator("#liveInput")).to_be_focused()
         assert read("LiveKeyboard.enabled")
+        assert read("""()=> $("t-keyboard").querySelector("svg").isEqualNode(
+              $("liveToggle").querySelector("svg"))""")
         if platform:
             # The desktop pointer listener covers the same area as the live
             # bar. Clicking the editor must never click the remote window.
@@ -143,6 +145,48 @@ def check_live_keyboard(page):
         key.press("Enter")
         sent("Semicolon", "AltRight Digit2", "Quote", "KeyA", "Tab", "Enter")
         if not platform:
+            # Editing through the browser instead of pressing a physical key
+            # reproduces Android's deletion of surrounding text. An empty
+            # editor silently ignores that operation, even with a full queue.
+            assert read('$("liveInput").getAttribute("autocorrect")==="off"')
+            key.insert_text("🎈ab")
+            error = page.locator("#liveError")
+            expect(error).to_be_visible()
+            pending = page.locator("#livePending")
+            expect(pending).to_have_text("🎈ab")
+            page.locator("#liveInput").tap(position={"x":1,"y":12})
+            read("document.execCommand('delete')")
+            expect(pending).to_have_text("🎈a")
+            assert read('$("liveCount").textContent.endsWith("Pending · 2")')
+            # A non-cancelable beforeinput and its input are a single edit.
+            read("""()=>{
+              const field=$("liveInput"), inputType="deleteContentBackward";
+              field.dispatchEvent(new InputEvent("beforeinput",{inputType,bubbles:true}));
+              field.value="";
+              field.dispatchEvent(new InputEvent("input",{inputType,bubbles:true}));
+            }""")
+            expect(pending).to_have_text("🎈")
+            read("LiveKeyboard.command(['Backspace'])")
+            expect(error).to_be_hidden()
+            assert not read("framesSent.length || LiveKeyboard.busy")
+
+            # Run the burst in one event loop turn, before the next HID
+            # timer. Only the first character should ever leave the client.
+            assert read("""()=>{
+              document.execCommand("insertText",false,"abcd");
+              const state=()=>[$("livePreview").textContent, framesSent.length];
+              const results=[state()];
+              for (let i=0;i<3;i++) {
+                document.execCommand("delete");
+                results.push(state());
+              }
+              return results;
+            }""")==[["bcd",2],["bc",2],["b",2],["",2]]
+            sent("KeyA")
+            read("document.execCommand('delete')")
+            sent("Backspace")
+            expect(page.locator("#livePreview")).to_have_text("")
+
             # Android keyboards can send only beforeinput for these edits.
             # A soft backspace removes the blocked character locally.
             key.insert_text("🎈")
