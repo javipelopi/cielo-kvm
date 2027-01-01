@@ -62,7 +62,7 @@ test("live text emits immediately, paces dead keys and sends later commands in o
   assert.equal(q.pending,5);
   drain();
   assert.deepEqual(events,["Semicolon","Quote","KeyA","AltRight+Digit2","ControlLeft+KeyC","Tab","Enter"]);
-  assert.equal(q.recent,"n\u0303á@");
+  assert.equal(q.preview,"");
   assert.equal(q.sent,3);
   assert(!q.busy && !q.paused);
 });
@@ -168,7 +168,7 @@ test("cancel clears the tail, blocked text, commands and scheduled work", () => 
   q.text("ab");
   q.chord(["Enter"]);
   q.cancel();
-  assert(!timers.size && !q.busy && !q.sent && !q.recent && !q.paused);
+  assert(!timers.size && !q.busy && !q.sent && !q.preview && !q.paused);
   q.text("💬private");
   q.chord(["Tab"]);
   assert(q.blocked);
@@ -179,18 +179,27 @@ test("cancel clears the tail, blocked text, commands and scheduled work", () => 
   assert.deepEqual(events,["KeyA"]);
 });
 
-test("masked input leaves no recent plaintext and visible input keeps only a short tail", () => {
-  let masked = true;
-  const {q, drain} = rig({masked:()=>masked});
+test("the preview drains as text is sent and Backspace edits pending text first", () => {
+  const {q, events, drain} = rig();
+  q.text("abcd");
+  assert.equal(q.preview,"bcd");
+  for (const pending of ["bc","b",""]) {
+    assert(q.backspace());
+    assert.equal(q.preview,pending);
+    assert.equal(q.pending,pending.length);
+    assert.equal(q.sent,1);
+    assert.deepEqual(events,["KeyA"]);
+  }
+  q.backspace();
+  drain();
+  assert.deepEqual(events,["KeyA","Backspace"]);
+  assert.equal(q.sent,0);
+  assert.equal(q.preview,"");
   q.text("private");
   drain();
-  masked=false;
-  assert.equal(q.recent,"");
-  q.text("abcdefghijklmnopqrstuvwx0123456789");
-  drain();
-  assert.equal(q.recent,"cdefghijklmnopqrstuvwx0123456789");
-  q.forgetRecent();
-  assert.equal(q.recent,"");
+  assert(!JSON.stringify(q).includes("private"));
+  assert.equal(q.sent,7);
+  q.resetCount();
   assert.equal(q.sent,0);
 });
 

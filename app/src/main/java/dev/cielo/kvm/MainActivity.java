@@ -8,7 +8,10 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.net.Uri;
 import android.os.*;
+import android.text.InputType;
 import android.view.*;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.webkit.*;
 import android.widget.FrameLayout;
 
@@ -225,7 +228,22 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         densityDpi = getResources().getConfiguration().densityDpi;
         scale = 1;
         final int generation = page;
-        web = new WebView(this);
+        web = new WebView(this) {
+            @Override public InputConnection onCreateInputConnection(EditorInfo info) {
+                InputConnection editor = super.onCreateInputConnection(info);
+                // Some keyboards keep a whole word in composition for suggestions.
+                // Request immediate typing only in the live editor. The IME still
+                // owns genuine compositions, such as accents and candidate lists.
+                if (editor != null && active && surface != null && surface.liveKeyboard()
+                        && surface.getVisibility() == View.VISIBLE
+                        && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+                    info.inputType &= ~InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
+                    info.inputType |= InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+                    info.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+                }
+                return editor;
+            }
+        };
         web.setBackgroundColor(0xff080d17);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         surface = new ControlSurface(this, this);

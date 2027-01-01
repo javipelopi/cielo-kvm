@@ -24,6 +24,12 @@ def check_keyboard(page, language):
           }
           for (const id of ["liveToggle", "layouts", "quickAt", "symbolKeys", "keyPaste", "keyCopy", "keyOS", "dismissKeys"]) {
             const b=$(id), r=b.getBoundingClientRect();
+            if (id==="symbolKeys" || id==="keyOS") {
+              const text=document.createRange();
+              text.selectNodeContents(b);
+              const label=text.getBoundingClientRect();
+              if (label.left<r.left-1 || label.right>r.right+1) issues.push(id+" clipped text");
+            }
             if (r.width<24 || r.height<24 || r.left<0 || r.right>innerWidth+1 || r.top<0 || r.bottom>innerHeight+1 ||
                 !b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))) issues.push(id);
           }
@@ -139,6 +145,9 @@ with sync_playwright() as pw:
     for language in ("es","fr","de","en"):
         read("language=>{CieloI18n.choose(language);applyLanguage()}",language)
         check_keyboard(page,language)
+        label={"es":"Caracteres","fr":"Caractères","de":"Zeichen","en":"Characters"}[language]
+        expect(page.locator("#symbolKeys")).to_have_text(label)
+        expect(page.locator("#symbolKeys")).to_have_accessible_name(label)
         names=tuple(page.get_attribute(selector,"aria-label") for selector in ("#keyPaste","#keyCopy"))
         assert all(names) and names[0]!=names[1]
         labels.add(names)

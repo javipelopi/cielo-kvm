@@ -681,9 +681,9 @@ function drawKeys() {
   picker.setAttribute("aria-label",tr("Teclado remoto")+" · "+picker.title);
   $("quickAt").disabled=!Keys.supports("@",layout,targetOS);
   $("quickAt").title=$("quickAt").disabled ? tr("No disponible en esta distribución") : tr("Enviar @");
-  toggle.textContent=symbolMode ? "ABC" : tr("Caracteres especiales");
+  toggle.textContent=symbolMode ? "ABC" : tr("Caracteres");
   toggle.setAttribute("aria-pressed",String(symbolMode));
-  toggle.setAttribute("aria-label",symbolMode ? tr("Letras") : tr("Caracteres especiales"));
+  toggle.setAttribute("aria-label",symbolMode ? tr("Letras") : tr("Caracteres"));
   const rows: KeyCap[][] = symbolMode ? [
     [["Tab","⇥",1],["ArrowLeft","←",1],["Space",tr("espacio"),3],["ArrowRight","→",1],
       ["Backspace","⌫",1.4],["Enter","↵",1.4]]
@@ -986,7 +986,7 @@ function renderTools() {
       const on = k === "keyboard" ? LiveKeyboard.enabled || !$("keys").hidden : !!media && !!actual[media];
       const b = btn("", fn, on ? "on" : media && want[media] ? "pending" : "");
       b.id = "t-" + k;
-      b.innerHTML = icon(k, !on && ["mic", "camera", "speaker"].includes(k));
+      b.innerHTML = icon(k === "keyboard" && LiveKeyboard.enabled ? "liveKeyboard" : k, !on && ["mic", "camera", "speaker"].includes(k));
       b.append(el("span", text));
       if (k === "keyboard" && LiveKeyboard.enabled) {
         b.title=tr("Traducción de teclado en directo");

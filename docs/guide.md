@@ -197,10 +197,10 @@ Use the 177 **XKB** profiles with the matching PC input source, usually on Linux
 Available since Cielo 0.13.0 on Android (including DeX), macOS, Windows and Linux with either Comet Pro or JetKVM. **Direct keyboard** remains the default.
 
 1. Select the remote OS and [keyboard layout](#find-a-keyboard-layout) that the target actually uses. Click the field you want to type in.
-2. Open **Keyboard** and select the translation icon, or go to **Settings → Live Keyboard Translation → Live translation**. Cielo remembers your choice for this KVM.
+2. Open **Keyboard** and select the keyboard with an arrow, or go to **Settings → Live Keyboard Translation → Live translation**. Cielo remembers your choice for this KVM.
 3. Type with your usual keyboard. For example, if you compose `ñ` on a Mac and the Windows target uses Spanish ISO, Cielo sends the Spanish `ñ` key. Command+C becomes Ctrl+C, and Command+Left Arrow becomes Home. [Local clipboard shortcuts](clipboard.md#keyboard-toolbar-and-shortcuts) still work separately.
 
-The typing bar shows what Cielo has sent and what’s waiting. You can keep typing while the KVM catches up. Enter, Tab and shortcuts wait their turn. Backspace removes the last pending character first. Wait for pending input to finish or cancel it before clicking another field.
+The typing bar shows what’s waiting. Each character disappears as Cielo sends it. You can keep typing while the KVM catches up. Enter, Tab and shortcuts wait their turn. Backspace removes the last pending character first. Once the bar is empty, Backspace goes to the remote computer. Wait for pending input to finish or cancel it before clicking another field.
 
 If the selected layout can’t type a character, Cielo pauses there. Choose **Replace** and enter text the layout supports, **Skip** to omit the character, or **Cancel pending** to discard everything still waiting. Escape also cancels pending input. Cielo leaves anything already sent on the remote computer. If a connection or focus change interrupts typing, check the last character and the remote cursor before choosing **Resume**. Closing the session discards the queue.
 
@@ -220,7 +220,7 @@ Open **More → Type text** to preview a local draft, check unsupported characte
 
 In **Remote computer**, choose the system and keyboard layout of the computer you’re controlling. For example, if you use a Mac to control a Windows PC with a Spanish keyboard, choose **Windows** and **ES**. Changing the app language leaves these settings alone.
 
-- Tap `@` on the virtual keyboard to send it directly. The button is disabled when the layout has no `@` mapping. Choose **Special characters** for the available punctuation, currency symbols and accented letters. Scroll or tap the arrows to see more. The panel stays open while you type. Tap **ABC** to return to letters.
+- Tap `@` on the virtual keyboard to send it directly. The button is disabled when the layout has no `@` mapping. Choose **Characters** for the available punctuation, currency symbols and accented letters. Scroll or tap the arrows to see more. The panel stays open while you type. Tap **ABC** to return to letters.
 - On a Mac running Cielo, first try KeePassXC Auto-Type with a dummy entry. Set the username to `aB7@.z` and the Auto-Type sequence to `{USERNAME}` only. Focus a blank text editor in the remote video and run Auto-Type. Check the exact text before using real data.
 - If **Typing paused** appears, wait for Auto-Type to finish. Dismiss the message, clear any partial input on the remote computer and check the target layout. Some characters have no keystroke on the selected layout. A layout mismatch can also produce a different printable character without a warning.
 

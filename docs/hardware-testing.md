@@ -55,7 +55,7 @@ Let us know if you can repeat the test on a future build. If you have access to 
 - Look for `CH-FR`, `AZERTY` and a native language name in the keyboard picker. Check that the previous choice survives cancellation. Select a layout matching the target. Change the target OS, switch back and check that the layout is restored.
 - On a target with a matching XKB input source, try US International and a non-Latin layout. Verify Shift, AltGr and accented letters. Check that a layout without `@` disables its button.
 
-1. On JetKVM and Comet Pro, choose the remote OS and active ES, CH or US layout. Focus a blank text editor on the remote computer. Tap `@` and check for one at sign. Open **Special characters**, type `[]_+-`, switch back with **ABC** and type a lowercase letter. Check for extra characters or stuck modifiers.
+1. On JetKVM and Comet Pro, choose the remote OS and active ES, CH or US layout. Focus a blank text editor on the remote computer. Tap `@` and check for one at sign. Open **Characters**, type `[]_+-`, switch back with **ABC** and type a lowercase letter. Check for extra characters or stuck modifiers.
 2. In the Mac client, try a dummy KeePassXC entry with username `aB7@.z` and the Auto-Type sequence `{USERNAME}` only. Check that the remote editor receives those six characters in order. Try a normal shortcut and the letter A separately.
 3. In the same editor, use the dummy username `a漢b` and sequence `{USERNAME}{ENTER}`. Check that **Typing paused** appears and the remote editor gets neither the trailing letter nor a newline. Wait for Auto-Type to finish, dismiss the warning and clear the field.
 4. Record the client, KVM, target system, input layout and outcome. Use only synthetic test data. Never include real credentials in a report.

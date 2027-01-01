@@ -9,7 +9,6 @@ interface LiveQueueOptions {
   emit(chord: string[]): boolean;
   changed(): void;
   delay?(): number;
-  masked?(): boolean;
 }
 
 interface LiveItem {
@@ -21,7 +20,6 @@ class LiveQueue {
   private readonly segments = typeof Intl.Segmenter === "function"
     ? new Intl.Segmenter(undefined, {granularity:"grapheme"}) : undefined;
   private readonly items: LiveItem[] = [];
-  private readonly tail: string[] = [];
   private timer?: number;
   private active?: CharacterPlan;
   private batch = 0;
@@ -36,7 +34,6 @@ class LiveQueue {
   get pending() { return this.items.length; }
   get busy() { return this.pending > 0; }
   get sent() { return this.count; }
-  get recent() { return this.options.masked?.() ? "" : this.tail.join(""); }
   get blocked() { return this.unsupported; }
   get failed() { return this.interrupted; }
   get suspended() { return this.held; }
@@ -53,8 +50,7 @@ class LiveQueue {
     }).join("");
   }
 
-  forgetRecent() {
-    this.tail.length = 0;
+  resetCount() {
     this.count = 0;
   }
 
@@ -141,7 +137,7 @@ class LiveQueue {
     this.active = undefined;
     this.held = this.interrupted = false;
     this.unsupported = "";
-    this.forgetRecent();
+    this.resetCount();
     this.options.changed();
   }
 
@@ -177,14 +173,9 @@ class LiveQueue {
     plan.shift();
     if (!plan.length) {
       this.dropFirst();
-      if (typeof value === "string") {
-        ++this.count;
-        if (this.options.masked?.()) this.tail.length = 0;
-        else {
-          this.tail.push(value);
-          if (this.tail.length > 32) this.tail.shift();
-        }
-      }
+      // The local editor shows only unsent text. Never retain sent plaintext.
+      if (typeof value === "string") ++this.count;
+      else if (value.length===1 && value[0]==="Backspace" && this.count) --this.count;
     }
     // The first key goes out immediately. Pace even separately delivered input
     // events and individual chords within one composed character.

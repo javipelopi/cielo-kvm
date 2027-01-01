@@ -23,11 +23,11 @@
 @media (max-width: 455px) {
   .keyClip { width: 38px; }
   .keyClip span { display: none; }
-  #keyOS { flex-basis: 54px; }
+  #keyOS { flex-basis: 65px; white-space: normal; text-align: center; justify-content: center; line-height: 1.15; }
 }
 @media (max-width: 375px) {
   .keyTools { gap: 2px; }
-  #keyOS { flex-basis: 49px; }
+  #keyOS { flex-basis: 52px; }
   #symbolKeys { min-width: 60px; font-size: 10px; }
   .keyClip, #quickAt, #liveToggle, #dismissKeys { min-width: 28px; width: 28px; }
   #layouts { min-width: 29px; }
@@ -110,7 +110,6 @@
 .liveField:focus-within #livePreview { border-color: #63b6ab; }
 #livePreview.empty::before { content: attr(data-hint); color: var(--muted); font-size: 13px; }
 #livePreview:not(.empty)::after { content: ""; border-right: 2px solid var(--mint); }
-#liveSent { color: var(--muted); }
 #livePending { font-weight: 600; }
 #liveComposition { text-decoration: underline; }
 #liveInput {

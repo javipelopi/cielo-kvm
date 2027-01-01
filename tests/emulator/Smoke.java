@@ -8,15 +8,21 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.SystemClock;
+import android.text.InputType;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.webkit.WebView;
 
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 /** Test APK only. Exercise the installed app through the real Android WebView and input bridge. */
 public final class Smoke extends Instrumentation {
@@ -30,6 +36,7 @@ public final class Smoke extends Instrumentation {
     }
 
     private View find(View root, String type) {
+        if (type.equals("WebView") && root instanceof WebView) return root;
         if (root.getClass().getSimpleName().equals(type)) return root;
         if (root instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) root;
@@ -102,7 +109,39 @@ public final class Smoke extends Instrumentation {
         throw new AssertionError("Native control surface did not become usable");
     }
 
-    private void liveKeyboard() throws InterruptedException {
+    private InputConnection liveEditor() throws InterruptedException {
+        // Chromium can report DOM focus before its native editor is ready.
+        long deadline = SystemClock.elapsedRealtime() + 15000;
+        InputConnection[] editor = new InputConnection[1];
+        do {
+            runOnMainSync(() -> {
+                WebView web = (WebView) find(activity.getWindow().getDecorView(), "WebView");
+                if (web != null && web.hasWindowFocus() && web.hasFocus()) {
+                    EditorInfo info = new EditorInfo();
+                    InputConnection input = web.onCreateInputConnection(info);
+                    if ((info.inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+                            && (info.inputType & InputType.TYPE_TEXT_FLAG_AUTO_CORRECT) == 0)
+                        editor[0] = input;
+                }
+            });
+            if (editor[0] != null) return editor[0];
+            Thread.sleep(200);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        throw new AssertionError("No live WebView input connection");
+    }
+
+    private void imeEdit(InputConnection editor, Predicate<InputConnection> action) throws Exception {
+        // WebView can request a dedicated input thread. Never wait for it on the UI thread.
+        FutureTask<Boolean> result = new FutureTask<>(() -> action.test(editor));
+        runOnMainSync(() -> {
+            Handler handler = editor.getHandler();
+            if (handler == null) result.run();
+            else if (!handler.post(result)) result.cancel(false);
+        });
+        if (!result.get(5, TimeUnit.SECONDS)) throw new AssertionError("WebView rejected IME edit");
+    }
+
+    private void liveKeyboard() throws Exception {
         // The AVD keyboard is QWERTY. A German target must receive KeyZ for
         // local 'y' only in live mode. Use the actual WebView and HID preview.
         if (!check("(window.smokeLayout=activeLayout(), setLayout('DE'), true)"))
@@ -114,6 +153,20 @@ public final class Smoke extends Instrumentation {
         await("live keyboard focus", "document.activeElement===$('liveInput') && document.hasFocus()");
         pressKeys(KeyEvent.KEYCODE_Y);
         await("DeX live keyboard translates QWERTY to QWERTZ", "$('lastKey').textContent === 'Z'");
+
+        // A blocked character keeps three graphemes pending regardless of device speed.
+        // Soft keyboards can delete surrounding text without a Backspace key event.
+        InputConnection editor = liveEditor();
+        imeEdit(editor, ic -> ic.commitText("🎈ab", 1));
+        await("three pending characters from Android IME", "!$('liveAlert').hidden"
+                + " && $('livePending').textContent === '🎈ab' && $('lastKey').textContent === 'Z'");
+        imeEdit(editor, ic -> ic.deleteSurroundingText(1, 0));
+        await("IME delete removes exactly one pending character", "!$('liveAlert').hidden"
+                + " && $('livePending').textContent === '🎈a' && $('lastKey').textContent === 'Z'");
+        click("liveCancel");
+        await("pending IME edits discarded locally", "!LiveKeyboard.busy"
+                + " && !$('livePending').textContent && $('lastKey').textContent === 'Z'");
+
         click("liveDirect");
         await("live keyboard closed", "$('liveBar').hidden");
         pressKeys(KeyEvent.KEYCODE_Y);

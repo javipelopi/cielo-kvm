@@ -55,7 +55,7 @@ Select the lightning bolt at the top right for **Shortcuts** or the keyboard in 
 
 [Find the remote keyboard layout](docs/guide.md#find-a-keyboard-layout) by country, language, key order or code. All 194 layouts work offline. The 177 XKB maps need a matching input source on the remote computer. You can also choose from 17 standard layouts.
 
-Tap `@` on the virtual keyboard to type an email address. **Special characters** stays open while you enter several symbols. On a Mac, [test KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry first.
+Tap `@` on the virtual keyboard to type an email address. **Characters** stays open while you enter several symbols. On a Mac, [test KeePassXC Auto-Type](docs/guide.md#type-symbols-and-use-macos-auto-type) with a dummy entry first.
 
 Select the pencil to [customize the shortcut bar](docs/guide.md#customize-the-shortcut-bar). Drag a handle or use the arrows to move a shortcut. Choose keys onscreen or record a combination on a physical keyboard. Each remote operating system has its own bar.
 

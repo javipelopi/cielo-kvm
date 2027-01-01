@@ -70,7 +70,7 @@ def exercise_editor(browser):
     assert text("#join") == "Connect"
     page.evaluate("start(true)")
     click("#t-keyboard")
-    assert text("#symbolKeys")=="Special characters"
+    assert text("#symbolKeys")=="Characters"
     click("#layouts")
     page.fill("#layoutSearch","Swiss")
     click('[data-layout="CH"]')
