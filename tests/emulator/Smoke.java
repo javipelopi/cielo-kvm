@@ -73,6 +73,13 @@ public final class Smoke extends Instrumentation {
         if (!check("($('" + id + "').click(), true)")) throw new AssertionError("Cannot click " + id);
     }
 
+    private void keyEvent(long now, int action, int key) {
+        // WebView derives KeyboardEvent.code from the hardware scan code.
+        int scan = key == KeyEvent.KEYCODE_Y ? 21 : 0;
+        activity.dispatchKeyEvent(new KeyEvent(now, now, action, key, 0, 0, 1, scan, 0,
+                InputDevice.SOURCE_KEYBOARD));
+    }
+
     private void pressKeys(int... chord) throws InterruptedException {
         // Wait for the native input surface. A visible WebView alone does not prove
         // that the JS-to-Android layout message arrived after entering practice.
@@ -84,18 +91,35 @@ public final class Smoke extends Instrumentation {
                 if (!activity.hasWindowFocus() || surface == null || !surface.isShown()
                         || surface.getWidth() <= 1 || surface.getHeight() <= 1) return;
                 long now = SystemClock.uptimeMillis();
-                for (int key : chord)
-                    activity.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, key, 0,
-                            0, 1, 0, 0, InputDevice.SOURCE_KEYBOARD));
+                for (int key : chord) keyEvent(now, KeyEvent.ACTION_DOWN, key);
                 for (int i = chord.length - 1; i >= 0; --i)
-                    activity.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, chord[i], 0,
-                            0, 1, 0, 0, InputDevice.SOURCE_KEYBOARD));
+                    keyEvent(now, KeyEvent.ACTION_UP, chord[i]);
                 dispatched[0] = true;
             });
             if (dispatched[0]) return;
             Thread.sleep(200);
         }
         throw new AssertionError("Native control surface did not become usable");
+    }
+
+    private void liveKeyboard() throws InterruptedException {
+        // The AVD keyboard is QWERTY. A German target must receive KeyZ for
+        // local 'y' only in live mode. Use the actual WebView and HID preview.
+        if (!check("(window.smokeLayout=activeLayout(), setLayout('DE'), true)"))
+            throw new AssertionError("Cannot select QWERTZ");
+        click("liveToggle");
+        await("live keyboard editor", "!$('liveBar').hidden && $('liveInput').isConnected");
+        if (!check("($('liveInput').focus(), true)"))
+            throw new AssertionError("Cannot focus the live keyboard");
+        await("live keyboard focus", "document.activeElement===$('liveInput') && document.hasFocus()");
+        pressKeys(KeyEvent.KEYCODE_Y);
+        await("DeX live keyboard translates QWERTY to QWERTZ", "$('lastKey').textContent === 'Z'");
+        click("liveDirect");
+        await("live keyboard closed", "$('liveBar').hidden");
+        pressKeys(KeyEvent.KEYCODE_Y);
+        await("direct keyboard still sends physical positions", "$('lastKey').textContent === 'Y'");
+        if (!check("(setLayout(window.smokeLayout), true)"))
+            throw new AssertionError("Cannot restore keyboard layout");
     }
 
     private void assistant() throws InterruptedException {
@@ -214,7 +238,8 @@ public final class Smoke extends Instrumentation {
             click("close");
             click("t-keyboard");
             await("keyboard clipboard buttons", "$('keyPaste').offsetWidth>=24 && $('keyCopy').offsetWidth>=24");
-            click("dismissKeys");
+            liveKeyboard();
+            if (check("!$('keys').hidden")) click("dismissKeys");
             runOnMainSync(() -> activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
             await("landscape session", "innerWidth > innerHeight && online && demo && $('screen').offsetHeight > 0");
             runOnMainSync(() -> activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));

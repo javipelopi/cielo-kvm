@@ -112,6 +112,7 @@ const CieloSearch = (() => {
     pointer(tr("Dirección de desplazamiento"),"scroll direction invert reverse horizontal vertical", "#scrollDirection");
     const typing = group([root,controls,keyboard],CieloTuning.panel,"keyboard");
     typing(tr("Soltar teclas al instante"),"bad link mode repeat release keys", "#fastKeys");
+    typing(tr("Traducción de teclado en directo"),"live translation live keyboard direct directo übersetzung traduction",null,LiveKeyboard.settings);
     typing(tr("Teclado virtual"),"virtual keyboard on screen",true);
     if (targetOS === "mac") typing(tr("Intercambiar ⌘ y Ctrl"),"swap command ctrl control cmd",true);
     group([keyboard],openSpecialCharacters,"keyboard")(tr("Caracteres especiales"),"special characters symbols at sign arroba símbolos sonderzeichen symboles caractères spéciaux");

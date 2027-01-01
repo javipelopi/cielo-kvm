@@ -236,6 +236,9 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
             if (r-l != or-ol || b-t != ob-ot) {
                 surface.releaseAll();
                 surface.resetZoom();
+                // The IME can move both the bar and the video. Wait for the
+                // renderer's new hit regions before accepting remote touches.
+                if (surface.liveKeyboard()) surface.setVisibility(View.GONE);
                 web.scrollTo(0,0);
                 emit("refit");
                 scheduleDisplayCheck();
@@ -454,6 +457,9 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         surface.setLayoutParams(p);
         surface.setCameraControl((float) a.optDouble("flipX", 0) * scale,
                 (float) a.optDouble("flipY", 0) * scale, (float) a.optDouble("flipSize", 0) * scale);
+        surface.setLiveKeyboard(a.optBoolean("liveKeyboard"),
+                (float) a.optDouble("liveX", 0) * scale, (float) a.optDouble("liveY", 0) * scale,
+                (float) a.optDouble("liveW", 0) * scale, (float) a.optDouble("liveH", 0) * scale);
         surface.setVideoSize(a.optInt("vw", 16), a.optInt("vh", 9));
         surface.setTrackpad(a.optBoolean("pad"));
         surface.setNaturalScroll(a.optBoolean("reverse"));
@@ -1003,13 +1009,17 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                 && event.isFromSource(InputDevice.SOURCE_KEYBOARD)
                 && event.getDeviceId() != KeyCharacterMap.VIRTUAL_KEYBOARD
                 && event.getAction() != KeyEvent.ACTION_MULTIPLE) {
-            String code = ExternalKeys.code(event.getKeyCode(), event.getScanCode());
-            if (code != null) {
+            boolean live = surface.liveKeyboard();
+            String code = live ? null : ExternalKeys.code(event.getKeyCode(), event.getScanCode());
+            if (live || code != null) {
                 // After a cold start or a DeX display move the activity can
                 // own window focus before the user has touched the WebView.
                 // Route physical input to that view before the client checks
                 // document focus for a clipboard action.
                 if (event.getAction() == KeyEvent.ACTION_DOWN && !web.hasFocus()) web.requestFocus();
+                // Let the WebView handle local layout, repeats and IME
+                // composition. Never also send the key as a USB position.
+                if (live) return super.dispatchKeyEvent(event);
                 if (event.getRepeatCount() == 0)
                     emit("physical", code, event.getAction() == KeyEvent.ACTION_DOWN);
                 return true;

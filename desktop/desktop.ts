@@ -20,7 +20,7 @@
   let held: { source: SessionInput; button: DesktopButton } | null = null;
   const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
   const ready = () => online && !activeView && (demo || !!actual.video) && hid?.status() === "ready";
-  const ignore = (e: MouseEvent) => (e.target as Element | null)?.closest("#flipLens,button");
+  const ignore = (e: MouseEvent) => (e.target as Element | null)?.closest("#flipLens,#liveBar,button");
   function resize(next: number, x: number, y: number) {
     const r = area.getBoundingClientRect();
     next = Math.min(5, Math.max(1, next));

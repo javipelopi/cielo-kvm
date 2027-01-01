@@ -26,6 +26,8 @@ const CieloTuning = (() => {
     const days = Array.isArray(selection) ? weekdays.filter(day => selection.includes(day)) : [];
     const valid = time(start) && time(end) && start !== end;
     return {
+      liveKeyboard:v.liveKeyboard===true, liveMask:v.liveMask===true,
+      liveVisibility:pick(v.liveVisibility,["auto","always","hidden"] as const,"auto"),
       angle:pick(v.angle, angles, 0), fec:pick(v.fec, fecLevels, 20),
       buffer:pick(v.buffer, [-1, 0, 100], -1), fastKeys:v.fastKeys === true,
       hideCursor:v.hideCursor === true, right:v.right === true,
@@ -136,9 +138,9 @@ const CieloTuning = (() => {
   function shareInput(from:SavedDevice,to:SavedDevice) {
     const source=get(storageKey(from),null);
     if (!source) return;
-    const {angle,fastKeys,hideCursor,right,rate,axis}=clean(source);
+    const {angle,fastKeys,hideCursor,right,rate,axis,liveKeyboard,liveMask,liveVisibility}=clean(source);
     const destination=storageKey(to);
-    save(destination,{...clean(get(destination,null)),angle,fastKeys,hideCursor,right,rate,axis});
+    save(destination,{...clean(get(destination,null)),angle,fastKeys,hideCursor,right,rate,axis,liveKeyboard,liveMask,liveVisibility});
   }
   function store() {
     config = clean(config);
@@ -147,6 +149,10 @@ const CieloTuning = (() => {
     const item=matchingItem(profiles[profileKey()].host);
     const peer=item && partner(item,savedList());
     if (item && peer && key===storageKey(item)) shareInput(item,peer);
+  }
+  function setKeyboard(liveKeyboard:boolean, liveMask:boolean, liveVisibility:typeof config.liveVisibility) {
+    config = {...config,liveKeyboard,liveMask,liveVisibility};
+    store();
   }
   function start() {
     stop();
@@ -175,7 +181,7 @@ const CieloTuning = (() => {
     if (!armed) return;
     if (!online || !keys || armed.generation !== epoch || armed.session !== hid) return disarm();
     if (document.hidden || !document.hasFocus() || activeView || !actual.video || hid.status() !== "ready" ||
-        writingText || usbBusy || changingEDID || modifiers.size || keys.held.size || keys.latched.size ||
+        writingText || LiveKeyboard.busy || usbBusy || changingEDID || modifiers.size || keys.held.size || keys.latched.size ||
         !hid.idle?.() || !$("track").hidden || !$("keys").hidden || !scheduled(config.schedule,new Date())) {
       activity();
       return;
@@ -312,6 +318,7 @@ const CieloTuning = (() => {
     axis.id="scrollDirection";
     axis.onchange=()=>{config.axis=pick(axis.value,axes,"normal");store();};
     heading(tr("Teclado"));
+    LiveKeyboard.settingsRow();
     toggle("fastKeys","keyboard",tr("Soltar teclas al instante"),tr("Evita que se repitan las teclas si la conexión falla. No podrás mantenerlas pulsadas."),"fastKeys");
     row("keyboard",tr("Teclado virtual"),layoutName(),()=>{dismiss();keyboard();},!$("keys").hidden);
     if (targetOS==="mac") row("keyboard", tr("Intercambiar ⌘ y Ctrl"),tr("En el teclado físico"),()=>{
@@ -418,6 +425,7 @@ const CieloTuning = (() => {
     window.addEventListener("pagehide",stop);
   }
   return {entry, panel, schedulePanel, start, stop, input, button, turned, orient, modKey, physical, reset,
+    setKeyboard, get keyboard() { return {enabled:config.liveKeyboard, masked:config.liveMask, visibility:config.liveVisibility}; },
     storageKey, shareInput, clean, scheduled, inverse, wheel, rateMbps, buffer, display, displayAdvanced, bitrate,
     get angle(){return config.angle;}, get hideCursor(){return config.hideCursor;}, get fec(){return config.fec;}};
 })();

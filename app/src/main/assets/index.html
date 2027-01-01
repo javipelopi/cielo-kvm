@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="assistant.css" />
     <link rel="stylesheet" href="tuning.css" />
     <link rel="stylesheet" href="menu-search.css" />
+    <link rel="stylesheet" href="live-keyboard.css" />
   </head>
   <body>
     <main id="home">
@@ -161,12 +162,42 @@
             </svg>
           </button>
         </div><audio id="sound" autoplay></audio>
+        <section id="liveBar" aria-label="Traducción de teclado en directo" hidden>
+          <div class="liveHeader">
+            <span class="dot"></span><strong id="liveTitle" data-translate>Traducción en directo</strong>
+            <span id="liveTarget"></span>
+            <button id="liveMask" type="button" aria-label="Ocultar texto" data-i="eye"></button>
+            <button id="liveSettings" type="button" aria-label="Ajustes del teclado" aria-haspopup="dialog" data-i="sliders"></button>
+            <button id="liveDirect" type="button" aria-label="Volver al teclado directo" data-i="x"></button>
+          </div>
+          <div class="liveField">
+            <div id="livePreview" dir="auto" aria-hidden="true"><span id="liveSent"></span><span id="livePending"></span><span id="liveComposition"></span></div>
+            <input id="liveInput" type="text" aria-label="Escribir en el equipo remoto" autocomplete="off"
+                   autocapitalize="none" spellcheck="false" enterkeyhint="enter" />
+          </div>
+          <div id="liveCount"></div>
+          <div id="liveAlert" hidden>
+            <div id="liveError" role="alert"></div>
+            <div id="liveActions">
+              <button id="liveResume" data-translate>Reanudar</button>
+              <button id="liveReplace" data-translate>Reemplazar</button>
+              <button id="liveSkip" data-translate>Omitir</button>
+              <button id="liveCancel" data-translate>Cancelar pendientes</button>
+            </div>
+            <div id="liveEdit" hidden>
+              <input id="liveReplacement" aria-label="Texto de reemplazo" autocomplete="off" autocapitalize="none" spellcheck="false" />
+              <button id="liveApply" data-translate>Aplicar</button>
+              <button id="liveBack" data-translate>Cancelar</button>
+            </div>
+          </div>
+        </section>
       </section>
       <section id="bottom">
         <div id="quick"></div>
         <section id="track" hidden aria-label="Panel de ratón relativo"></section>
         <section id="keys" hidden>
           <div class="keyTools">
+            <button id="liveToggle" type="button" aria-label="Traducción de teclado en directo"><i data-i="translate"></i><span data-translate>En directo</span></button>
             <button id="layouts" type="button" aria-haspopup="dialog" aria-label="Teclado remoto"></button>
             <button type="button" id="quickAt" aria-label="Enviar @">@</button>
             <button type="button" id="symbolKeys" aria-controls="rows" aria-pressed="false" aria-label="Caracteres especiales">Caracteres especiales</button>
@@ -202,6 +233,7 @@
     <script src="messages-tuning.js"></script>
     <script src="messages-search.js"></script>
     <script src="messages-updates.js"></script>
+    <script src="messages-live.js"></script>
     <script src="icons.js"></script>
     <script src="core.js"></script>
     <script src="input.js"></script>
@@ -235,6 +267,8 @@
     <script src="streaming.js"></script>
     <script src="tuning.js"></script>
     <script src="menu-search.js"></script>
+    <script src="live-queue.js"></script>
+    <script src="live-keyboard.js"></script>
     <script src="app.js"></script>
     <script src="launch.js"></script>
   </body>

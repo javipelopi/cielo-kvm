@@ -171,6 +171,14 @@ Cielo 0.12.0 · 116 entries. Platform differences appear in the cells. For a sho
 | Drag-and-drop file transfer | Unavailable | Unavailable |
 | JetKVM OS Services terminal | Unavailable | Unavailable |
 | Vendor cloud sign-in | Unavailable | Unavailable |
+
+### Development build only
+
+[Compare the preview with the latest release](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&release=preview&release2=0.12.0&diff=1).
+
+| Feature | Comet Pro GL-RM10 | Original JetKVM |
+| --- | --- | --- |
+| Live Keyboard Translation | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
 <!-- compatibility:end -->
 
 ## Connections and controls

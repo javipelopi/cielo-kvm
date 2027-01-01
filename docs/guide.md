@@ -190,6 +190,22 @@ Use the 177 **XKB** profiles with the matching PC input source, usually on Linux
 | Set up the keyboard | Select the active input layout on the target. Virtual modifiers apply to the next key. The pencil on the shortcut bar lets you create and reorder shortcuts. |
 | Send special keys or text | **More** includes F1–F12, navigation keys and text entry. BIOS shortcuts vary by manufacturer. Text entry simulates keystrokes in the focused field. Check tabs and line breaks. Some layouts cannot represent every character. |
 
+## Live Keyboard Translation
+
+Available in the development build on Android (including DeX), macOS, Windows and Linux with either Comet Pro or JetKVM. **Direct keyboard** remains the default.
+
+1. Select the remote OS and [keyboard layout](#find-a-keyboard-layout) that the target actually uses. Click the field you want to type in.
+2. Open **Keyboard** and select the translation icon, or go to **Settings → Live Keyboard Translation → Live translation**. Cielo remembers your choice for this KVM.
+3. Type with your usual keyboard. For example, if you compose `ñ` on a Mac and the Windows target uses Spanish ISO, Cielo sends the Spanish `ñ` key. Command+C becomes Ctrl+C, and Command+Left Arrow becomes Home. [Local clipboard shortcuts](clipboard.md#keyboard-toolbar-and-shortcuts) still work separately.
+
+The typing bar shows what Cielo has sent and what’s waiting. You can keep typing while the KVM catches up. Enter, Tab and shortcuts wait their turn. Backspace removes the last pending character first. Wait for pending input to finish or cancel it before clicking another field.
+
+If the selected layout can’t type a character, Cielo pauses there. Choose **Replace** and enter text the layout supports, **Skip** to omit the character, or **Cancel pending** to discard everything still waiting. Escape also cancels pending input. Cielo leaves anything already sent on the remote computer. If a connection or focus change interrupts typing, check the last character and the remote cursor before choosing **Resume**. Closing the session discards the queue.
+
+In **Keyboard settings**, choose **Automatic**, **Always visible** or **Hidden except for alerts**. For private text, turn on **Hide text** before typing. It masks the local bar, including unsupported characters. Your keyboard’s suggestion strip and the remote screen have their own display settings.
+
+Use **Direct keyboard** for BIOS controls, held keys or combinations that need exact key positions. Choose **Virtual keyboard** to tap individual keys in Cielo.
+
 ## Paste or copy text
 
 Select the lightning bolt at the top right to open **Shortcuts**. Under **Local clipboard**, choose **Paste to remote** to type short clipboard text immediately or **Copy from screen** to freeze the video and select text in multiple languages. Both actions are also on the keyboard toolbar. **Remote copy** and **Remote paste** send the usual shortcuts to the remote computer and leave your local clipboard alone.

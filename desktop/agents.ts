@@ -99,7 +99,7 @@
         if (!context) return;
         context.drawImage(video,0,0,canvas.width,canvas.height);
         result = canvas.toDataURL("image/jpeg",0.8).split(",")[1];
-      } else if (access.control && !mouseBusy && !keys.held.size && !keys.latched.size && !writingText) {
+      } else if (access.control && !mouseBusy && !keys.held.size && !keys.latched.size && !writingText && !LiveKeyboard.busy) {
         if (task.name === "press") result = keys.combo(task.codes);
         if (task.name === "click") {
           const axis = (n: number) => Math.round(n*65535)-32768;

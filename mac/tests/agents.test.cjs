@@ -188,7 +188,7 @@ test("Only the current remote frame is shared and the renderer rejects stale or 
     desktopLabel:key=>key, CieloNative:{agentReply:(key,answer)=>replies.push([key,answer])},
     hid:socket,epoch:11,call:{},activeView:"",online:true,demo:false,actual:{video:true},
     keys:{held:new Set(),latched:new Set(),combo:codes=>{input.push(codes);return true;}},
-    movePointer:(x,y)=>{input.push([x,y]);return true;}, writingText:false,
+    movePointer:(x,y)=>{input.push([x,y]);return true;}, writingText:false, LiveKeyboard:{busy:false},
     sheet:(_,name)=>{context.activeView=name;},heading(){},p(){},toast(){},
     row:(icon,title,description,fn)=>{rows.set(title,fn);return {};},
     request:async (_op,{control})=>({url:"http://127.0.0.1:12345/mcp",token:"fixture",control,expires:Date.now()+60000,permit:7}),
@@ -224,6 +224,10 @@ test("Only the current remote frame is shared and the renderer rejects stale or 
   context.keys.held.add("ControlLeft");
   assert.equal(run({name:"press",codes:["KeyA"]}),false);
   context.keys.held.clear();
+  context.LiveKeyboard.busy=true;
+  assert.equal(run(action),false);
+  assert.equal(run({name:"press",codes:["KeyA"]}),false);
+  context.LiveKeyboard.busy=false;
   assert.equal(run({name:"press",codes:["KeyA"]}),true);
   context.epoch++;
   assert.equal(run(action),false);

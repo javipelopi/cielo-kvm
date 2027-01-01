@@ -31,8 +31,11 @@ shims = {
         public void drawRoundRect(float l,float t,float r,float b,float x,float y,Paint p){}
         public void drawText(String s,float x,float y,Paint p){}''',
     'android.view.PointerIcon': '''
-        public static final int TYPE_NULL=0;
-        public static PointerIcon getSystemIcon(android.content.Context c,int type){ return null; }''',
+        public static final int TYPE_NULL=0, TYPE_DEFAULT=1000;
+        public int type;
+        public static PointerIcon getSystemIcon(android.content.Context c,int type){
+            PointerIcon icon=new PointerIcon(); icon.type=type; return icon;
+        }''',
     'android.view.ViewConfiguration': '''
         public static ViewConfiguration get(android.content.Context c){return new ViewConfiguration();}
         public int getScaledTouchSlop(){return 8;}
@@ -50,7 +53,10 @@ shims = {
     'android.view.View': '''
         public View(android.content.Context c){}
         public void setWillNotDraw(boolean b){}
-        public void setPointerIcon(PointerIcon p){}
+        public android.content.Context getContext(){return new android.content.Context();}
+        public PointerIcon icon;
+        public void setPointerIcon(PointerIcon p){icon=p;}
+        public PointerIcon onResolvePointerIcon(MotionEvent e,int index){return icon;}
         public void invalidate(){}
         public int getWidth(){return 1600;}
         public int getHeight(){return 1200;}
@@ -221,6 +227,40 @@ public class Checks implements ControlSurface.Sink {
         fire(3,ACTION_BUTTON_RELEASE,0,1230,839);
         expect();
         pad.setCameraControl(0,0,0);
+        // The live bar is a WebView control, not part of the remote desktop.
+        // Finger, pen, DeX mouse and its extra button events must agree.
+        assert !pad.liveKeyboard();
+        pad.setLiveKeyboard(true,350,750,900,120);
+        assert pad.liveKeyboard();
+        tap.xy=new float[]{1210,810};
+        int before=moves;
+        for(int type=1;type<=3;type++){
+            tap.tool=type;
+            assert !pad.onTouchEvent(tap);
+        }
+        assert pad.onResolvePointerIcon(tap,0).type==android.view.PointerIcon.TYPE_DEFAULT;
+        tap.action=ACTION_SCROLL;
+        assert !pad.onGenericMotionEvent(tap);
+        tap.tool=TOOL_TYPE_STYLUS; tap.action=211;
+        assert !pad.onTouchEvent(tap);
+        fire(3,ACTION_HOVER_MOVE,0,1210,810);
+        fire(3,ACTION_BUTTON_PRESS,1,1210,810);
+        fire(3,ACTION_BUTTON_RELEASE,0,1210,810);
+        fire(3,ACTION_SCROLL,0,1210,810);
+        fire(2,ACTION_HOVER_MOVE,32,1210,810);
+        assert !pad.stylusKey(true) && moves==before; expect();
+        // A remote drag that ends over the bar must still release its button.
+        fire(3,ACTION_DOWN,1,1250,810); fire(3,ACTION_UP,0,1210,810);
+        expect("left+","left-");
+        pad.setLiveKeyboard(true,0,0,0,0);
+        assert pad.liveKeyboard() && pad.onResolvePointerIcon(tap,0).type==android.view.PointerIcon.TYPE_NULL;
+        touch(ACTION_DOWN,1210,810); touch(ACTION_UP,1210,810);
+        expect("left+","left-");
+        pad.setLiveKeyboard(false,350,750,900,120);
+        assert !pad.liveKeyboard();
+        fire(3,ACTION_DOWN,1,1210,810); fire(3,ACTION_UP,0,1210,810);
+        expect("left+","left-");
+        System.out.println("OK • live keyboard overlay, collapse, drags and direct mode");
         // DeX: mouse, finger, pen, mouse with no change of session.
         fire(3,ACTION_DOWN,1,620,500); fire(3,ACTION_UP,0,620,500);
         touch(ACTION_DOWN,720,500); touch(ACTION_UP,720,500);
