@@ -9,9 +9,17 @@ interface CieloExports {
   sdp_rewrite(length: number, offer: number): number;
 }
 interface MediaState { video: boolean; speaker: boolean; mic: boolean; camera: boolean }
-interface PlaybackSettings extends CameraOptions { camera: boolean; mic: boolean; speaker: boolean; fec?: number; lensName?: string }
+interface PlaybackSettings extends CameraOptions {
+  camera: boolean; mic: boolean; speaker: boolean; fec?: number; lensName?: string;
+  micDevice?: string;
+}
+interface SessionAudioInfo {
+  mic?: MediaStream;
+  pc?: RTCPeerConnection;
+}
 interface MediaTargets {
   video: HTMLVideoElement; audio: HTMLAudioElement; preview?: HTMLVideoElement;
+  beforeMicSend?(track: MediaStreamTrack): void;
   onState?(state: MediaState): void;
   onError?(reason: string): void;
 }
@@ -19,7 +27,21 @@ type MediaKind = "video" | "audio";
 interface ConferenceSession {
   settings: PlaybackSettings;
   configure(options: Partial<PlaybackSettings>): Promise<void>;
+  audioInfo(): SessionAudioInfo;
+  refreshMicrophone(): Promise<void>;
+  repairAudio(): Promise<void>;
   stop(): void;
+}
+// An explicit choice must never silently fall back to another microphone.
+// A Bluetooth headset can supply a different sample rate from the encoder.
+function microphoneConstraints(device?: string): MediaTrackConstraints {
+  return {
+    ...(device ? { deviceId: { exact: device } } : {}),
+    sampleRate: { ideal: 48000 },
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+  };
 }
 declare var Conference: new (targets: MediaTargets) => ConferenceSession;
 interface Window { Conference: typeof Conference }
@@ -183,14 +205,7 @@ interface Window { Conference: typeof Conference }
       if (this.send) {
         const constraints = this.screen
           ? { video: cameraConstraints(this.opts) }
-          : {
-              audio: {
-                sampleRate: { ideal: 48000 },
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true,
-              },
-            };
+          : { audio: microphoneConstraints(this.opts.micDevice) };
         try {
           // Android WebChromeClient can own only one runtime permission
           // request at a time. Serialize first-use camera and microphone.
@@ -209,6 +224,7 @@ interface Window { Conference: typeof Conference }
           this.local = stream;
           this.track = stream.getTracks().find((t) => t.kind === this.kind && t.readyState === "live");
           if (!this.track) throw Error(tr("Falta una pista multimedia."));
+          if (!this.screen) this.owner.beforeMicSend?.(this.track);
           if (this.screen && !this.opts.device) {
             const facing = this.track.getSettings().facingMode;
             if (facing && facing !== this.opts.facing) {
@@ -220,7 +236,7 @@ interface Window { Conference: typeof Conference }
             this.error(this.screen ? tr("La cámara se ha detenido.") : tr("El micrófono se ha detenido."));
           if (this.screen) this.feed = root.cameraFeed(stream, this.opts);
           this.outStream = this.feed?.output || stream;
-          this.outTrack = this.outStream.getTracks()[0];
+          this.outTrack = this.feed ? this.outStream.getTracks()[0] : this.track;
           if (this.screen && this.owner.preview) {
             const view = this.owner.preview;
             view.muted = true;
@@ -443,6 +459,37 @@ interface Window { Conference: typeof Conference }
       }
       if (this.valid(pc)) this.report();
     }
+    async changeMicrophone(next: PlaybackSettings, sender: RTCRtpSender) {
+      // Keep the receive section and HDMI playback alive. Release the old
+      // capture before opening another device, including on single-input phones.
+      const selection = this.opts = { ...next };
+      const current = () => !this.closed && this.opts === selection;
+      if (this.track) this.track.onended = null;
+      stopTracks(this.local);
+      this.local = this.outStream = this.track = this.outTrack = undefined;
+      this.report();
+      const change = async () => {
+        if (!current()) return;
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: microphoneConstraints(selection.micDevice) });
+          if (!current()) { stopTracks(stream); return; }
+          this.local = stream;
+          const track = stream.getAudioTracks().find(t => t.readyState === "live");
+          if (!track) throw Error(tr("Falta una pista multimedia."));
+          this.owner.beforeMicSend?.(track);
+          track.onended = () => { if (current()) this.error(tr("El micrófono se ha detenido.")); };
+          await sender.replaceTrack(track);
+          if (!current()) return;
+          this.outStream = stream;
+          this.track = this.outTrack = track;
+          this.report();
+        } catch (_) {
+          if (current()) this.error(tr("No se pudo acceder al micrófono. Comprueba el permiso de Cielo y el dispositivo de audio."));
+        }
+      };
+      this.owner.captureQueue = this.owner.captureQueue.then(change, change);
+      await this.owner.captureQueue;
+    }
     async changeLens(next: PlaybackSettings) {
       // Only the camera changes. Keep the canvas track, desktop and microphone alive.
       this.opts = next;
@@ -489,6 +536,7 @@ interface Window { Conference: typeof Conference }
     readonly video: HTMLVideoElement;
     readonly audio: HTMLAudioElement;
     readonly preview?: HTMLVideoElement;
+    readonly beforeMicSend?: MediaTargets["beforeMicSend"];
     readonly onState: (state: MediaState) => void;
     readonly onError: (reason: string) => void;
     readonly peers: Partial<Record<MediaKind, Peer>> = {};
@@ -497,10 +545,11 @@ interface Window { Conference: typeof Conference }
     readonly attempts = { video: 0, audio: 0 };
     settings: PlaybackSettings = { camera: false, mic: false, speaker: false, facing: "user" };
     lastState?: string;
-    constructor({ video, audio, preview, onState, onError }: MediaTargets) {
+    constructor({ video, audio, preview, beforeMicSend, onState, onError }: MediaTargets) {
       this.video = video;
       this.audio = audio;
       this.preview = preview;
+      this.beforeMicSend = beforeMicSend;
       this.onState = onState || (() => {});
       this.onError = onError || (() => {});
     }
@@ -538,9 +587,27 @@ interface Window { Conference: typeof Conference }
         opts.mic !== last.mic
       ) {
         tasks.push(this.replace("audio"));
-      }
+      } else if (opts.mic && opts.micDevice !== last.micDevice) tasks.push(this.refreshMicrophone());
       this.notify();
       await Promise.all(tasks);
+    }
+    audioInfo(): SessionAudioInfo {
+      const peer = this.peers.audio;
+      return { mic: peer?.local, pc: peer?.pc };
+    }
+    async refreshMicrophone() {
+      if (!this.settings.mic) return;
+      const peer = this.peers.audio;
+      if (peer?.pc?.signalingState === "stable" && peer.sender?.sender && peer.pc.remoteDescription)
+        return peer.changeMicrophone(this.settings, peer.sender.sender);
+      await this.repairAudio();
+    }
+    async repairAudio() {
+      if (!this.settings.mic && !this.settings.speaker) return;
+      this.attempts.audio = 0;
+      const restart = this.replace("audio");
+      this.notify();
+      await restart;
     }
     async replace(kind: MediaKind) {
       clearTimeout(this.retry[kind]);

@@ -111,6 +111,7 @@ function toast(text: string) {
   toastTimer = setTimeout(() => ($("toast").hidden = true), 3700);
 }
 function dismiss() {
+  AudioDevices.closePanel();
   stopReading?.();
   ++panelNumber;
   if (writingText && jet()) hid?.releaseAll();
@@ -125,6 +126,7 @@ function dismiss() {
   if (action) action(false);
 }
 function sheet(title: string, view = "dialog") {
+  AudioDevices.closePanel();
   stopReading?.();
   if (modalAction) dismiss();
   ++panelNumber;
@@ -341,8 +343,9 @@ window.detachDisplay = function() {
   if (busy || usbBusy || writingText || changingEDID || modalAction || LiveKeyboard.busy) return -1;
   stopExtras();
   if (!online) return 0;
-  const state = (demo ? 2 : 1) | (full ? 4 : 0) | (want.speaker && !demo ? 8 : 0)
+  const state = (demo ? 2 : 1) | (full ? 4 : 0) | (want.speaker && !demo && AudioDevices.defaultOutput() ? 8 : 0)
     | (want.camera || want.mic ? 16 : 0);
+  AudioDevices.reset();
   ++epoch;
   LiveKeyboard.stop();
   CieloTuning.stop();
@@ -867,16 +870,23 @@ function appEvent(type: string, ...args: unknown[]) {
     else if (LiveKeyboard.enabled) LiveKeyboard.back();
     else exit();
   } else if (type === "physical" && typeof a === "string" && typeof b === "boolean") physical({ code: a, preventDefault() {} }, b);
-  else if (type === "release") { LiveKeyboard.interrupt(); keys?.releaseAll(); }
+  else if (type === "release") {
+    LiveKeyboard.interrupt();
+    keys?.releaseAll();
+    hid?.releaseAll();
+    stopExtras();
+  } else if (type === "audioRoutesChanged" && online) AudioDevices.changed(a as AudioRouteState);
   else if (type === "background" && online) {
     LiveKeyboard.interrupt();
-    if (activeView==="local-ocr" || activeView==="text") dismiss();
+    if (["local-ocr","text","audioDevices","camera"].includes(activeView)) dismiss();
     stopExtras();
     keys?.releaseAll();
-    if (want.mic || want.camera) {
-      want.camera = want.mic = false;
-      applyMedia();
-      toast(tr("Cámara y micro apagados al pasar a segundo plano."));
+    hid?.releaseAll();
+    AudioDevices.suspend();
+    if (want.mic || want.camera || want.speaker) {
+      want.camera = want.mic = want.speaker = false;
+      void applyMedia();
+      toast(tr("Cámara, micro y audio apagados al pasar a segundo plano."));
     }
   } else if (type === "input" && online && hid && !activeView && typeof a === "string" && ["move", "button", "wheel"].includes(a)) {
     if (a!=="button" || c!==true || !LiveKeyboard.blockInteraction()) CieloTuning.input(a,b,c);
@@ -908,7 +918,7 @@ function clearTest() {
 async function testMedia() {
   const now = ++testGeneration;
   for (const k of ["camera", "mic"] as const) {
-    if (testStreams[k] && (!want[k] || (k === "camera" && testStreams[k].side !== cameraChoice()))) {
+    if (testStreams[k] && (!want[k] || testStreams[k].side !== (k === "camera" ? cameraChoice() : want.micDevice))) {
       if (k === "camera") { testFeed?.close(); testFeed = null; }
       testStreams[k].getTracks().forEach((t) => t.stop());
       delete testStreams[k];
@@ -916,7 +926,7 @@ async function testMedia() {
     if (!want[k] || testStreams[k]) continue;
     try {
       const s: MediaStream & {side?: string} = await navigator.mediaDevices.getUserMedia(
-        k === "camera" ? { video: cameraConstraints(want) } : { audio: true },
+        k === "camera" ? { video: cameraConstraints(want) } : { audio: microphoneConstraints(want.micDevice) },
       );
       if (now !== testGeneration) {
         s.getTracks().forEach((t) => t.stop());
@@ -927,7 +937,12 @@ async function testMedia() {
         catch (error) { s.getTracks().forEach(t => t.stop()); throw error; }
       }
       testStreams[k] = s;
-      s.side = cameraChoice();
+      s.side = k==="camera" ? cameraChoice() : want.micDevice;
+      if (k==="mic") s.getAudioTracks()[0].onended=()=>{
+        if (testStreams.mic!==s) return;
+        want.mic=false;
+        void applyMedia();
+      };
     } catch (e) {
       if (now !== testGeneration) return;
       want[k] = false;
@@ -938,20 +953,11 @@ async function testMedia() {
   $("self").srcObject = testFeed?.output || null;
   if (want.speaker) {
     try {
-      const ctx = new AudioContext(),
-        o = ctx.createOscillator(),
-        g = ctx.createGain();
-      o.connect(g);
-      g.connect(ctx.destination);
-      g.gain.value = 0.07;
-      o.frequency.value = 580;
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.33);
-      o.start();
-      o.stop(ctx.currentTime + 0.34);
-      o.onended = () => ctx.close();
+      await AudioDevices.practiceTone();
     } catch (e) {
       toast(tr("No se pudo reproducir el tono."));
     }
+    if (now!==testGeneration) return;
     want.speaker = false;
   }
   actual = { ...want, video: true };
@@ -960,6 +966,7 @@ async function testMedia() {
 }
 function renderTools() {
   if (!online) return;
+  AudioDevices.sync();
   senseCamera(!!want.camera);
   $("cameraTile").hidden = !!opts.noPreview || !want.camera;
   $("flipLens").setAttribute("aria-label", desktopClient ? tr("Elegir cámara") : want.facing === "user" ? tr("Usar cámara trasera") : tr("Usar cámara frontal"));
@@ -994,7 +1001,7 @@ function renderTools() {
         b.classList.add("liveOn");
       }
       b.setAttribute("aria-pressed", String(on));
-      return b;
+      return media ? AudioDevices.split(media, b) : b;
     }),
   );
 }
@@ -1026,6 +1033,7 @@ function startConference() {
   const conference = new Conference({
     video: $("remote"),
     audio: $("sound"),
+    beforeMicSend: AudioDevices.guardTrack,
     preview: $("self"),
     onState: (s) => {
       if (id !== epoch || call !== conference) return;
@@ -1087,13 +1095,16 @@ async function enableDevice(k: string) {
   return true;
 }
 async function toggleMedia(k: "speaker" | "mic" | "camera") {
-  const id = epoch;
+  const id = epoch, generation = AudioDevices.generation();
   if (!DeviceSupport.media(k)) return;
+  if (k!=="camera" && AudioDevices.cancelPending(k)) return;
   if (jet() && !demo && !want[k] && jetUSB?.[jetPort[k]] !== true) {
     if (!await changeJetUSB(jetPort[k],true)) return;
   }
   if (!jet() && !want[k] && !demo && k !== "speaker" && !(await enableDevice("enable_" + k))) return;
-  if (id !== epoch || !online || !DeviceSupport.media(k)) return;
+  if (id !== epoch || !online || generation!==AudioDevices.generation() || !DeviceSupport.media(k)) return;
+  if (k!=="camera" && !want[k] && !(await AudioDevices.prepare(k))) return;
+  if (id !== epoch || !online || generation!==AudioDevices.generation() || !DeviceSupport.media(k)) return;
   want[k] = !want[k];
   await applyMedia();
 }
@@ -1175,6 +1186,7 @@ async function exit() {
 }
 function closeSession() {
   stopExtras();
+  AudioDevices.reset();
   epoch++;
   LiveKeyboard.stop();
   CieloTuning.stop();
@@ -1251,7 +1263,7 @@ function cameraLabel() {
   return want.device ? (opts.lensName || tr("Cámara elegida")) : desktopClient ? tr("Automática") : want.facing === "user" ? tr("Frontal") : tr("Trasera");
 }
 let cameraView = 0, sample: {track: string; ssrc: number; time: number; bytes: number};
-async function cameraSettings() {
+async function cameraSettings(pickerFirst = false) {
   sheet(tr("Cámara y calidad"), "camera");
   const generation = ++cameraView;
   const visible = () => activeView === "camera" && generation === cameraView && online;
@@ -1259,7 +1271,7 @@ async function cameraSettings() {
     if (!visible()) return;
     rememberLens(options);
     if (want.camera) await applyMedia();
-    if (visible()) cameraSettings();
+    if (visible()) cameraSettings(pickerFirst);
   };
   const quality = el("div", null, "switch os");
   for (const [id, name] of Object.entries(qualityNames)) {
@@ -1291,6 +1303,7 @@ async function cameraSettings() {
     save("opts", opts);
     cameraSettings();
   });
+  const advanced = Array.from(section.children);
   heading(tr("Cámara del {0}", localDevice()));
   const choose = (facing: string, device = "", lensName = "") => select({facing, device, lensName});
   for (const [side, name] of desktopClient ? [["user",tr("Predeterminada")]] : [["user", tr("Frontal")], ["environment", tr("Trasera")]]) {
@@ -1299,6 +1312,7 @@ async function cameraSettings() {
   if (want.camera && !desktopClient) p(tr("Cambia de cámara con las flechas de la vista previa. Si cambias la calidad, el vídeo podría interrumpirse unos segundos."));
   const list = el("div");
   section.append(list);
+  if (pickerFirst) section.append(...advanced);
   async function detect(ask: boolean) {
     let devices: MediaDeviceInfo[] = [];
     let temporary;
@@ -1421,7 +1435,9 @@ function settings() {
   section.append(basic);
   videoEntry();
   CieloTuning.entry();
-  if (DeviceSupport.media("camera")) row("camera", tr("Cámara y calidad"), cameraLabel() + " · " + qualityNames[want.quality ?? "auto"], cameraSettings).id = "cameraSettings";
+  if (DeviceSupport.media("mic") || DeviceSupport.media("speaker"))
+    row("sound",tr("Sonido y micrófono"),tr("Dispositivos, Bluetooth y pruebas de audio"),()=>AudioDevices.panel()).id="audioSettings";
+  if (DeviceSupport.media("camera")) row("camera", tr("Cámara y calidad"), cameraLabel() + " · " + qualityNames[want.quality ?? "auto"], () => cameraSettings()).id = "cameraSettings";
   storageEntry();
   Journey.supportRow();
   deviceSettings("settings");

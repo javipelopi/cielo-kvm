@@ -127,6 +127,29 @@ with sync_playwright() as playwright:
         wait("sessions[1].up.video?.muted===false && sessions[2].up.audio?.muted===false")
         check("document.querySelector('#screen').videoWidth>0")
     check("preview.srcObject.getVideoTracks()[0].readyState==='live'")
+    # Switching a microphone must replace only the Comet's send track. Keep
+    # camera, incoming speaker and both negotiated connections untouched.
+    page.evaluate("""async()=>{
+      const info=conf.audioInfo();
+      window.originalMic=info.mic.getAudioTracks()[0];
+      window.originalAudioPC=info.pc;
+      window.originalSpeaker=speaker.srcObject;
+      window.selectedMic=originalMic.getSettings().deviceId;
+      await conf.configure({micDevice:selectedMic});
+    }""")
+    check("selectedMic && originalMic.readyState==='ended'")
+    check("originalAudioPC===conf.audioInfo().pc && speaker.srcObject===originalSpeaker")
+    check("conf.peers.audio.sender.sender.track===conf.audioInfo().mic.getAudioTracks()[0]")
+    check("conf.peers.audio.track.getSettings().deviceId===selectedMic")
+    page.evaluate("""async()=>{
+      const mic=conf.peers.audio.track;
+      await conf.refreshMicrophone();
+      if(mic.readyState!=='ended') throw Error('previous route still capturing');
+    }""")
+    check("sessions.length===3 && conf.audioInfo().pc===originalAudioPC")
+    if not signaling:
+        wait("""async()=>[...(await sessions[2].pc.getStats()).values()].some(s =>
+          s.type==='inbound-rtp' && s.kind==='audio' && s.packetsReceived>0 && s.totalAudioEnergy>0)""")
     page.evaluate("""()=>{window.oldCamera=preview.srcObject.getVideoTracks()[0];
                      window.oldMic=conf.peers.audio.track;
                      return conf.configure({mic:false})}""")
@@ -140,6 +163,35 @@ with sync_playwright() as playwright:
     check("oldCamera.readyState==='ended' && !preview.srcObject && !sessions[4].config.camera")
     page.evaluate("""async()=>{ await conf.configure({speaker:false,mic:true}) }""")
     negotiated(True,False,False,True)
+    page.evaluate("""async()=>{
+      window.workingVideo=conf.peers.video.pc;
+      window.beforeRepair=conf.audioInfo();
+      await conf.repairAudio();
+    }""")
+    negotiated(True,False,False,True)
+    check("workingVideo===conf.peers.video.pc && beforeRepair.pc!==conf.audioInfo().pc")
+    check("beforeRepair.mic.getAudioTracks()[0].readyState==='ended' && conf.peers.audio.track.getSettings().deviceId===selectedMic")
+    check("!speaker.srcObject && sessions.at(-1).config.mic && !sessions.at(-1).config.speaker")
+
+    # If the selected headset disappears, never capture from another input.
+    page.evaluate("()=>conf.configure({micDevice:'missing-input-for-test'})")
+    check("!conf.settings.mic && !conf.audioInfo().mic && errors.at(-1).includes('micrófono')")
+    check("workingVideo===conf.peers.video.pc")
+    page.evaluate("()=>conf.configure({micDevice:'', mic:true})")
+    negotiated(True,False,False,True)
+    page.evaluate("""async()=>{
+      const getMedia=navigator.mediaDevices.getUserMedia;
+      const late=fakeSource.getAudioTracks()[0].clone();
+      navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>window.grantLater=()=>resolve(new MediaStream([late])));
+      const pending=conf.refreshMicrophone();
+      await Promise.resolve();
+      await conf.configure({mic:false});
+      grantLater();
+      await pending;
+      navigator.mediaDevices.getUserMedia=getMedia;
+      if(late.readyState!=='ended') throw Error('late microphone still capturing');
+    }""")
+    check("!conf.audioInfo().mic && !conf.peers.audio && workingVideo===conf.peers.video.pc")
     page.evaluate("()=>conf.stop()")
     check("sessions.every(s=>s.readyState===3) && !state.mic && !state.video")
     check("!speaker.srcObject && !document.querySelector('#screen').srcObject")

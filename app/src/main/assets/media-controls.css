@@ -1,0 +1,76 @@
+/* Two sibling buttons. The chevron never toggles capture, including on touch. */
+#tools .mediaPair {
+  position: relative;
+  display: flex;
+  flex: 1.15 1 0;
+  min-width: 0;
+  max-width: 118px;
+  border-radius: 14px;
+}
+#tools .mediaPair > button:first-child { width: 100%; }
+#tools .mediaPair > button:first-child svg { margin-right: 14px; }
+#tools .mediaPair .deviceArrow,
+#session:not(.typing) #tools .mediaPair .deviceArrow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(45%, 30px);
+  min-width: 0;
+  height: 30px;
+  min-height: 0;
+  border-radius: 9px;
+  color: #c3d2e8;
+}
+#tools .mediaPair .deviceArrow svg { width: 17px; height: 17px; stroke-width: 2.6; transform: rotate(180deg); }
+#tools .on + .deviceArrow { color: var(--mint); }
+#tools .deviceArrow:is(:hover,:focus-visible,:active) { background: #30435b; }
+@media (orientation: landscape) and (max-height: 600px) {
+  #tools .mediaPair { flex: 1.38 1 0; }
+  #tools .mediaPair > button:first-child { padding-right: 22px; gap: 3px; font-size: 11px; }
+  #tools .mediaPair > button:first-child svg { margin: 0; width: 18px; }
+  #session:not(.typing) #tools .mediaPair .deviceArrow { height: 100%; width: 22px; }
+}
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 639px) {
+  #tools .mediaPair > button:first-child { flex-direction: column; gap: 0; font-size: 10px; padding-right: 0; }
+  #tools .mediaPair > button:first-child svg { margin-right: 14px; }
+  #session:not(.typing) #tools .mediaPair .deviceArrow { height: 23px; width: min(45%, 26px); }
+}
+@media (min-height: 601px) and (min-width: 1050px) {
+  #session:not(.typing) #tools .mediaPair { min-width: 74px; }
+}
+.soundChoices, .audioCheck {
+  margin-bottom: 10px;
+  background: var(--soft);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.soundChoices h3 { margin: 13px 14px 5px; color: #c1cee2; font-size: 13px; }
+.deviceOption {
+  display: flex;
+  width: 100%;
+  min-height: 45px;
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 550;
+}
+.deviceOption svg { width: 18px; height: 18px; }
+.deviceOption span { white-space: normal; overflow-wrap: anywhere; }
+.deviceOption[aria-pressed=true] { background: #183533; color: var(--mint); }
+.deviceOption:hover { background: #233852; }
+.deviceOption:focus-visible { outline-offset: -3px; }
+.routeNote strong { display: block; color: #ffdf8e; font-size: 13px; margin-bottom: 10px; }
+.audioCheck { padding: 12px 14px; font-size: 14px; }
+.audioCheck small, .audioCheck .sub { display: block; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.audioCheck small { color: #afc2db; font-variant-numeric: tabular-nums; }
+.audioCheck meter { display: block; width: 100%; height: 14px; margin: 4px 0; }
+.audioCheck meter::-webkit-meter-bar { background: #0b1422; border: 0; height: 6px; }
+.audioCheck meter::-webkit-meter-optimum-value { background: var(--mint); }
+.audioTestActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.audioTestActions .secondary { margin: 0; font-size: 14px; line-height: 1.25; padding: 10px; overflow-wrap: anywhere; }
+.audioCheckStatus:not(:empty) { font-size: 14px; color: var(--mint); margin: 10px 0; }
+.audioChecks p, .routeNote p, #repairAudio + p { font-size: 13px; margin: 8px 0 12px; }
+.audioChecks summary { cursor: pointer; padding-block: 10px; color: var(--mint); font-size: 14px; font-weight: 650; }
+.audioChecks > .sub { margin-block: 10px; font-size: 13px; }
+#repairAudio { margin-top: 16px; }

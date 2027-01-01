@@ -38,6 +38,12 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
     private volatile boolean visible;
     private boolean httpsOnly, pinSupported, permissionReady;
     private ApkUpdates updates;
+    private AudioRoutes audioRoutes;
+    private final BroadcastReceiver screenOff = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) suspendInput();
+        }
+    };
     private int updateRequest;
     private volatile String shortcutTarget, displayState;
     private PasswordVault passwords;
@@ -89,6 +95,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
             // JS has released inputs and closed only its streaming channels.
             // Link retains the authenticated session in native memory.
             page++;
+            audioRoutes.release();
             trackOrientation(false);
             surface.releaseAll();
             root.removeView(surface);
@@ -113,11 +120,19 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
 
     @Override protected void onPause() {
         foreground = false;
-        if (capture == null) suspendInput();
+        // DeX and split-screen windows may remain visible while paused.
+        releaseControls();
         super.onPause();
     }
 
+    private void releaseControls() {
+        if (!active || destroyed || rendererLost) return;
+        surface.releaseAll();
+        emit("release");
+    }
+
     private void suspendInput() {
+        audioRoutes.release();
         if (!active || destroyed || rendererLost) return;
         surface.releaseAll();
         trackOrientation(false);
@@ -201,6 +216,10 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
             public void progress(long written, long total) { emit("updateProgress", written, total); }
             public boolean foreground() { return foreground && !destroyed && !rendererLost && !isFinishing(); }
         });
+        audioRoutes = new AudioRoutes(this, state -> emit("audioRoutesChanged", state));
+        IntentFilter off = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, off, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(screenOff, off);
         prefs = getSharedPreferences("devices", MODE_PRIVATE);
         passwords = new PasswordVault(prefs, new AndroidBiometrics(this, () -> visible, this::uiResources));
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -458,6 +477,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
     }
 
     private void deactivate() {
+        audioRoutes.release();
         if (capture != null) capture.deny();
         capture = null;
         displayState = null;
@@ -556,7 +576,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                 return new JSONObject(features.json()).put("biometric", passwords.available())
                         .put("httpsOnly", httpsOnly).put("pinShortcut", pinSupported)
                         .put("apiLevel", Build.VERSION.SDK_INT).put("shareTest", true)
-                        .put("multiSession", true).toString();
+                        .put("multiSession", true).put("audioRoutes", true).toString();
             } catch (JSONException e) {
                 return features.json();
             }
@@ -662,10 +682,25 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
                     error(id, "Operación no disponible.");
                 }
                 return;
+            case "releaseAudioRoute":
+                audioRoutes.release();
+                return;
+            case "audioRoutes":
+            case "selectAudioRoute":
+                boolean select = op.equals("selectAudioRoute");
+                if (id <= 0 || !active || !visible || moving || isFinishing()
+                        || a.length() != (select ? 3 : 2)
+                        || (select && (!foreground || !hasWindowFocus() || !(a.opt("device") instanceof String)))
+                        || !(ORIGIN + "/index.html").equals(web.getUrl())) {
+                    error(id, "Operación no disponible.");
+                    return;
+                }
+                reply(id, select ? audioRoutes.select(a.optString("device")) : audioRoutes.list());
+                return;
             case "newSession":
                 try {
                     if (!foreground || !hasWindowFocus()) throw new IllegalStateException();
-                    suspendInput();
+                    releaseControls();
                     startActivity(SessionActivity.document(this));
                     reply(id, true);
                 } catch (RuntimeException e) {
@@ -1088,10 +1123,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         if (focused) {
             scheduleDisplayCheck();
             grantCaptureWhenFocused();
-        } else if (active) {
-            if (capture == null) suspendInput();
-            else emit("release"); // The Android permission dialog owns focus.
-        }
+        } else releaseControls();
     }
 
     @Override
@@ -1109,6 +1141,7 @@ public class MainActivity extends Activity implements ControlSurface.Sink {
         visible = false;
         passwords.cancel();
         destroyed = true;
+        unregisterReceiver(screenOff);
         updates.onDestroy();
         jsonPicker = null;
         if (webPicker != null && !rendererLost) webPicker.onReceiveValue(null);

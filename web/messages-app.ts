@@ -135,7 +135,7 @@ CieloI18n.add({
   "Clic derecho": ["Right click", "Rechtsklick", "Clic droit"],
   "Clic central": ["Middle click", "Mittelklick", "Clic du milieu"],
   "Scroll ": ["Scroll ", "Scrollen ", "Défilement "],
-  "Cámara y micro apagados al pasar a segundo plano.": ["Camera and mic turned off when Cielo went into the background.", "Cielo hat Kamera und Mikrofon beim Wechsel in den Hintergrund ausgeschaltet.", "Cielo a coupé la caméra et le micro en passant en arrière-plan."],
+  "Cámara, micro y audio apagados al pasar a segundo plano.": ["Camera, mic and sound turned off when Cielo went into the background.", "Cielo hat Kamera, Mikrofon und Ton beim Wechsel in den Hintergrund ausgeschaltet.", "Cielo a coupé la caméra, le micro et le son en passant en arrière-plan."],
   "Transfiriendo · ": ["Transferring · ", "Übertragung · ", "Transfert · "],
   "Transfiriendo…": ["Transferring…", "Übertragung…", "Transfert…"],
   "No se ha podido acceder al dispositivo. Revisa los permisos.": ["Could not access the device. Check permissions.", "Kein Zugriff auf das Gerät. Prüfe die Berechtigungen.", "Accès à l’appareil impossible. Vérifiez les autorisations."],
