@@ -35,6 +35,7 @@ const capabilityCatalog = [
     capability("input.schedule", ["Scheduled mouse movement", "Movimiento programado", "Geplante Mausbewegung", "Mouvement programmé"], true, true, "client"),
     capability("input.keyboard", ["Physical and on-screen keyboards", "Teclado físico y en pantalla", "Hardware- und Bildschirmtastatur", "Claviers physique et virtuel"]),
     capability("input.layouts", ["Remote keyboard layouts", "Distribuciones de teclado", "Tastaturlayouts", "Dispositions de clavier"], "Match the layout to the remote computer.", undefined, "client"),
+    capability("input.liveKeyboard", ["Live Keyboard Translation", "Traducción de teclado en directo", "Tastaturübersetzung in Echtzeit", "Traduction du clavier en direct"], "The selected layout must support each character.", undefined, "client", "0.13.0"),
     capability("input.extended", ["194 searchable layouts", "194 distribuciones con búsqueda", "194 durchsuchbare Layouts", "Recherche parmi 194 dispositions"], "Extended XKB layouts need a matching PC layout.", undefined, "client", "0.8.3-final"),
     capability("input.symbols", ["Special characters and @", "Caracteres especiales y @", "Sonderzeichen und @", "Caractères spéciaux et @"], "Available keys depend on the selected layout.", undefined, "client"),
     capability("input.autotype", ["macOS Auto-Type", "Escritura automática en macOS", "Automatische Eingabe unter macOS", "Saisie automatique sous macOS"], "Match the Mac and target layouts.", undefined, "client"),
@@ -141,7 +142,7 @@ const CieloCapabilities = (() => {
     ];
     const clients = { apk: "Android · GitHub APK", play: "Android · Google Play", managed: "Android · Managed", macos: "macOS", windows: "Windows", linux: "Linux" };
     // Explicit order keeps a final build distinct from the beta with the same version number.
-    const releases = ["0.12.0", "0.11.0", "0.10.0", "0.9.0", "0.8.3-final", "0.8.3"];
+    const releases = ["0.13.0", "0.12.0", "0.11.0", "0.10.0", "0.9.0", "0.8.3-final", "0.8.3"];
     const guided = {
         connect: "connection.direct", pointer: "input.pointer", keyboard: "input.keyboard",
         dex: "client.dex", pen: "client.pen", windows: "client.sessions", camera: "video.camera",
