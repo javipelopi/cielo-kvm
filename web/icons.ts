@@ -3,6 +3,8 @@ const symbols: Record<string, string>={"help": "<svg aria-hidden=\"true\"   clas
 // Original toolbar symbols, in the same 24 pt grid.
 for (const [name, paths] of Object.entries({
   globe: '<circle cx="12" cy="12" r="9.3"/><ellipse cx="12" cy="12" rx="4.1" ry="9.3"/><path d="M3 12h18"/>',
+  minus: '<path d="M5 12h14"/>',
+  area: '<path d="M8 4H4v4m12-4h4v4m0 8v4h-4M4 16v4h4M11 4h2M4 11v2m7 7h2m7-9v2"/>',
   grip: '<path stroke-width="3.2" d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>',
   info: '<circle cx="12" cy="12" r="9.4"/><path d="M11 10.5h1v6m-1.5 0h3M12 7h.03"/>',
   extra: '<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5c0-1.1.9-2 2-2h4a2 2 0 012 2v2M3 12h18M8 11v3m8-3v3"/>',

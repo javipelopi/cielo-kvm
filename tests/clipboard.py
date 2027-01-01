@@ -4,6 +4,7 @@ import shutil
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from clipboard_shortcuts import check_shortcuts
+from clipboard_ocr import check_ocr
 
 assets = Path(__file__).resolve().parents[1] / "app/src/main/assets"
 
@@ -33,7 +34,7 @@ def check_keyboard(page, language):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN") or shutil.which("chromium"),
         args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
-    page = browser.new_page(locale="en-US", viewport={"width":360,"height":700})
+    page = browser.new_page(locale="en-US", has_touch=True, viewport={"width":360,"height":700})
     errors = []
     page.set_default_timeout(5000)
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -191,55 +192,7 @@ with sync_playwright() as pw:
         expect(page.locator("#shade")).to_be_hidden()
         assert not read("events.length")
     read("window.delayClipboard=false")
-    # Only a frozen, selected portion of the live video goes into the local worker.
-    page.evaluate("""async ()=>{
-      const src=document.createElement("canvas"), ctx=src.getContext("2d");
-      src.width=800;src.height=300;
-      ctx.fillStyle="#112233";ctx.fillRect(0,0,800,300);
-      ctx.fillStyle="#ffffff";ctx.font="48px sans-serif";
-      ctx.fillText("Hello World",70,110);
-      ctx.fillText("Hidden area",70,245);
-      const v=$("remote");
-      v.srcObject=src.captureStream(5);
-      await v.play();
-    }""")
-    click("#symbolKeys")
-    click("#keyCopy")
-    assert not page.is_visible("#keys")
-    frame=page.locator("#ocrPreview")
-    page.wait_for_timeout(400)
-    frame.wait_for()
-    pos=frame.bounding_box()
-    x,y,w,h=[pos[k] for k in ("x","y","width","height")]
-    page.mouse.move(x+w*0.8,y+h*0.55)
-    page.mouse.down()
-    page.mouse.move(x+w*0.03,y+h*0.1)
-    page.mouse.up()
-    expect(page.locator("#ocrScan")).to_have_text("Read selection")
-    click("#ocrScan")
-    expect(page.locator("#ocrText")).to_have_value("Hello World",timeout=15000)
-    read("""() => {
-      const field=$("ocrText");
-      field.setSelectionRange(6,11);
-      document.execCommand=command=>{
-        if(command==="copy") window.copied=field.value.slice(field.selectionStart,field.selectionEnd);
-        return true;
-      };
-    }""")
-    click("#ocrText + button")
-    assert read("copied")=="World"
-    assert not read("ops.some(a=>a.action==='ocr')")
-    assert not read("stopReading")
-    click("#ocrScan")
-    click("#close")
-    assert not read("stopReading")
-    expect(page.locator("#symbolGrid")).to_be_visible()
-    click("#dismissKeys")
-    click("#t-extra")
-    click("#localOcrTool")
-    expect(frame).to_be_visible()
-    click("#close")
-    assert not page.is_visible("#keys")
+    check_ocr(page)
     check_shortcuts(page)
     assert not errors, errors
     browser.close()

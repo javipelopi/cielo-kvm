@@ -132,6 +132,24 @@ public final class Smoke extends Instrumentation {
         }
     }
 
+    // Load the packaged worker through WebView's real asset handler. Synthetic
+    // pixels exercise the models without reading the screen or clipboard.
+    private void offlineRecognition() throws InterruptedException {
+        if (!check("(() => {"
+                + "const c=document.createElement('canvas'); c.width=500; c.height=160;"
+                + "const ctx=c.getContext('2d'); ctx.fillStyle='white'; ctx.fillRect(0,0,500,160);"
+                + "ctx.fillStyle='black'; ctx.font='40px sans-serif';"
+                + "ctx.fillText('Hello World',30,58); ctx.fillText('España mañana',30,122);"
+                + "const image=recognitionImage(c,{x:0,y:0,w:c.width,h:c.height});"
+                + "const worker=new Worker('ocr-worker.js');"
+                + "worker.onmessage=({data})=>{worker.terminate();"
+                + "window.smokeOCR=data.words?.length>=3 && data.words.every(w=>w.w>0 && w.h>0 && w.chars.length)"
+                + " && data.words.some(w=>w.text.includes('ñ'));};"
+                + "worker.postMessage(image,[image.pixels.buffer]); return true;})()"))
+            throw new AssertionError("Cannot start offline recognition");
+        await("packaged multilingual OCR and word positions", "window.smokeOCR");
+    }
+
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
@@ -160,6 +178,7 @@ public final class Smoke extends Instrumentation {
             }
             await("WebAssembly core", "CieloCore.cielo_abi?.() === 1 && !document.body.inert");
             updates();
+            offlineRecognition();
             if ("upgrade".equals(phase)) {
                 await("0.8.3 profiles, keyboard and pointer calibration after update",
                         "Journey.version==='0.9.0' && opts.winLayout==='CH-FR'"

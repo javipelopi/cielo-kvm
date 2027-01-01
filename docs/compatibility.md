@@ -176,6 +176,7 @@ Cielo 0.11.0 · 113 entries. Platform differences appear in the cells. For a sho
 | --- | --- | --- |
 | Paste to the remote computer from the keyboard toolbar | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
 | Physical shortcuts for paste and screen OCR | Requires setup · Requires a physical keyboard. | Requires setup · Requires a physical keyboard. |
+| Select multilingual text directly on a frozen screen | Supported | Supported |
 <!-- compatibility:end -->
 
 ## Connections and controls

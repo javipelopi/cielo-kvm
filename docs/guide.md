@@ -192,9 +192,9 @@ Use the 177 **XKB** profiles with the matching PC input source, usually on Linux
 
 ## Paste or copy text
 
-In the development build, select **Paste** on the keyboard to type short clipboard text immediately or **Copy** to select English text in the video. On a physical keyboard, press Ctrl+left Alt+V or Ctrl+left Alt+C. On a Mac, use Command+Option+V or Command+Option+C.
+In the development build, select **Paste** on the keyboard to type short clipboard text immediately or **Copy** to freeze the video and select text in multiple languages. Recognition starts automatically and runs offline. On a physical keyboard, press Ctrl+left Alt+V or Ctrl+left Alt+C. On a Mac, use Command+Option+V or Command+Option+C.
 
-Open **More → Type text** to preview a local draft, check unsupported characters and choose a typing speed. To copy from the remote computer, choose **More → Copy text from an area** and drag over the text in the frozen frame. Check recognition errors before copying. The [clipboard guide](clipboard.md) explains the offline English model, cancellation and the alternative Comet firmware mode.
+Open **More → Type text** to preview a local draft, check unsupported characters and choose a typing speed. To copy from the remote computer, choose **More → Copy text from an area** and drag over the text in the frozen frame. Check recognition errors before copying. The [clipboard guide](clipboard.md) covers supported scripts, precise selection, cancellation and the alternative Comet firmware mode.
 
 ## Type symbols and use macOS Auto-Type
 

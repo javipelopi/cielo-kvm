@@ -90,6 +90,7 @@ const capabilityCatalog = [
   capability("video.privacy",["Hide the local HDMI monitor","Ocultar el monitor HDMI local","Lokalen HDMI-Monitor ausblenden","Masquer l’écran HDMI local"],"Requires a compatible HDMI passthrough output.",false),
 
   capability("display.localOcr",["Copy text from a screen selection (offline English OCR)","Copiar texto de una selección (OCR sin conexión en inglés)","Text aus Bildausschnitt kopieren (englische Offline-Texterkennung)","Copier le texte d’une sélection (OCR hors ligne en anglais)"],true,true,"client","0.11.0"),
+  capability("display.selectText",["Select multilingual text directly on a frozen screen","Seleccionar texto en varios idiomas en la imagen congelada","Mehrsprachigen Text direkt im Standbild auswählen","Sélectionner du texte multilingue sur l’écran figé"],true,true,"client","preview"),
   capability("display.ocr",["Read on-screen text (OCR)","Leer texto de la pantalla (OCR)","Bildschirmtext lesen (OCR)","Lire le texte à l’écran (OCR)"],"Requires a recognition engine on the KVM.","console"),
   capability("display.brightness",["Built-in screen brightness","Brillo de la pantalla integrada","Helligkeit des internen Displays","Luminosité de l’écran intégré"],false,true),
   capability("display.rotation",["Rotate built-in screen","Girar la pantalla integrada","Internes Display drehen","Rotation de l’écran intégré"],false,true),

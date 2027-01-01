@@ -21,7 +21,7 @@ To use Cielo in English, Spanish, German or French, select the globe on the conn
 
 - [Link LAN and Tailscale addresses](docs/guide.md#use-lan-and-tailscale-for-the-same-computer) to choose a verified connection automatically and share pointer profiles.
 - Pick a [streaming mode](docs/controls.md#choose-a-streaming-mode) or let Cielo adapt to changes in packet loss and jitter.
-- [Preview clipboard text](docs/clipboard.md) before typing it remotely, or select part of the video to copy text with offline English OCR.
+- [Preview clipboard text](docs/clipboard.md) before typing it remotely, or copy visible text from the remote screen with offline recognition.
 - Find common controls first and expand **Advanced settings** for detailed options. Search can reveal a hidden control.
 - [Compare features](https://cielokvm.com/compatibility/) by KVM model, firmware, Cielo version and platform. In the app, choose **More → Compatibility**.
 
@@ -45,7 +45,7 @@ You can name each KVM in the list beside the address field. Android 11 and later
 
 ### Keyboard and shortcuts
 
-In the development build, use **Paste** and **Copy** above the keyboard to send local text or read text from the remote screen. The [clipboard guide](docs/clipboard.md) lists desktop and DeX shortcuts. In 0.11.0, both tools are under **More**.
+In the development build, **Paste** above the keyboard types local text on the remote computer. **Copy** freezes the video and recognizes text in multiple languages on your device. Tap a word or drag across lines to copy text directly from the image. The [clipboard guide](docs/clipboard.md) lists the supported scripts and desktop and DeX shortcuts. Version 0.11.0 has **More → Type text** and English recognition under **More → Copy text from an area**.
 
 [Find the remote keyboard layout](docs/guide.md#find-a-keyboard-layout) by country, language, key order or code. All 194 layouts work offline. The 177 XKB maps need a matching input source on the remote computer. You can also choose from 17 standard layouts.
 
