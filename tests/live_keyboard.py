@@ -119,6 +119,14 @@ def check_live_keyboard(page):
             sent("KeyB")
             assert not read('$("liveBar").classList.contains("collapsed")')
 
+        # Do not race the automatic collapse timer when clicking controls
+        # during the remaining checks, especially on slower CI runners.
+        click("#t-sliders")
+        click("#liveKeyboardRow")
+        page.select_option("#liveVisibility", "always")
+        click("#close")
+        expect(page.locator("#liveInput")).to_be_focused()
+
         # Chromium emits multiple input and compositionupdate events in one
         # IME edit. Only the final, committed character may reach the KVM.
         ime = page.context.new_cdp_session(page)
