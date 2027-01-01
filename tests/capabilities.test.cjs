@@ -100,14 +100,14 @@ test("a specific revision restriction does not disable adjacent builds or device
   }finally{c.restrictions.pop();}
 });
 
-test("Live Keyboard Translation is a client preview on both KVMs",()=>{
+test("0.13.0 adds Live Keyboard Translation across clients on both KVMs",()=>{
   for (const setup of [gl,jet]) for (const client in c.clients) {
-    const preview={...setup,client,release:"preview"};
-    const d=c.resolve("input.liveKeyboard",preview);
+    const current={...setup,client,release:"0.13.0"};
+    const d=c.resolve("input.liveKeyboard",current);
     assert.equal(d.status,"conditional");
     assert.equal(d.reason,"The selected layout must support each character.");
-    assert(c.resolve("input.liveKeyboard",{...preview,firmware:""}).enabled);
-    for (const release of c.releases)
+    assert(c.resolve("input.liveKeyboard",{...current,firmware:""}).enabled);
+    for (const release of c.releases.slice(c.releases.indexOf(current.release) + 1))
       assert.equal(status("input.liveKeyboard",{...setup,client,release}),"unavailable");
   }
 });

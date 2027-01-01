@@ -1,19 +1,19 @@
-# Cielo KVM 0.12.0 user guide
+# Cielo KVM 0.13.0 user guide
 
 The phone or computer running Cielo is your **client**. The computer you want to control is the **target**. Connect the target to a GL.iNet Comet Pro GL-RM10 or an original JetKVM, then open Cielo on Android, macOS, Windows or Linux.
 
 ## Install the client
 
-On Android 9 or later, install `Cielo-KVM-0.12.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.12.0).
+On Android 9 or later, install `Cielo-KVM-0.13.0-Android.apk` from [GitHub Releases](https://github.com/javipelopi/cielo-kvm/releases/tag/v0.13.0).
 
 Keep Android System WebView up to date.
 
-If you have a GitHub build from 0.7.0 through 0.11.0, install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
+If you have a GitHub build from 0.7.0 through 0.12.0, install the APK over it. Android should keep your profiles and app data. If Android rejects the update, check the installed package and certificate before uninstalling anything.
 
 **Moving from Android 0.4.0–0.6.0**
 
 1. Keep the previous app installed. Write down your KVM addresses, names, keyboard settings and any custom shortcuts or pointer calibration you want to recreate. Make sure you know your KVM passwords.
-2. Install 0.12.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
+2. Install 0.13.0 and choose **Open** in the installer. The new app uses the package ID `dev.cielo.kvm.client` and a new signing certificate. Versions 0.4.0–0.6.0 used `dev.cielo.kvm.next`. Both apps are named **Cielo KVM**.
 3. Reconnect to each device, verify its certificate using a trusted source and save your preferences. Android keeps the apps' data separate. Stored passwords and certificate trust do not transfer.
 4. Once the new app works, you can uninstall the old one. Check the version in Android's app info first. Uninstalling an app deletes its local data.
 
@@ -192,7 +192,7 @@ Use the 177 **XKB** profiles with the matching PC input source, usually on Linux
 
 ## Live Keyboard Translation
 
-Available in the development build on Android (including DeX), macOS, Windows and Linux with either Comet Pro or JetKVM. **Direct keyboard** remains the default.
+Available since Cielo 0.13.0 on Android (including DeX), macOS, Windows and Linux with either Comet Pro or JetKVM. **Direct keyboard** remains the default.
 
 1. Select the remote OS and [keyboard layout](#find-a-keyboard-layout) that the target actually uses. Click the field you want to type in.
 2. Open **Keyboard** and select the translation icon, or go to **Settings → Live Keyboard Translation → Live translation**. Cielo remembers your choice for this KVM.

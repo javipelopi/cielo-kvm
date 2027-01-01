@@ -9,7 +9,7 @@ See the [user guide](guide.md) to set up Cielo or the [development guide](../DEV
 <!-- compatibility:start -->
 [Compare your setup](https://cielokvm.com/compatibility/) · [Comet Pro GL-RM10](support/gl-rm10.md) · [Original JetKVM](support/jet-original.md) · [Changes by release](support/releases.md) · [Hardware reports](support/evidence.md)
 
-Cielo 0.12.0 · 116 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
+Cielo 0.13.0 · 117 entries. Platform differences appear in the cells. For a shorter list, [choose your setup and filter by feature](https://cielokvm.com/compatibility/).
 
 ## Connection
 
@@ -39,6 +39,7 @@ Cielo 0.12.0 · 116 entries. Platform differences appear in the cells. For a sho
 | Scheduled mouse movement | Supported | Supported |
 | Physical and on-screen keyboards | Supported | Supported |
 | Remote keyboard layouts | Requires setup · Match the layout to the remote computer. | Requires setup · Match the layout to the remote computer. |
+| Live Keyboard Translation | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
 | 194 searchable layouts | Requires setup · Extended XKB layouts need a matching PC layout. | Requires setup · Extended XKB layouts need a matching PC layout. |
 | Special characters and @ | Requires setup · Available keys depend on the selected layout. | Requires setup · Available keys depend on the selected layout. |
 | macOS Auto-Type | Android · GitHub APK, Android · Google Play, Android · Managed, Windows, Linux — Unavailable · Requires macOS.<br>macOS — Requires setup · Match the Mac and target layouts. | Android · GitHub APK, Android · Google Play, Android · Managed, Windows, Linux — Unavailable · Requires macOS.<br>macOS — Requires setup · Match the Mac and target layouts. |
@@ -171,14 +172,6 @@ Cielo 0.12.0 · 116 entries. Platform differences appear in the cells. For a sho
 | Drag-and-drop file transfer | Unavailable | Unavailable |
 | JetKVM OS Services terminal | Unavailable | Unavailable |
 | Vendor cloud sign-in | Unavailable | Unavailable |
-
-### Development build only
-
-[Compare the preview with the latest release](https://cielokvm.com/compatibility/#model=gl-rm10&model2=gl-rm10&release=preview&release2=0.12.0&diff=1).
-
-| Feature | Comet Pro GL-RM10 | Original JetKVM |
-| --- | --- | --- |
-| Live Keyboard Translation | Requires setup · The selected layout must support each character. | Requires setup · The selected layout must support each character. |
 <!-- compatibility:end -->
 
 ## Connections and controls
