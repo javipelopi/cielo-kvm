@@ -59,6 +59,63 @@ model => {
 """
 
 
+def check_restored_live_keyboard(page):
+    """A saved mode must work before any keyboard control is opened."""
+    read = page.evaluate
+    for model in ("gl", "jet"):
+        for platform in ("darwin", "win32", "linux", ""):
+            read("""platform=>{
+              localStorage.clear();
+              sessionStorage.setItem("liveTestPlatform",platform);
+            }""", platform)
+            page.reload()
+            page.set_viewport_size({"width":1160,"height":740} if platform else {"width":360,"height":700})
+            read("""model=>{
+              save("tuning."+net+"."+model+"."+addressKey("first.local"),
+                   {liveKeyboard:true,liveVisibility:"hidden"});
+              // The renderer can finish connecting before its window gets
+              // focus. No keyboard menu, resize, or focus event follows.
+              document.hasFocus=()=>false;
+            }""", model)
+            read(TRANSPORTS, model)
+            page.wait_for_function("actual.video && hid.status()==='ready'")
+            assert read("LiveKeyboard.enabled && $('liveBar').hidden")
+            expect(page.locator("#t-keyboard")).to_have_attribute("aria-pressed", "true")
+            # Drain the initial bar timer and connection redraws before
+            # returning focus without delivering a window focus event.
+            page.wait_for_timeout(2000)
+            read("delete document.hasFocus")
+            expect(page.locator("#liveInput")).to_be_focused()
+            page.keyboard.insert_text("@")
+            expected = read("""()=>["AltRight","Digit2","Digit2","AltRight"].map((code,i)=>[
+                ...(jet() ? CieloInput.jetKey(CieloInput.usage(code),i<2)
+                          : CieloInput.glSwitch(true,code,i<2))
+            ])""")
+            page.wait_for_function("count=>framesSent.length>=count", arg=len(expected))
+            assert read("framesSent.splice(0)") == expected, (model, platform)
+            assert read("$('liveBar').classList.contains('collapsed')")
+            if platform:
+                # A toolbar redraw can remove the focused element without
+                # changing the connection status. Restore focus for text
+                # events that do not have a preceding physical keydown.
+                read("$('liveInput').blur()")
+                expect(page.locator("#liveInput")).to_be_focused()
+                page.keyboard.insert_text("@")
+                page.wait_for_function("count=>framesSent.length>=count", arg=len(expected))
+                assert read("framesSent.splice(0)") == expected
+            # Settings retain local keyboard focus, and an unsaved host
+            # starts in direct mode even if the previous host used live.
+            page.click("#t-sliders")
+            expect(page.locator("#liveInput")).not_to_be_focused()
+            page.wait_for_timeout(750)
+            assert read("activeView==='settings' && document.activeElement!==$('liveInput')")
+            page.click("#close")
+            expect(page.locator("#liveInput")).to_be_focused()
+            read("connectTestHost('second.local')")
+            assert not read("LiveKeyboard.enabled")
+            read("closeSession()")
+
+
 def check_live_keyboard(page):
     read, click = page.evaluate, page.click
     key = page.keyboard
@@ -69,6 +126,7 @@ def check_live_keyboard(page):
         window.CieloPlatform=platform;
       }
     """)
+    check_restored_live_keyboard(page)
     for model, platform in [("gl", "darwin"), ("gl", ""), ("jet", "")]:
         read("""platform=>{
           localStorage.clear();

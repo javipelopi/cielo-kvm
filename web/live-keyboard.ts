@@ -7,6 +7,7 @@ const LiveKeyboard = (() => {
   type Visibility = "auto" | "always" | "hidden";
   let enabled = false, masked = false, visibility:Visibility = "auto";
   let available = false, expanded = false, composing = false, editing = false;
+  let focusPending = false;
   let idleTimer = 0, generation = 0;
   // Android IMEs can delete surrounding text without issuing a keydown.
   // An empty WebView editor gives them nothing to delete, even when the HID
@@ -93,8 +94,21 @@ const LiveKeyboard = (() => {
 
   function focusInput() {
     if (!ready()) return;
+    // Readiness can change before the next video resize or status update.
+    // Unhide the editor before focusing it, including on the first keydown.
+    if (!available) sync();
     const field=editing ? $("liveReplacement") : $("liveInput");
     if (document.activeElement!==field) field.focus({preventScroll:true});
+    if (document.activeElement===field) focusPending=false;
+  }
+
+  function refresh() {
+    if (!enabled) return;
+    if (ready()!==available) sync();
+    // The desktop window may gain focus after the session is ready, or a
+    // toolbar redraw may leave the editor unfocused. On Android retry only
+    // an outstanding focus request, so dismissing the IME does not reopen it.
+    if (focusPending || (window.CieloDesktop && !composing)) focusInput();
   }
   function clearEditor() {
     generation++;
@@ -111,7 +125,7 @@ const LiveKeyboard = (() => {
     render();
   }
   function stop() {
-    enabled=available=false;
+    enabled=available=focusPending=false;
     clearEditor();
     queue?.cancel();
     queue=undefined;
@@ -183,6 +197,7 @@ const LiveKeyboard = (() => {
     const next=ready();
     if (next!==available) {
       available=next;
+      focusPending=next;
       if (!available) interrupt();
       else {
         labels();
@@ -411,6 +426,6 @@ const LiveKeyboard = (() => {
     });
     window.addEventListener("pagehide",stop);
   }
-  return {init, labels, layout, start, stop, physical, toolbar, direct, back, command, interrupt,
+  return {init, labels, layout, refresh, start, stop, physical, toolbar, direct, back, command, interrupt,
     blockInteraction, settings, settingsRow, get enabled(){return enabled;}, get busy(){return busy();}};
 })();

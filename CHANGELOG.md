@@ -1,5 +1,10 @@
 # Cielo KVM changes
 
+## 0.14.2 · 2027-01-02
+
+- Restore focus to Live Keyboard Translation automatically when a saved KVM session becomes ready, even if the app window gains focus later.
+- Keep direct keyboard mode for devices where translation is disabled. Android build 24 uses the existing package and signing certificate.
+
 ## 0.14.1 · 2027-01-01
 
 - Fixed an empty draft when pasting text from macOS, Windows or Linux. Cielo checks the window and session again after reading the clipboard.
