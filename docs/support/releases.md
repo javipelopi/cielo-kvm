@@ -5,6 +5,10 @@
 
 The first four snapshots use the published feature guides and changelogs for 0.8.3 through 0.10.0. A snapshot describes the expected controls. See [reviewed checks](evidence.md) for results from specific setups.
 
+## [Cielo 0.14.2](v0.14.2.md)
+
+No change to the catalogued controls.
+
 ## [Cielo 0.14.1](v0.14.1.md)
 
 No change to the catalogued controls.

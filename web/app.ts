@@ -1007,6 +1007,7 @@ function renderTools() {
 }
 function update() {
   if (!online || !hid) return;
+  LiveKeyboard.refresh();
   const control = hid.status(),
     v = $("remote"),
     ready = control === "ready";
